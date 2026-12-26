@@ -39,6 +39,7 @@ class LivePlayer(
     private var lastProgress = 0L
     private var lastPosition = -1L
     private var playing = false
+    private val watcher: Job
 
     private val player = ExoPlayer.Builder(context)
         .setLoadControl(
@@ -69,7 +70,7 @@ class LivePlayer(
                 if (state == Player.STATE_ENDED) reconnect()
             }
         })
-        scope.launch {
+        watcher = scope.launch {
             while (true) {
                 delay(500)
                 watch()
@@ -97,7 +98,11 @@ class LivePlayer(
         player.clearMediaItems()
     }
 
-    fun release() = player.release()
+    fun release() {
+        stop()
+        watcher.cancel()
+        player.release()
+    }
 
     private fun connect() {
         val client = client ?: return
