@@ -48,10 +48,4 @@ object CameraParser {
         if (named.isNotEmpty()) return named
         return if (restreams.has(id)) listOf(LiveStream(prettyName(id), id)) else emptyList()
     }
-
-    private fun prettyName(id: String) =
-        id.replace('_', ' ').trim().replaceFirstChar { it.uppercase() }
-
-    private fun JSONObject.text(key: String): String? =
-        if (isNull(key)) null else optString(key).takeIf { it.isNotBlank() }
 }

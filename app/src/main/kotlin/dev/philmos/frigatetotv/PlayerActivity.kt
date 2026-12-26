@@ -2,7 +2,6 @@ package dev.philmos.frigatetotv
 
 import android.content.Intent
 import android.os.Bundle
-import android.view.Gravity
 import android.view.KeyEvent
 import android.view.SurfaceView
 import android.view.View
@@ -11,17 +10,25 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
 import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import dev.philmos.frigatetotv.core.Camera
+import dev.philmos.frigatetotv.core.Event
 import dev.philmos.frigatetotv.core.FrigateClient
+import dev.philmos.frigatetotv.core.mergeEvents
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
+import kotlinx.coroutines.runInterruptible
+import java.io.IOException
 
 /**
  * Une caméra en plein écran. Les images fixes s'affichent tout de suite, puis laissent la place au
- * direct dès sa première image ; elles reviennent si le direct se coupe.
+ * direct dès sa première image ; elles reviennent si le direct se coupe. Les événements récents de la
+ * caméra s'affichent en bas : la touche bas y entre, haut ou retour en sort.
  */
 class PlayerActivity : ComponentActivity() {
     private lateinit var root: FrameLayout
@@ -40,6 +47,20 @@ class PlayerActivity : ComponentActivity() {
     private var pictures: Job? = null
     private var hideInfo: Job? = null
     private var mode = R.string.mode_connecting
+
+    private lateinit var eventList: RecyclerView
+    private lateinit var eventMessage: TextView
+    private lateinit var eventAdapter: EventAdapter
+    private var events: List<Event> = emptyList()
+    private var eventsCamera: String? = null
+    private var eventsComplete = false
+    private var recentEvents: Job? = null
+    private var olderEvents: Job? = null
+
+    /** Actif quand la télécommande parcourt les événements, et non les caméras. */
+    private val browsing = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() = leaveEvents()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -61,6 +82,13 @@ class PlayerActivity : ComponentActivity() {
         name = findViewById(R.id.name)
         status = findViewById(R.id.status)
         help = findViewById(R.id.help)
+        eventList = findViewById(R.id.events)
+        eventMessage = findViewById(R.id.events_message)
+        eventAdapter = EventAdapter(this, { it.title }, ::onEventFocused, ::openEvent)
+        eventList.layoutManager = LinearLayoutManager(this, RecyclerView.HORIZONTAL, false)
+        eventList.itemAnimator = null
+        eventList.adapter = eventAdapter
+        onBackPressedDispatcher.addCallback(this, browsing)
         setResult(RESULT_OK, Intent().putExtra(EXTRA_CAMERA, cameras[index].id))
     }
 
@@ -80,6 +108,8 @@ class PlayerActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         pictures?.cancel()
+        recentEvents?.cancel()
+        olderEvents?.cancel()
         live?.release()
         live = null
     }
@@ -98,6 +128,7 @@ class PlayerActivity : ComponentActivity() {
             mode = R.string.mode_connecting
             live?.play(client, source.source)
         }
+        keepEventsFresh()
         showInfo()
     }
 
@@ -131,19 +162,97 @@ class PlayerActivity : ComponentActivity() {
     }
 
     private fun fitVideo(width: Int, height: Int, pixelRatio: Float) {
-        val ratio = width * pixelRatio / height
-        val fitWidth = minOf(root.width.toFloat(), root.height * ratio)
-        video.layoutParams =
-            FrameLayout.LayoutParams(fitWidth.roundToInt(), (fitWidth / ratio).roundToInt(), Gravity.CENTER)
+        video.fitIn(root, width, height, pixelRatio)
+    }
+
+    private fun keepEventsFresh() {
+        val camera = cameras[index]
+        olderEvents?.cancel()
+        if (eventsCamera != camera.id) {
+            eventsCamera = camera.id
+            showEvents(emptyList())
+            eventMessage.setText(R.string.events_loading)
+        }
+        recentEvents?.cancel()
+        recentEvents = lifecycleScope.launch {
+            while (true) {
+                try {
+                    val recent = runInterruptible(Dispatchers.IO) { client.events(camera) }
+                    val merged = mergeEvents(events, recent)
+                    if (merged === recent) eventsComplete = recent.size < FrigateClient.EVENTS_PAGE
+                    showEvents(merged)
+                    eventMessage.setText(R.string.events_none)
+                } catch (_: IOException) {
+                    eventMessage.setText(R.string.events_failed)
+                }
+                delay(EVENTS_MS)
+            }
+        }
+    }
+
+    private fun showEvents(list: List<Event>) {
+        events = list
+        eventAdapter.show(list)
+        eventList.visibility = if (list.isEmpty()) View.GONE else View.VISIBLE
+        eventMessage.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
+        if (list.isEmpty()) leaveEvents()
+    }
+
+    /** Charge la suite quand on approche de la fin de la bande. */
+    private fun onEventFocused(position: Int) {
+        if (eventsComplete || olderEvents?.isActive == true || position < events.size - EVENTS_AHEAD) return
+        val camera = cameras[index]
+        olderEvents = lifecycleScope.launch {
+            try {
+                val before = events.last().start
+                val older = runInterruptible(Dispatchers.IO) { client.events(camera, before) }
+                eventsComplete = older.size < FrigateClient.EVENTS_PAGE
+                showEvents((events + older).distinctBy { it.id })
+            } catch (_: IOException) {
+                // Nouvel essai au prochain déplacement dans la bande.
+            }
+        }
+    }
+
+    private fun enterEvents() {
+        if (events.isNotEmpty()) {
+            browsing.isEnabled = true
+            eventList.isFocusable = true
+            eventList.descendantFocusability = RecyclerView.FOCUS_AFTER_DESCENDANTS
+            eventList.scrollToPosition(0)
+            eventList.post { eventList.findViewHolderForAdapterPosition(0)?.itemView?.requestFocus() }
+        }
+        showInfo()
+    }
+
+    private fun leaveEvents() {
+        if (!browsing.isEnabled) return
+        browsing.isEnabled = false
+        eventList.descendantFocusability = RecyclerView.FOCUS_BLOCK_DESCENDANTS
+        eventList.isFocusable = false
+        eventList.clearFocus()
+        eventList.scrollToPosition(0)
+        showInfo()
+    }
+
+    private fun openEvent(event: Event) {
+        // Beaucoup de télévisions n'ont qu'un décodeur : le direct le libère avant la lecture.
+        live?.stop()
+        startActivity(ClipActivity.intent(this, client, event, cameras[index].name))
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         val first = event.repeatCount == 0
         when (keyCode) {
-            KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_CHANNEL_DOWN -> if (first) moveCamera(-1)
-            KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_CHANNEL_UP -> if (first) moveCamera(1)
-            KeyEvent.KEYCODE_DPAD_UP -> if (first) moveStream(-1)
-            KeyEvent.KEYCODE_DPAD_DOWN -> if (first) moveStream(1)
+            KeyEvent.KEYCODE_CHANNEL_DOWN -> if (first) moveCamera(-1)
+            KeyEvent.KEYCODE_CHANNEL_UP -> if (first) moveCamera(1)
+            KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                // Dans la bande, c'est Android qui passe d'un événement à l'autre.
+                if (browsing.isEnabled) return false
+                if (first) moveCamera(if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) -1 else 1)
+            }
+            KeyEvent.KEYCODE_DPAD_UP -> if (first) if (browsing.isEnabled) leaveEvents() else nextStream()
+            KeyEvent.KEYCODE_DPAD_DOWN -> if (first && !browsing.isEnabled) enterEvents()
             KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> if (first) toggleSound()
             else -> return super.onKeyDown(keyCode, event)
         }
@@ -151,6 +260,7 @@ class PlayerActivity : ComponentActivity() {
     }
 
     private fun moveCamera(step: Int) {
+        leaveEvents()
         if (cameras.size > 1) {
             index = (index + step).mod(cameras.size)
             stream = 0
@@ -160,10 +270,10 @@ class PlayerActivity : ComponentActivity() {
         }
     }
 
-    private fun moveStream(step: Int) {
+    private fun nextStream() {
         val count = cameras[index].streams.size
         if (count > 1) {
-            stream = (stream + step).mod(count)
+            stream = (stream + 1) % count
             open()
         } else {
             showInfo()
@@ -184,7 +294,13 @@ class PlayerActivity : ComponentActivity() {
             camera.streams.getOrNull(stream)?.label?.takeIf { camera.streams.size > 1 },
             getString(if (app.sound) R.string.sound_on else R.string.sound_off),
         ).joinToString("   ·   ")
-        help.setText(if (camera.streams.size > 1) R.string.player_help_streams else R.string.player_help)
+        help.setText(
+            when {
+                browsing.isEnabled -> R.string.player_help_events
+                camera.streams.size > 1 -> R.string.player_help_streams
+                else -> R.string.player_help
+            }
+        )
     }
 
     private fun showInfo() {
@@ -193,13 +309,15 @@ class PlayerActivity : ComponentActivity() {
         hideInfo?.cancel()
         hideInfo = lifecycleScope.launch {
             delay(INFO_MS)
-            info.visibility = View.GONE
+            if (!browsing.isEnabled) info.visibility = View.GONE
         }
     }
 
     companion object {
         const val EXTRA_CAMERA = "camera"
         private const val PICTURE_MS = 500L
-        private const val INFO_MS = 5_000L
+        private const val INFO_MS = 8_000L
+        private const val EVENTS_MS = 30_000L
+        private const val EVENTS_AHEAD = 10
     }
 }

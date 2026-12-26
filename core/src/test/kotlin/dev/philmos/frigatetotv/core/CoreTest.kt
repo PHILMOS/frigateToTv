@@ -10,6 +10,7 @@ import org.junit.After
 import org.junit.Assert.*
 import org.junit.Test
 import java.io.IOException
+import java.util.TimeZone
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 
@@ -111,6 +112,65 @@ class CoreTest {
         val stream = client().openLive("x", "avc1")
         val e = assertThrows(IOException::class.java) { stream.read(ByteArray(1), 0, 1) }
         assertEquals("mse: stream not found", e.message)
+    }
+
+    private fun event(id: String, start: Double, end: Double? = start + 8) =
+        Event(id, "cam", "Chat", start, end, true, "$id.jpg")
+
+    @Test fun parsesEvents() {
+        server.enqueue(MockResponse().setBody(
+            """[{"id":"1766.5-a","camera":"cam","label":"person","sub_label":"Alice","start_time":1766.5,"end_time":null,"has_clip":true},
+                {"id":"1700.1-b","camera":"cam","label":"garden_gnome","sub_label":null,"start_time":1700.1,"end_time":1765.2,"has_clip":false}]"""
+        ))
+        val camera = Camera("cam", "Cam", 0, emptyList())
+        val events = client().events(camera, before = 1.8e9)
+        assertEquals(listOf("Personne · Alice", "Garden gnome"), events.map { it.title })
+        assertEquals(listOf(null, "1 min 05"), events.map(EventTime::duration))
+        assertEquals(listOf(true, false), events.map { it.hasClip })
+        assertEquals("/api/events?cameras=cam&limit=50&include_thumbnails=0&before=1800000000.000000", server.takeRequest().path)
+        server.enqueue(MockResponse().setBody("jpg"))
+        client().image(events[0].thumbnail)
+        assertEquals("/api/events/1766.5-a/thumbnail.jpg", server.takeRequest().path)
+        server.enqueue(MockResponse().setBody("<html>"))
+        assertThrows(IOException::class.java) { client().events(camera) }
+    }
+
+    @Test fun parsesAlertsAndCountsActivity() {
+        val body = """[{"id":"1-a","camera":"porte","start_time":10.5,"end_time":20.0,"severity":"alert",
+              "thumb_path":"/media/frigate/clips/review/thumb-porte-1-a.webp","data":{"objects":["person","person-verified","car"],"audio":["bark"]}},
+            {"id":"2-b","camera":"porte","start_time":5,"end_time":null,"severity":"detection","thumb_path":"x","data":{"objects":[]}}]"""
+        server.enqueue(MockResponse().setBody(body))
+        val alerts = client().lastAlerts(10)
+        assertEquals(listOf("Personne, Voiture, Aboiement", "Alerte"), alerts.map { it.title })
+        assertEquals("clips/review/thumb-porte-1-a.webp", alerts[0].thumbnail)
+        assertEquals("/api/review?after=1.000000&reviewed=-1&severity=alert&limit=10", server.takeRequest().path)
+        server.enqueue(MockResponse().setBody(body))
+        assertEquals(Activity(total = 2, alerts = 1), client().activity(after = 3.0))
+        assertEquals("/api/review?after=3.000000&reviewed=-1", server.takeRequest().path)
+    }
+
+    @Test fun clipHasMarginButNeverEndsInTheFuture() {
+        fun path(e: Event, now: Double) = client().clipUrl(e, now).substringAfter("/vod/")
+        assertEquals("cam/start/95.000000/end/113.000000/master.m3u8", path(event("a", 100.0), 500.0))
+        assertEquals("cam/start/95.000000/end/110.000000/master.m3u8", path(event("a", 100.0), 110.0))
+        assertEquals("cam/start/95.000000/end/130.000000/master.m3u8", path(event("a", 100.0, null), 130.0))
+    }
+
+    @Test fun eventDays() {
+        val now = 1_798_290_000_000 // samedi 26 décembre 2026, 14:00 à Madrid
+        fun day(hoursAgo: Double) = EventTime.day(now / 1000 - hoursAgo * 3600, now, TimeZone.getTimeZone("Europe/Madrid"))
+        assertEquals("Aujourd'hui 00:00", day(14.0))
+        assertEquals("Hier 23:30", day(14.5))
+        assertEquals("jeu. 24 déc. 14:00", day(48.0))
+    }
+
+    @Test fun mergingKeepsOlderEvents() {
+        val known = listOf(event("c", 30.0, null), event("b", 20.0), event("a", 10.0))
+        val recent = listOf(event("d", 40.0), event("c", 30.0))
+        assertEquals(listOf("d", "c", "b", "a"), mergeEvents(known, recent).map { it.id })
+        assertEquals(38.0, mergeEvents(known, recent)[1].end!!, 0.0)
+        assertEquals(listOf("z"), mergeEvents(known, listOf(event("z", 90.0))).map { it.id })
+        assertEquals(emptyList<Event>(), mergeEvents(known, emptyList()))
     }
 
     @Test fun columns() {

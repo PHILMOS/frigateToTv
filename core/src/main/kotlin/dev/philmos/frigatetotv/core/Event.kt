@@ -1,0 +1,154 @@
+package dev.philmos.frigatetotv.core
+
+import org.json.JSONArray
+import org.json.JSONException
+import org.json.JSONObject
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
+
+/**
+ * Un objet suivi par Frigate, ou une alerte. Les heures sont en secondes depuis 1970 et les images
+ * sont des chemins à partir de l'adresse de Frigate.
+ */
+data class Event(
+    val id: String,
+    val camera: String,
+    /** Ce que Frigate a reconnu, en français, par exemple « Voiture » ou « Personne · Alice ». */
+    val title: String,
+    val start: Double,
+    /** Null tant que l'événement est en cours. */
+    val end: Double?,
+    val hasClip: Boolean,
+    val thumbnail: String,
+    /** Image entière de la scène, qui n'existe pas toujours. */
+    val picture: String? = null,
+)
+
+/** Activités d'une période : alertes et détections, telles que Frigate les regroupe. */
+data class Activity(val total: Int, val alerts: Int)
+
+object EventParser {
+    /** Lit la réponse de `/api/events`. */
+    @Throws(JSONException::class)
+    fun events(json: String): List<Event> = objects(json).map { event ->
+        val id = event.getString("id")
+        Event(
+            id = id,
+            camera = event.getString("camera"),
+            title = listOfNotNull(label(event.getString("label")), event.text("sub_label")).joinToString(" · "),
+            start = event.getDouble("start_time"),
+            end = event.end(),
+            hasClip = event.optBoolean("has_clip", false),
+            thumbnail = "api/events/$id/thumbnail.jpg",
+            picture = "api/events/$id/snapshot.jpg",
+        )
+    }
+
+    /** Lit la réponse de `/api/review`, où une alerte peut réunir plusieurs objets et sons. */
+    @Throws(JSONException::class)
+    fun alerts(json: String): List<Event> = objects(json).map { alert ->
+        val data = alert.optJSONObject("data")
+        val labels = (data.strings("objects") + data.strings("audio"))
+            .map { label(it.removeSuffix("-verified")) }.distinct()
+        Event(
+            id = alert.getString("id"),
+            camera = alert.getString("camera"),
+            title = labels.joinToString(", ").ifEmpty { "Alerte" },
+            start = alert.getDouble("start_time"),
+            end = alert.end(),
+            hasClip = true,
+            thumbnail = alert.getString("thumb_path").removePrefix("/media/frigate/"),
+        )
+    }
+
+    @Throws(JSONException::class)
+    fun activity(json: String): Activity {
+        val all = objects(json)
+        return Activity(all.size, all.count { it.optString("severity") == "alert" })
+    }
+
+    private fun objects(json: String): List<JSONObject> {
+        val array = JSONArray(json)
+        return (0 until array.length()).map(array::getJSONObject)
+    }
+
+    private fun JSONObject.end() = if (isNull("end_time")) null else getDouble("end_time")
+
+    private fun JSONObject?.strings(key: String): List<String> {
+        val array = this?.optJSONArray(key) ?: return emptyList()
+        return (0 until array.length()).map(array::getString)
+    }
+
+    private fun label(id: String) = LABELS[id] ?: prettyName(id)
+
+    private val LABELS = mapOf(
+        "person" to "Personne",
+        "face" to "Visage",
+        "bicycle" to "Vélo",
+        "car" to "Voiture",
+        "motorcycle" to "Moto",
+        "bus" to "Bus",
+        "truck" to "Camion",
+        "train" to "Train",
+        "boat" to "Bateau",
+        "license_plate" to "Plaque",
+        "package" to "Colis",
+        "bird" to "Oiseau",
+        "cat" to "Chat",
+        "dog" to "Chien",
+        "horse" to "Cheval",
+        "sheep" to "Mouton",
+        "cow" to "Vache",
+        "bear" to "Ours",
+        "deer" to "Cerf",
+        "fox" to "Renard",
+        "rabbit" to "Lapin",
+        "squirrel" to "Écureuil",
+        "raccoon" to "Raton laveur",
+        "bark" to "Aboiement",
+        "speech" to "Voix",
+        "scream" to "Cri",
+        "yell" to "Cri",
+        "fire_alarm" to "Alarme incendie",
+    )
+}
+
+object EventTime {
+    /** « Aujourd'hui 14:32 », « Hier 08:05 », sinon « lun. 21 déc. 08:05 ». */
+    fun day(seconds: Double, now: Long = System.currentTimeMillis(), zone: TimeZone = TimeZone.getDefault()): String {
+        fun format(pattern: String, date: Date) =
+            SimpleDateFormat(pattern, Locale.FRENCH).also { it.timeZone = zone }.format(date)
+
+        val date = Date((seconds * 1000).toLong())
+        val yesterday = Calendar.getInstance(zone).apply { timeInMillis = now; add(Calendar.DAY_OF_YEAR, -1) }.time
+        return when (format("yyyyMMdd", date)) {
+            format("yyyyMMdd", Date(now)) -> "Aujourd'hui " + format("HH:mm", date)
+            format("yyyyMMdd", yesterday) -> "Hier " + format("HH:mm", date)
+            else -> format("EEE d MMM HH:mm", date)
+        }
+    }
+
+    /** « 8 s », « 2 min 05 », ou null si l'événement est en cours. */
+    fun duration(event: Event): String? {
+        val seconds = ((event.end ?: return null) - event.start).toLong().coerceAtLeast(1)
+        return if (seconds < 60) "$seconds s" else String.format(Locale.ROOT, "%d min %02d", seconds / 60, seconds % 60)
+    }
+}
+
+/**
+ * Remplace les événements récents par ceux que Frigate vient de renvoyer, sans perdre les plus
+ * anciens déjà chargés, sauf si trop d'événements ont eu lieu entre-temps pour recoller les deux.
+ */
+fun mergeEvents(known: List<Event>, recent: List<Event>): List<Event> {
+    val ids = recent.mapTo(HashSet()) { it.id }
+    if (known.none { it.id in ids }) return recent
+    return recent + known.filter { it.id !in ids && it.start < recent.last().start }
+}
+
+internal fun prettyName(id: String) = id.replace('_', ' ').trim().replaceFirstChar { it.uppercase() }
+
+internal fun JSONObject.text(key: String): String? =
+    if (isNull(key)) null else optString(key).takeIf { it.isNotBlank() }

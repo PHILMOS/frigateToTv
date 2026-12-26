@@ -5,12 +5,15 @@
     python3 mock_frigate.py --cameras 24 --port 5000
 
 Toutes les caméras ont un direct H.264, sauf une sur cinq (absente de go2rtc)
-et la dernière, dont le direct est déclaré mais échoue.
+et la dernière, dont le direct est déclaré mais échoue. Chaque caméra a 120 événements ;
+un sur quatre est une alerte, et un sur cinq n'a pas d'enregistrement.
 """
 import argparse
 import asyncio
 import io
 import json
+import subprocess
+import tempfile
 import time
 
 from aiohttp import WSMsgType, web
@@ -57,6 +60,63 @@ async def latest(request):
     return web.Response(body=out.getvalue(), content_type="image/jpeg")
 
 
+START = time.time()
+CLIP = tempfile.TemporaryDirectory()
+LABELS = ["person", "car", "cat", "dog", "package"]
+
+
+def event(cam, i):
+    start = START - 60 - i * 3000 - IDS.index(cam) * 100
+    return {"id": f"{start:.6f}-{cam}", "camera": cam, "label": LABELS[i % 5], "sub_label": None,
+            "start_time": start, "end_time": start + 12, "has_clip": i % 5 != 4, "has_snapshot": True}
+
+
+async def events(request):
+    before = float(request.query.get("before", time.time()))
+    cams = [c for c in request.query.get("cameras", "all").split(",") if c in IDS]
+    found = [e for c in cams for e in (event(c, i) for i in range(120)) if e["start_time"] < before]
+    return web.json_response(found[:int(request.query.get("limit", 100))])
+
+
+async def review(request):
+    after = float(request.query.get("after", time.time() - 86400))
+    found = []
+    for cam in IDS:
+        for i in range(120):
+            e = event(cam, i)
+            severity = "detection" if i % 4 else "alert"
+            if e["start_time"] > after and request.query.get("severity", severity) == severity:
+                found.append({"id": e["id"], "camera": cam, "start_time": e["start_time"], "end_time": e["end_time"],
+                              "severity": severity, "thumb_path": f"/media/frigate/clips/review/thumb-{cam}-{e['id']}.webp",
+                              "data": {"objects": [e["label"]], "audio": []}})
+    found.sort(key=lambda r: -r["start_time"])
+    return web.json_response(found[:int(request.query.get("limit", len(found)))])
+
+
+async def event_image(request):
+    name = request.match_info["name"]
+    img = Image.new("RGB", (320, 180), tuple(60 + hash(name + c) % 120 for c in "rgb"))
+    ImageDraw.Draw(img).ellipse([130, 40, 190, 160], fill="white")
+    out = io.BytesIO()
+    img.save(out, "WEBP" if request.path.endswith("webp") else "JPEG")
+    return web.Response(body=out.getvalue())
+
+
+async def vod(request):
+    return web.FileResponse(f"{CLIP.name}/{request.match_info['file']}")
+
+
+def make_clip():
+    """Le même enregistrement de 22 secondes pour tous, en HLS fMP4 comme Frigate."""
+    subprocess.run([
+        "ffmpeg", "-loglevel", "error",
+        "-f", "lavfi", "-i", "testsrc2=size=1280x720:rate=15", "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000",
+        "-t", "22", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-g", "15", "-c:a", "aac",
+        "-f", "hls", "-hls_time", "10", "-hls_playlist_type", "vod", "-hls_segment_type", "fmp4",
+        "-master_pl_name", "master.m3u8", f"{CLIP.name}/index.m3u8",
+    ], check=True)
+
+
 async def mse(request):
     ws = web.WebSocketResponse()
     await ws.prepare(request)
@@ -98,5 +158,11 @@ app.add_routes([
     web.get("/api/config", config),
     web.get("/api/{camera}/latest.jpg", latest),
     web.get("/live/mse/api/ws", mse),
+    web.get("/api/events", events),
+    web.get("/api/events/{name}/{file}", event_image),
+    web.get("/api/review", review),
+    web.get("/clips/review/{name}", event_image),
+    web.get("/vod/{camera}/start/{start}/end/{end}/{file}", vod),
 ])
+make_clip()
 web.run_app(app, port=args.port)

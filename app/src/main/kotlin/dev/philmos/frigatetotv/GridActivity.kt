@@ -11,7 +11,10 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.GridLayoutManager
+import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import dev.philmos.frigatetotv.core.Activity
+import dev.philmos.frigatetotv.core.Event
 import dev.philmos.frigatetotv.core.FrigateClient
 import dev.philmos.frigatetotv.core.FrigateException
 import dev.philmos.frigatetotv.core.GridColumns
@@ -19,14 +22,18 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
+import java.io.IOException
 
-/** Mosaïque de toutes les caméras. */
+/** Mosaïque de toutes les caméras, sous une barre avec le nombre d'activités et les dernières alertes. */
 class GridActivity : ComponentActivity() {
     private lateinit var grid: RecyclerView
     private lateinit var title: TextView
     private lateinit var message: TextView
     private lateinit var columns: TextView
     private lateinit var adapter: CameraAdapter
+    private lateinit var activityCount: TextView
+    private lateinit var alertList: RecyclerView
+    private lateinit var alertAdapter: EventAdapter
     private val layout by lazy { GridLayoutManager(this, 1) }
 
     private val setup = registerForActivityResult(StartActivityForResult()) { result ->
@@ -60,6 +67,15 @@ class GridActivity : ComponentActivity() {
         grid.itemAnimator = null
         grid.adapter = adapter
 
+        activityCount = findViewById(R.id.activity)
+        alertList = findViewById(R.id.alerts)
+        alertAdapter = EventAdapter(this, { "${cameraName(it)} · ${it.title}" }) { alert ->
+            app.client()?.let { startActivity(ClipActivity.intent(this, it, alert, cameraName(alert))) }
+        }
+        alertList.layoutManager = LinearLayoutManager(this, RecyclerView.HORIZONTAL, false)
+        alertList.itemAnimator = null
+        alertList.adapter = alertAdapter
+
         columns.setOnClickListener {
             app.columns = GridColumns.next(app.columns)
             applyColumns()
@@ -72,6 +88,9 @@ class GridActivity : ComponentActivity() {
         }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) { app.client()?.let { keepCamerasFresh(it) } }
+        }
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) { app.client()?.let { keepAlertsFresh(it) } }
         }
     }
 
@@ -98,6 +117,33 @@ class GridActivity : ComponentActivity() {
             }
         }
     }
+
+    /** Une coupure laisse la barre telle quelle : [keepCamerasFresh] affiche déjà l'erreur. */
+    private suspend fun keepAlertsFresh(client: FrigateClient) {
+        while (true) {
+            try {
+                val since = System.currentTimeMillis() / 1000.0 - ACTIVITY_DAYS * 86_400
+                val (activity, alerts) = runInterruptible(Dispatchers.IO) {
+                    client.activity(since) to client.lastAlerts(ALERTS)
+                }
+                showAlerts(activity, alerts)
+            } catch (_: IOException) {
+            }
+            delay(ALERTS_MS)
+        }
+    }
+
+    private fun showAlerts(activity: Activity, alerts: List<Event>) {
+        val total = resources.getQuantityString(R.plurals.activity_count, activity.total, activity.total)
+        val urgent = resources.getQuantityString(R.plurals.alert_count, activity.alerts, activity.alerts)
+        activityCount.text = getString(R.string.activity_summary, total, ACTIVITY_DAYS, urgent)
+        alertAdapter.show(alerts)
+        alertList.visibility = if (alerts.isEmpty()) View.GONE else View.VISIBLE
+        // La plus récente reste en vue, sauf si on est en train de parcourir la bande.
+        if (!alertList.hasFocus()) alertList.post { alertList.scrollToPosition(0) }
+    }
+
+    private fun cameraName(event: Event) = app.cameras.find { it.id == event.camera }?.name ?: event.camera
 
     private fun showCameras() {
         val cameras = app.cameras
@@ -126,5 +172,8 @@ class GridActivity : ComponentActivity() {
     private companion object {
         const val REFRESH_MS = 60_000L
         const val RETRY_MS = 5_000L
+        const val ALERTS_MS = 30_000L
+        const val ALERTS = 10
+        const val ACTIVITY_DAYS = 2
     }
 }

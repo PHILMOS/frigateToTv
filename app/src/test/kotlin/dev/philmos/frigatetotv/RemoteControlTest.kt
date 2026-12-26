@@ -1,0 +1,220 @@
+package dev.philmos.frigatetotv
+
+import android.app.Activity
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.view.KeyEvent
+import android.view.View
+import android.widget.TextView
+import androidx.recyclerview.widget.RecyclerView
+import androidx.test.platform.app.InstrumentationRegistry
+import dev.philmos.frigatetotv.core.Camera
+import dev.philmos.frigatetotv.core.Event
+import okhttp3.mockwebserver.Dispatcher
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.RecordedRequest
+import okio.Buffer
+import org.junit.After
+import org.junit.Assert.*
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.time.Duration
+import java.util.concurrent.ConcurrentLinkedQueue
+
+/** Parcourt les écrans touche par touche, face à un faux Frigate. La vidéo elle-même n'est pas décodée ici. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [31], qualifiers = "fr-w960dp-h540dp-land-television-xhdpi")
+class RemoteControlTest {
+    private val server = MockWebServer()
+    private val paths = ConcurrentLinkedQueue<String>()
+    private val app get() = RuntimeEnvironment.getApplication() as App
+    private val now = System.currentTimeMillis() / 1000.0
+
+    private fun event(camera: String, i: Int) =
+        """{"id":"$camera-$i","camera":"$camera","label":"${listOf("person", "car", "cat")[i % 3]}","sub_label":null,
+            "start_time":${now - 60 - i * 5000},"end_time":${if (i == 0) null else now - 48 - i * 5000},"has_clip":${i != 2}}"""
+
+    private fun review(i: Int) =
+        """{"id":"r$i","camera":"cam${i % 12 + 1}","start_time":${now - 100 - i * 9000},"end_time":${now - 80 - i * 9000},
+            "severity":"${if (i % 3 == 0) "alert" else "detection"}","thumb_path":"/media/frigate/clips/review/thumb-r$i.webp",
+            "data":{"objects":["${if (i % 2 == 0) "person" else "car"}"]}}"""
+
+    @Before fun start() {
+        InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val url = request.requestUrl!!
+                paths += request.path!!
+                val path = url.encodedPath
+                return when {
+                    path == "/api/config" -> MockResponse().setBody(
+                        (1..12).joinToString(",", "{\"cameras\":{", "}}") { "\"cam$it\":{\"ui\":{\"order\":$it}}" })
+                    path == "/api/events" -> {
+                        val first = if (url.queryParameter("before") == null) 0 else 50
+                        val camera = url.queryParameter("cameras")!!
+                        val range = if (camera == "cam2") IntRange.EMPTY else first until if (first == 0) 50 else 60
+                        MockResponse().setBody(range.joinToString(",", "[", "]") { event(camera, it) })
+                    }
+                    path == "/api/review" -> {
+                        val alerts = url.queryParameter("severity") == "alert"
+                        val all = (0 until 40).filter { !alerts || it % 3 == 0 }.take(if (alerts) 10 else 40)
+                        MockResponse().setBody(all.joinToString(",", "[", "]", transform = ::review))
+                    }
+                    path.startsWith("/vod") -> MockResponse().setResponseCode(404)
+                    else -> MockResponse().setBody(Buffer().write(picture(path)))
+                }
+            }
+        }
+        server.start()
+        app.address = server.url("/").toString()
+        app.cameras = (1..3).map { Camera("cam$it", "Caméra $it", 0, emptyList()) }
+    }
+
+    @After fun stop() = server.shutdown()
+
+    private fun picture(path: String): ByteArray {
+        val bitmap = Bitmap.createBitmap(320, 180, Bitmap.Config.ARGB_8888)
+        Canvas(bitmap).drawColor(Color.HSVToColor(floatArrayOf((path.hashCode() and 0xffff) % 360f, .45f, .5f)))
+        return ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+    }
+
+    private fun waitFor(what: String, condition: () -> Boolean) {
+        repeat(200) {
+            shadowOf(android.os.Looper.getMainLooper()).idleFor(Duration.ofMillis(20))
+            if (condition()) return
+            Thread.sleep(10)
+        }
+        fail("Attendu : $what")
+    }
+
+    private fun settle() = repeat(20) {
+        shadowOf(android.os.Looper.getMainLooper()).idleFor(Duration.ofMillis(10))
+        Thread.sleep(10)
+    }
+
+    /** Comme sur la télévision : l'écran d'abord, puis le déplacement du focus s'il n'a pas pris la touche. */
+    private fun Activity.press(vararg keys: Int) = keys.forEach { key ->
+        val used = dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, key))
+        dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, key))
+        val direction = when (key) {
+            KeyEvent.KEYCODE_DPAD_LEFT -> View.FOCUS_LEFT
+            KeyEvent.KEYCODE_DPAD_RIGHT -> View.FOCUS_RIGHT
+            KeyEvent.KEYCODE_DPAD_UP -> View.FOCUS_UP
+            KeyEvent.KEYCODE_DPAD_DOWN -> View.FOCUS_DOWN
+            else -> 0
+        }
+        if (!used && direction != 0) window.decorView.findFocus()?.focusSearch(direction)?.requestFocus(direction)
+        settle()
+    }
+
+    private fun Activity.text(id: Int) = findViewById<TextView>(id).text.toString()
+    private fun Activity.list(id: Int) = findViewById<RecyclerView>(id)
+    private fun RecyclerView.focused() = focusedChild?.let(::getChildAdapterPosition)
+
+    /** Garde une capture si le dossier CAPTURES est donné. */
+    private fun Activity.capture(name: String) {
+        val dir = System.getenv("CAPTURES") ?: return
+        settle()
+        val root = window.decorView
+        val bitmap = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
+        root.draw(Canvas(bitmap))
+        File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    private fun openCamera(id: String) = Robolectric.buildActivity(
+        PlayerActivity::class.java, Intent(app, PlayerActivity::class.java).putExtra(PlayerActivity.EXTRA_CAMERA, id)
+    ).setup().visible().also { it.windowFocusChanged(true) }
+
+    @Test fun eventsOfACamera() {
+        val controller = openCamera("cam1")
+        val screen = controller.get()
+        val events = screen.list(R.id.events)
+        waitFor("50 événements") { events.adapter!!.itemCount == 50 && events.childCount > 0 }
+        assertEquals(View.VISIBLE, events.visibility)
+        assertNull("la bande ne prend pas la télécommande d'elle-même", events.focused())
+        screen.capture("camera")
+
+        screen.press(KeyEvent.KEYCODE_DPAD_DOWN)
+        assertEquals(0, events.focused())
+        screen.press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        assertEquals(1, events.focused())
+        assertEquals("Caméra 1", screen.text(R.id.name))
+        screen.capture("evenements")
+
+        screen.press(KeyEvent.KEYCODE_DPAD_CENTER)
+        val clip = shadowOf(screen).nextStartedActivity
+        assertEquals(ClipActivity::class.java.name, clip.component!!.className)
+        assertTrue(clip.getStringExtra("clip")!!.contains("/vod/cam1/start/"))
+
+        controller.pause().stop().start().resume()
+        settle()
+        assertEquals("retour sur le même événement", 1, events.focused())
+
+        screen.press(*IntArray(45) { KeyEvent.KEYCODE_DPAD_RIGHT })
+        waitFor("la suite des événements") { events.adapter!!.itemCount == 60 }
+        assertEquals(46, events.focused())
+        assertEquals(1, paths.count { it.startsWith("/api/events?") && "before" in it })
+
+        screen.press(KeyEvent.KEYCODE_BACK)
+        assertFalse("retour quitte la bande, pas l'écran", screen.isFinishing)
+        assertNull(events.focused())
+        screen.press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        assertEquals("Caméra 2", screen.text(R.id.name))
+        waitFor("aucun événement") { screen.text(R.id.events_message).startsWith("Aucun") }
+        screen.press(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_LEFT)
+        assertEquals("Caméra 1", screen.text(R.id.name))
+        screen.press(KeyEvent.KEYCODE_BACK)
+        assertTrue(screen.isFinishing)
+        controller.close()
+    }
+
+    @Test fun alertsAboveTheGrid() {
+        app.cameras = emptyList()
+        val controller = Robolectric.buildActivity(GridActivity::class.java).setup().visible()
+        controller.windowFocusChanged(true)
+        val screen = controller.get()
+        val alerts = screen.list(R.id.alerts)
+        val grid = screen.list(R.id.grid)
+        waitFor("10 alertes") { alerts.adapter!!.itemCount == 10 && alerts.childCount > 0 && grid.focused() == 0 }
+        assertEquals("40 activités en 2 jours, dont 14 alertes", screen.text(R.id.activity))
+        screen.press(KeyEvent.KEYCODE_DPAD_UP)
+        assertNotNull("haut mène aux alertes", alerts.focused())
+        screen.press(*IntArray(12) { KeyEvent.KEYCODE_DPAD_LEFT }, KeyEvent.KEYCODE_DPAD_RIGHT)
+        assertEquals(1, alerts.focused())
+        screen.capture("mosaique")
+        screen.press(KeyEvent.KEYCODE_DPAD_CENTER)
+        val clip = shadowOf(screen).nextStartedActivity
+        assertTrue(clip.getStringExtra("clip")!!.contains("/vod/cam4/start/"))
+        screen.press(KeyEvent.KEYCODE_DPAD_UP)
+        assertTrue(screen.window.decorView.findFocus()!!.id in listOf(R.id.columns, R.id.server))
+        screen.press(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN)
+        assertNotNull(grid.focused())
+        controller.close()
+    }
+
+    @Test fun missingRecordingKeepsThePicture() {
+        val event = Event("a", "cam1", "Chat", now - 60, now - 50, true, "a.jpg")
+        val controller = Robolectric.buildActivity(
+            ClipActivity::class.java, ClipActivity.intent(app, app.client()!!, event, "Caméra 1")
+        ).setup().visible()
+        val screen = controller.get()
+        waitFor("enregistrement indisponible") { "indisponible" in screen.text(R.id.status) }
+        assertEquals(View.VISIBLE, screen.findViewById<View>(R.id.image).visibility)
+        assertFalse(screen.isFinishing)
+        screen.capture("lecture")
+        controller.close()
+    }
+}

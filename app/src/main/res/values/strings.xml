@@ -32,6 +32,29 @@
     <string name="mode_no_stream">Images, caméra absente de go2rtc</string>
     <string name="sound_on">Son activé</string>
     <string name="sound_off">Son coupé</string>
-    <string name="player_help">◀ ▶ caméra   ·   OK son</string>
-    <string name="player_help_streams">◀ ▶ caméra   ·   ▲ ▼ qualité   ·   OK son</string>
+    <string name="player_help">◀ ▶ caméra   ·   ▼ événements   ·   OK son</string>
+    <string name="player_help_streams">◀ ▶ caméra   ·   ▼ événements   ·   ▲ qualité   ·   OK son</string>
+    <string name="player_help_events">◀ ▶ événement   ·   OK lire   ·   ▲ retour au direct</string>
+
+    <plurals name="activity_count">
+        <item quantity="one">%1$d activité</item>
+        <item quantity="many">%1$d activités</item>
+        <item quantity="other">%1$d activités</item>
+    </plurals>
+    <plurals name="alert_count">
+        <item quantity="one">%1$d alerte</item>
+        <item quantity="many">%1$d alertes</item>
+        <item quantity="other">%1$d alertes</item>
+    </plurals>
+    <string name="activity_summary">%1$s en %2$d jours, dont %3$s</string>
+
+    <string name="events_loading">Chargement des événements…</string>
+    <string name="events_none">Aucun événement enregistré pour cette caméra.</string>
+    <string name="events_failed">Événements indisponibles.</string>
+    <string name="event_running">En cours</string>
+
+    <string name="clip_loading">Chargement…</string>
+    <string name="clip_none">Image seule, sans enregistrement vidéo</string>
+    <string name="clip_failed">Enregistrement indisponible</string>
+    <string name="clip_help">◀ ▶ 5 secondes   ·   OK pause   ·   ▲ son</string>
 </resources>
