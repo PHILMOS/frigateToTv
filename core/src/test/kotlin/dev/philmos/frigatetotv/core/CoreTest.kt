@@ -173,6 +173,55 @@ class CoreTest {
         assertEquals(emptyList<Event>(), mergeEvents(known, emptyList()))
     }
 
+    @Test fun onlyNewAlertsAreAnnounced() {
+        val tracker = AlertTracker()
+        fun read(at: Long, vararg events: Event) = tracker.update(events.toList(), at * 1000)?.id
+        val a = event("a", 1000.0)
+        val b = event("b", 2000.0)
+        assertNull("rien au démarrage", read(0, a))
+        assertNull(read(5, a))
+        assertEquals("b", read(10, b, a))
+        assertNull("une seule fois", read(15, b, a))
+        assertEquals("détection devenue alerte", "late", read(20, b, event("late", 1900.0), a))
+        assertNull("remplace une alerte supprimée", read(25, b, event("old", 500.0)))
+        assertEquals("la plus récente", "d", read(30, event("d", 2020.0), event("c", 2010.0), b))
+        assertNull("après une veille", read(300, event("e", 2200.0)))
+        tracker.reset()
+        assertNull(read(301, event("f", 2300.0)))
+    }
+
+    @Test fun cameraChoice() {
+        val cameras = listOf("a", "b", "c").map { Camera(it, it, 0, emptyList()) }
+        var choice = CameraChoice()
+        assertEquals(cameras, choice.apply(cameras))
+        choice = choice.next("c").next("a").next("a")
+        assertEquals(listOf("c", "b"), choice.apply(cameras).map { it.id })
+        assertEquals(CameraChoice(), choice.next("a").next("c").next("c"))
+    }
+
+    @Test fun remoteKeysAreSaved() {
+        val key = RemoteKey(0, 240)
+        assertEquals(key, RemoteKey.parse(key.toString()))
+        assertNull(RemoteKey.parse(null))
+        assertNull(RemoteKey.parse("x"))
+    }
+
+    @Test fun updates() {
+        val updates = UpdateClient(http, server.url("/version.json"), server.url("/tv.apk"))
+        server.enqueue(MockResponse().setBody("""{"versionCode":7,"versionName":"1.7","notes":"Mieux"}"""))
+        assertEquals(AppVersion(7, "1.7", "Mieux"), updates.latest())
+        server.enqueue(MockResponse().setBody("404: Not Found"))
+        assertThrows(IOException::class.java) { updates.latest() }
+        server.enqueue(MockResponse().setBody("12345"))
+        assertEquals("12345" to 5L, updates.download { input, size -> String(input.readBytes()) to size })
+    }
+
+    @Test fun reviewCanBeLimitedToCameras() {
+        server.enqueue(MockResponse().setBody("[]"))
+        client().lastAlerts(10, listOf("a", "b").map { Camera(it, it, 0, emptyList()) })
+        assertEquals("a,b", server.takeRequest().requestUrl!!.queryParameter("cameras"))
+    }
+
     @Test fun columns() {
         assertEquals(listOf(1, 2, 3, 4), listOf(1, 4, 9, 40).map { GridColumns.resolve(GridColumns.AUTO, it) })
         assertEquals(6, GridColumns.resolve(6, 2))

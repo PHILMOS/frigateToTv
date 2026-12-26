@@ -64,20 +64,22 @@ class FrigateClient(val baseUrl: HttpUrl, private val http: OkHttpClient) {
         EventParser::events,
     )
 
-    /** Les dernières alertes de toutes les caméras, de la plus récente à la plus ancienne. */
-    fun lastAlerts(limit: Int): List<Event> = read(
+    /** Les dernières alertes, de la plus récente à la plus ancienne. [cameras] vaut null pour toutes. */
+    fun lastAlerts(limit: Int, cameras: List<Camera>? = null): List<Event> = read(
         // Sans « after », Frigate se limite aux dernières 24 heures ; 0 équivaut à son absence.
-        review(after = 1.0).addQueryParameter("severity", "alert").addQueryParameter("limit", limit.toString()).build(),
+        review(after = 1.0, cameras).addQueryParameter("severity", "alert").addQueryParameter("limit", limit.toString()).build(),
         EventParser::alerts,
     )
 
-    /** Compte les activités de toutes les caméras depuis [after]. */
-    fun activity(after: Double): Activity = read(review(after).build(), EventParser::activity)
+    /** Compte les activités depuis [after]. [cameras] vaut null pour toutes les caméras. */
+    fun activity(after: Double, cameras: List<Camera>? = null): Activity =
+        read(review(after, cameras).build(), EventParser::activity)
 
     // Frigate 0.14 cache par défaut ce qui a déjà été consulté : -1 demande tout, quelle que soit la version.
-    private fun review(after: Double) = baseUrl.newBuilder().addPathSegments("api/review")
+    private fun review(after: Double, cameras: List<Camera>?) = baseUrl.newBuilder().addPathSegments("api/review")
         .addQueryParameter("after", seconds(after))
         .addQueryParameter("reviewed", "-1")
+        .apply { if (cameras != null) addQueryParameter("cameras", cameras.joinToString(",") { it.id }) }
 
     /** Image d'un événement, à partir de son chemin. */
     fun image(path: String): ByteArray = get(baseUrl.newBuilder().addPathSegments(path).build())

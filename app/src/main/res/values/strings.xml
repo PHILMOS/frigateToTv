@@ -23,7 +23,7 @@
     </plurals>
     <string name="columns_auto">Colonnes : auto</string>
     <string name="columns_n">Colonnes : %1$d</string>
-    <string name="server_button">Serveur</string>
+    <string name="cameras_all_hidden">Toutes les caméras sont masquées</string>
     <string name="offline">Hors ligne</string>
 
     <string name="mode_live">Direct</string>
@@ -57,4 +57,50 @@
     <string name="clip_none">Image seule, sans enregistrement vidéo</string>
     <string name="clip_failed">Enregistrement indisponible</string>
     <string name="clip_help">◀ ▶ 5 secondes   ·   OK pause   ·   ▲ son</string>
+
+    <string name="settings_title">Réglages</string>
+    <string name="settings_alerts">Alertes en direct</string>
+    <string name="settings_key">Touche de la télécommande</string>
+    <string name="settings_cameras">Caméras affichées</string>
+    <string name="settings_server">Serveur Frigate</string>
+    <string name="settings_version">Version</string>
+
+    <string name="alerts_off">Désactivées</string>
+    <string name="alerts_in_app">Dans Frigate TV</string>
+    <string name="alerts_everywhere">Partout, même dans les autres applications</string>
+    <string name="alerts_not_allowed">Partout : autorisation à donner</string>
+    <string name="alert_help">OK ouvrir   ·   Retour fermer</string>
+
+    <string name="key_none">Aucune</string>
+    <string name="key_number">Touche n° %1$d</string>
+    <string name="key_not_allowed">%1$s : autorisation à donner</string>
+    <string name="key_change">Choisir une autre touche</string>
+    <string name="key_remove">Ne plus utiliser de touche</string>
+    <string name="key_learn_title">Appuyez sur la touche à utiliser</string>
+    <string name="key_learn">Elle ouvrira Frigate TV à la place de son application habituelle. Retour pour annuler.</string>
+    <string name="key_nothing">Aucune touche reçue. Si vous avez appuyé, la télévision garde cette touche pour elle : essayez-en une autre. Retour pour annuler.</string>
+
+    <string name="permission_title">Autorisation nécessaire</string>
+    <string name="permission_help">Pour réagir à une touche ou afficher une alerte dans les autres applications, Frigate TV doit être activé dans les réglages d\'accessibilité de la télévision. Il ne peut pas lire le contenu de l\'écran.\n\nDans la liste des services, choisissez « Frigate TV », puis activez-le et revenez ici.</string>
+    <string name="permission_open">Ouvrir les réglages</string>
+    <string name="permission_later">Plus tard</string>
+    <string name="service_description">Ouvre Frigate TV avec la touche que vous avez choisie, et affiche les alertes de Frigate par-dessus les autres applications. Le service ne lit pas le contenu de l\'écran.</string>
+
+    <string name="cameras_summary">%1$d affichées, %2$d en premier, %3$d masquées</string>
+    <string name="camera_choice_help">OK change l\'affichage d\'une caméra. Une caméra masquée n\'envoie plus d\'alertes ici, et rien ne change dans Frigate.</string>
+    <string name="camera_normal">Affichée</string>
+    <string name="camera_first">★ En premier</string>
+    <string name="camera_hidden">Masquée</string>
+
+    <string name="version_available">%1$s, version %2$s disponible</string>
+    <string name="version_latest">%1$s, à jour</string>
+    <string name="version_checking">Recherche…</string>
+    <string name="update_button">Mettre à jour</string>
+    <string name="update_title">Version %1$s disponible</string>
+    <string name="update_none">Frigate TV est à jour</string>
+    <string name="update_help">Vos réglages sont conservés. Si la télévision le demande, autorisez Frigate TV à installer des applications.</string>
+    <string name="update_downloading">Téléchargement : %1$d %%</string>
+    <string name="update_confirm">Confirmez l\'installation, puis rouvrez Frigate TV.</string>
+    <string name="update_unreachable">GitHub ne répond pas. Vérifiez la connexion Internet de la télévision.</string>
+    <string name="update_failed">L\'installation a échoué. %1$s</string>
 </resources>

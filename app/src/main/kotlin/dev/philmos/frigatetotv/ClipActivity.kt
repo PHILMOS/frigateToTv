@@ -10,7 +10,6 @@ import android.view.WindowManager
 import android.widget.ImageView
 import android.widget.ProgressBar
 import android.widget.TextView
-import androidx.activity.ComponentActivity
 import androidx.annotation.OptIn
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.MediaItem
@@ -34,7 +33,7 @@ import java.util.Locale
  * d'enregistrement, l'image de l'événement reste affichée.
  */
 @OptIn(UnstableApi::class)
-class ClipActivity : ComponentActivity() {
+class ClipActivity : AlertActivity() {
     private lateinit var root: View
     private lateinit var video: SurfaceView
     private lateinit var image: ImageView

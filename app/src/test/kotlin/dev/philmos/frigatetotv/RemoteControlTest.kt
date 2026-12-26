@@ -12,6 +12,9 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.philmos.frigatetotv.core.Camera
 import dev.philmos.frigatetotv.core.Event
+import dev.philmos.frigatetotv.core.FrigateClient
+import dev.philmos.frigatetotv.core.RemoteKey
+import dev.philmos.frigatetotv.core.UpdateClient
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -41,6 +44,7 @@ class RemoteControlTest {
     private val server = MockWebServer()
     private val paths = ConcurrentLinkedQueue<String>()
     private val app get() = RuntimeEnvironment.getApplication() as App
+    @Volatile private var newAlert = false
     private val now = System.currentTimeMillis() / 1000.0
 
     private fun event(camera: String, i: Int) =
@@ -48,9 +52,9 @@ class RemoteControlTest {
             "start_time":${now - 60 - i * 5000},"end_time":${if (i == 0) null else now - 48 - i * 5000},"has_clip":${i != 2}}"""
 
     private fun review(i: Int) =
-        """{"id":"r$i","camera":"cam${i % 12 + 1}","start_time":${now - 100 - i * 9000},"end_time":${now - 80 - i * 9000},
-            "severity":"${if (i % 3 == 0) "alert" else "detection"}","thumb_path":"/media/frigate/clips/review/thumb-r$i.webp",
-            "data":{"objects":["${if (i % 2 == 0) "person" else "car"}"]}}"""
+        """{"id":"r$i","camera":"cam${if (i < 0) 3 else i % 12 + 1}","start_time":${now - 100 - i * 9000},"end_time":${now - 80 - i * 9000},
+            "severity":"${if (i < 0 || i % 3 == 0) "alert" else "detection"}","thumb_path":"/media/frigate/clips/review/thumb-r$i.webp",
+            "data":{"objects":["${if (i < 0 || i % 2 == 0) "person" else "car"}"]}}"""
 
     @Before fun start() {
         InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
@@ -60,6 +64,8 @@ class RemoteControlTest {
                 paths += request.path!!
                 val path = url.encodedPath
                 return when {
+                    path == "/version.json" ->
+                        MockResponse().setBody("""{"versionCode":99,"versionName":"9.9","notes":"Une nouveauté."}""")
                     path == "/api/config" -> MockResponse().setBody(
                         (1..12).joinToString(",", "{\"cameras\":{", "}}") { "\"cam$it\":{\"ui\":{\"order\":$it}}" })
                     path == "/api/events" -> {
@@ -71,7 +77,8 @@ class RemoteControlTest {
                     path == "/api/review" -> {
                         val alerts = url.queryParameter("severity") == "alert"
                         val all = (0 until 40).filter { !alerts || it % 3 == 0 }.take(if (alerts) 10 else 40)
-                        MockResponse().setBody(all.joinToString(",", "[", "]", transform = ::review))
+                        val latest = if (newAlert) listOf(-1) else emptyList()
+                        MockResponse().setBody((latest + all).joinToString(",", "[", "]", transform = ::review))
                     }
                     path.startsWith("/vod") -> MockResponse().setResponseCode(404)
                     else -> MockResponse().setBody(Buffer().write(picture(path)))
@@ -79,8 +86,9 @@ class RemoteControlTest {
             }
         }
         server.start()
+        app.updater.client = UpdateClient(FrigateClient.defaultHttp(), server.url("/version.json"), server.url("/tv.apk"))
         app.address = server.url("/").toString()
-        app.cameras = (1..3).map { Camera("cam$it", "Caméra $it", 0, emptyList()) }
+        app.allCameras = (1..3).map { Camera("cam$it", "Caméra $it", 0, emptyList()) }
     }
 
     @After fun stop() = server.shutdown()
@@ -91,9 +99,9 @@ class RemoteControlTest {
         return ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
     }
 
-    private fun waitFor(what: String, condition: () -> Boolean) {
+    private fun waitFor(what: String, stepMs: Long = 20, condition: () -> Boolean) {
         repeat(200) {
-            shadowOf(android.os.Looper.getMainLooper()).idleFor(Duration.ofMillis(20))
+            shadowOf(android.os.Looper.getMainLooper()).idleFor(Duration.ofMillis(stepMs))
             if (condition()) return
             Thread.sleep(10)
         }
@@ -182,7 +190,7 @@ class RemoteControlTest {
     }
 
     @Test fun alertsAboveTheGrid() {
-        app.cameras = emptyList()
+        app.allCameras = emptyList()
         val controller = Robolectric.buildActivity(GridActivity::class.java).setup().visible()
         controller.windowFocusChanged(true)
         val screen = controller.get()
@@ -199,7 +207,7 @@ class RemoteControlTest {
         val clip = shadowOf(screen).nextStartedActivity
         assertTrue(clip.getStringExtra("clip")!!.contains("/vod/cam4/start/"))
         screen.press(KeyEvent.KEYCODE_DPAD_UP)
-        assertTrue(screen.window.decorView.findFocus()!!.id in listOf(R.id.columns, R.id.server))
+        assertTrue(screen.window.decorView.findFocus()!!.id in listOf(R.id.update, R.id.columns, R.id.settings))
         screen.press(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN)
         assertNotNull(grid.focused())
         controller.close()
@@ -216,5 +224,75 @@ class RemoteControlTest {
         assertFalse(screen.isFinishing)
         screen.capture("lecture")
         controller.close()
+    }
+
+    private fun openGrid() = Robolectric.buildActivity(GridActivity::class.java).setup().visible().also { it.windowFocusChanged(true) }
+
+    @Test fun liveAlertOpensItsCamera() {
+        val controller = openGrid()
+        val screen = controller.get()
+        waitFor("première lecture") { paths.any { "limit=10" in it && "cameras=" in it } }
+        settle()
+        newAlert = true
+        waitFor("bandeau", stepMs = 100) { screen.findViewById<View>(R.id.label) != null }
+        assertEquals("Personne", screen.text(R.id.label))
+        screen.capture("alerte")
+        screen.press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        assertNotNull("les flèches laissent le bandeau", screen.findViewById<View>(R.id.label))
+        shadowOf(android.os.Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+        screen.press(KeyEvent.KEYCODE_DPAD_CENTER)
+        val opened = shadowOf(screen).nextStartedActivity
+        assertEquals("cam3", opened.getStringExtra(PlayerActivity.EXTRA_CAMERA))
+        assertNull(screen.findViewById<View>(R.id.label))
+        controller.close()
+    }
+
+    @Test fun remoteKeyOpensTheApp() {
+        val service = Robolectric.setupService(RemoteService::class.java)
+        fun send(key: Int, scan: Int = 0) = listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP).map {
+            RemoteService::class.java.getDeclaredMethod("onKeyEvent", KeyEvent::class.java).apply { isAccessible = true }
+                .invoke(service, KeyEvent(0, 0, it, key, 0, 0, 0, scan)) as Boolean
+        }
+        var learnt: RemoteKey? = null
+        service.learn = { learnt = it }
+        assertEquals("OK ne peut pas être pris", listOf(false, false), send(KeyEvent.KEYCODE_DPAD_CENTER))
+        assertNull(learnt)
+        assertEquals(listOf(true, true), send(KeyEvent.KEYCODE_UNKNOWN, 240))
+        assertEquals(RemoteKey(0, 240), learnt)
+        service.learn = null
+        app.remoteKey = learnt
+        assertEquals(listOf(false, false), send(KeyEvent.KEYCODE_UNKNOWN, 241))
+        assertNull(shadowOf(app).nextStartedActivity)
+        assertEquals(listOf(true, true), send(KeyEvent.KEYCODE_UNKNOWN, 240))
+        assertEquals(GridActivity::class.java.name, shadowOf(app).nextStartedActivity.component!!.className)
+    }
+
+    @Test fun settings() {
+        val settings = Robolectric.buildActivity(SettingsActivity::class.java).setup().visible().also { it.windowFocusChanged(true) }
+        settings.get().capture("reglages")
+        settings.get().press(KeyEvent.KEYCODE_DPAD_CENTER)
+        assertEquals(AlertMode.EVERYWHERE, app.alertMode)
+        assertTrue("explique l'autorisation", org.robolectric.shadows.ShadowDialog.getLatestDialog().isShowing)
+        settings.close()
+
+        val choice = Robolectric.buildActivity(CameraChoiceActivity::class.java).setup().visible().also { it.windowFocusChanged(true) }
+        settle()
+        choice.get().press(KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_DPAD_CENTER)
+        choice.get().press(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_CENTER)
+        choice.get().capture("cameras")
+        choice.close()
+        assertEquals(listOf("cam3", "cam2"), app.cameras.map { it.id })
+    }
+
+    @Test fun updateIsOffered() {
+        val controller = openGrid()
+        val button = controller.get().findViewById<View>(R.id.update)
+        waitFor("bouton de mise à jour") { button.visibility == View.VISIBLE }
+        controller.close()
+        val update = Robolectric.buildActivity(UpdateActivity::class.java).setup().visible()
+        settle()
+        assertEquals("Version 9.9 disponible", update.get().text(R.id.title))
+        update.get().capture("mise-a-jour")
+        update.close()
     }
 }

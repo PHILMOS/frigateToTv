@@ -1,5 +1,6 @@
 package dev.philmos.frigatetotv
 
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.view.KeyEvent
@@ -9,7 +10,6 @@ import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TextView
-import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -30,7 +30,7 @@ import java.io.IOException
  * direct dès sa première image ; elles reviennent si le direct se coupe. Les événements récents de la
  * caméra s'affichent en bas : la touche bas y entre, haut ou retour en sort.
  */
-class PlayerActivity : ComponentActivity() {
+class PlayerActivity : AlertActivity() {
     private lateinit var root: FrameLayout
     private lateinit var video: SurfaceView
     private lateinit var image: ImageView
@@ -90,6 +90,20 @@ class PlayerActivity : ComponentActivity() {
         eventList.adapter = eventAdapter
         onBackPressedDispatcher.addCallback(this, browsing)
         setResult(RESULT_OK, Intent().putExtra(EXTRA_CAMERA, cameras[index].id))
+    }
+
+    override val watchedCamera get() = cameras.getOrNull(index)?.id
+
+    /** Une alerte demande une autre caméra alors que le plein écran existe déjà. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        val wanted = app.cameras.indexOfFirst { it.id == intent.getStringExtra(EXTRA_CAMERA) }
+        if (wanted < 0) return
+        leaveEvents()
+        cameras = app.cameras
+        index = wanted
+        stream = 0
+        if (live != null) open()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -315,6 +329,12 @@ class PlayerActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_CAMERA = "camera"
+
+        /** Pour ouvrir une caméra depuis n'importe où, même par-dessus une autre application. */
+        fun intent(context: Context, camera: String): Intent = Intent(context, PlayerActivity::class.java)
+            .putExtra(EXTRA_CAMERA, camera)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+
         private const val PICTURE_MS = 500L
         private const val INFO_MS = 8_000L
         private const val EVENTS_MS = 30_000L

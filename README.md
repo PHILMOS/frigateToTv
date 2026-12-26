@@ -10,6 +10,10 @@ sur une télévision du réseau local. Pas de limite sur le nombre de caméras.
 - Ouvre une caméra en plein écran avec le direct (H.264 ou H.265, avec le son).
 - Affiche en haut de la mosaïque le nombre d'activités des 2 derniers jours et les 10 dernières alertes en vidéo.
 - Montre les événements récents d'une caméra quand on l'ouvre, et lit leur enregistrement.
+- Annonce une nouvelle alerte par un bandeau, dans l'application ou par-dessus les autres.
+- S'ouvre avec la touche de la télécommande que vous choisissez.
+- Permet de mettre des caméras en premier, ou de les masquer sur cette télévision.
+- Se met à jour depuis l'application.
 - Montre des images fixes si le direct n'est pas disponible, et se reconnecte seule.
 
 La mosaïque utilise des images, pas de la vidéo : une télévision ne sait décoder que quelques vidéos à la
@@ -33,8 +37,9 @@ télévision, puis lancez `adb connect ADRESSE_DE_LA_TV` et `adb install Frigate
 | Adresse | OK | Se connecter |
 | Mosaïque | Flèches | Choisir une caméra, défiler |
 | Mosaïque | OK | Ouvrir la caméra en plein écran |
-| Mosaïque | Haut depuis la première ligne | Dernières alertes, puis boutons « Colonnes » et « Serveur » |
+| Mosaïque | Haut depuis la première ligne | Dernières alertes, puis boutons « Colonnes » et « Réglages » |
 | Alertes | OK | Lire l'enregistrement |
+| Bandeau d'une nouvelle alerte | OK, retour | Ouvrir la caméra, fermer le bandeau |
 | Plein écran | Gauche, droite | Caméra précédente, suivante |
 | Plein écran | Bas | Aller dans les événements de la caméra |
 | Plein écran | Haut | Changer de qualité, si Frigate propose plusieurs flux |
@@ -45,6 +50,18 @@ télévision, puis lancez `adb connect ADRESSE_DE_LA_TV` et `adb install Frigate
 | Événements | Haut, retour | Revenir au direct |
 | Enregistrement | Gauche, droite | Reculer, avancer de 5 secondes |
 | Enregistrement | OK, haut | Pause, son |
+
+## Réglages
+
+- **Alertes en direct :** désactivées, dans Frigate TV (par défaut) ou partout. L'application interroge Frigate
+  toutes les 5 secondes.
+- **Touche de la télécommande :** la touche choisie ouvre Frigate TV. Certaines touches sont réservées par la
+  télévision et ne peuvent pas être détectées.
+- **Caméras affichées :** normale, en premier ou masquée. Rien ne change dans Frigate.
+
+Les alertes « partout » et la touche demandent d'activer « Frigate TV » dans les réglages d'accessibilité de la
+télévision. Ce service ne lit pas le contenu de l'écran, et ne filtre les touches que si une touche est choisie
+ou qu'un bandeau est affiché.
 
 ## Côté Frigate
 
@@ -69,5 +86,8 @@ Il faut un JDK 17 ou plus récent et le SDK Android 35.
 
 L'APK est dans `app/build/outputs/apk/release/`. Sans `keystore.properties`, il est signé avec la clé de
 débogage de votre ordinateur. Android refuse une mise à jour signée avec une autre clé que la version installée.
+
+Pour publier une version, augmentez `versionCode` et `versionName`, puis remplacez `tv.apk` et `version.json` sur
+la branche `apk` : c'est là que l'application cherche ses mises à jour.
 
 `tools/mock_frigate.py` simule un serveur Frigate pour essayer l'application sans caméras.
