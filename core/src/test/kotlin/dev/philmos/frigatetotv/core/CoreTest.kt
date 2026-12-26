@@ -190,6 +190,57 @@ class CoreTest {
         assertNull(read(301, event("f", 2300.0)))
     }
 
+    @Test fun alertFilter() {
+        val alert = event("a", 10.0).copy(labels = listOf("car", "person"))
+        val filter = AlertFilter(mutedObjects = setOf("car"))
+        assertTrue(filter.accepts(alert, 12))
+        assertFalse(filter.accepts(alert.copy(labels = listOf("car")), 12))
+        assertFalse(AlertFilter(mutedCameras = setOf("cam")).accepts(alert, 12))
+        val night = AlertFilter(quietFrom = 22, quietTo = 7)
+        assertEquals(listOf(22, 23, 0, 6), listOf(21, 22, 23, 0, 6, 7, 12).filter(night::isQuiet))
+        assertEquals(listOf(9, 10), (0..23).filter(AlertFilter(quietFrom = 9, quietTo = 11)::isQuiet))
+    }
+
+    @Test fun ignoredAlertCanBecomeInteresting() {
+        val tracker = AlertTracker()
+        val filter = AlertFilter(mutedObjects = setOf("car"))
+        fun read(at: Long, vararg labels: String) = tracker.update(
+            listOf(event("a", 50.0, null).copy(labels = labels.toList())), at * 1000) { filter.accepts(it, 12) }?.id
+        tracker.update(emptyList(), 0)
+        assertNull(read(5, "car"))
+        assertEquals("a", read(10, "car", "person"))
+        assertNull(read(15, "car", "person"))
+    }
+
+    @Test fun timelineSkipsGaps() {
+        server.enqueue(MockResponse().setBody("""[{"start_time":100,"end_time":110.0},{"start_time":110,"end_time":110.01},
+            {"start_time":110,"end_time":120},{"start_time":200,"end_time":210}]"""))
+        val parts = client().recordings("cam", 90.0, 220.0)
+        assertEquals("/api/cam/recordings?after=90.000000&before=220.000000", server.takeRequest().path)
+        assertEquals(3, parts.size)
+        val timeline = Timeline(parts)
+        assertEquals(listOf(100.0, 115.0, 200.0, 205.0, 210.0), listOf(0L, 15_000, 20_000, 25_000, 99_000).map(timeline::timeAt))
+        assertEquals(listOf(0L, 15_000, 20_000, 25_000, 30_000), listOf(50.0, 115.0, 150.0, 205.0, 300.0).map(timeline::positionAt))
+        assertEquals(115.0, Timeline.snap(parts, 115.0, false)!!, 0.0)
+        assertEquals(200.0, Timeline.snap(parts, 150.0, true)!!, 0.0)
+        assertEquals(115.0, Timeline.snap(parts, 150.0, false)!!, 0.0)
+        assertNull(Timeline.snap(parts, 300.0, true))
+        assertNull(Timeline.snap(parts, 50.0, false))
+        assertTrue(client().replayUrl("cam", timeline).endsWith("/vod/cam/start/100.010000/end/210.000000/master.m3u8"))
+    }
+
+    @Test fun lightStreamAndObjects() {
+        val camera = CameraParser.parse("""{"cameras":{"a":{"objects":{"track":["person"]},"audio":{"enabled":true,"listen":["bark"]},
+            "live":{"streams":{"Sub":"a_sub","Principal":"a"}}}},"go2rtc":{"streams":{"a":[],"a_sub":[]}}}""")[0]
+        assertEquals("a_sub", camera.lightStream!!.source)
+        assertEquals(listOf("person", "bark"), camera.objects)
+    }
+
+    @Test fun ago() {
+        assertEquals(listOf("il y a 40 s", "il y a 12 min", "il y a 3 h 05"),
+            listOf(40, 725, 11_110).map { EventTime.ago(20_000.0 - it, 20_000_000) })
+    }
+
     @Test fun cameraChoice() {
         val cameras = listOf("a", "b", "c").map { Camera(it, it, 0, emptyList()) }
         var choice = CameraChoice()

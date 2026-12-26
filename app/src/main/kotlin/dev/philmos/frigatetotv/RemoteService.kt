@@ -2,22 +2,27 @@ package dev.philmos.frigatetotv
 
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.AccessibilityServiceInfo
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.graphics.Bitmap
 import android.graphics.PixelFormat
 import android.view.ContextThemeWrapper
 import android.view.Gravity
 import android.view.KeyEvent
+import android.view.LayoutInflater
 import android.view.WindowManager
 import android.view.WindowManager.LayoutParams
 import android.view.accessibility.AccessibilityEvent
 import dev.philmos.frigatetotv.core.Camera
 import dev.philmos.frigatetotv.core.Event
+import dev.philmos.frigatetotv.core.FrigateClient
 import dev.philmos.frigatetotv.core.RemoteKey
 
 /**
  * Service d'accessibilité facultatif. C'est le seul moyen, sur Android, de réagir à une touche de la
- * télécommande et d'afficher une alerte quand une autre application est à l'écran. Il n'a pas accès au
+ * télécommande et d'afficher une alerte ou une caméra quand une autre application est à l'écran. Il n'a pas accès au
  * contenu de l'écran, et ne filtre les touches que lorsqu'il en a besoin.
  */
 class RemoteService : AccessibilityService(), AlertHost {
@@ -33,6 +38,12 @@ class RemoteService : AccessibilityService(), AlertHost {
         )
     }
     private var heldKey: RemoteKey? = null
+    private var mini: LivePane? = null
+    private val screenOff = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) = closeMini()
+    }
+
+    override val watchedCamera get() = mini?.camera?.id
 
     /** Reçoit la prochaine touche, pendant que l'on choisit celle qui ouvre l'application. */
     var learn: ((RemoteKey) -> Unit)? = null
@@ -42,12 +53,15 @@ class RemoteService : AccessibilityService(), AlertHost {
         }
 
     override fun onServiceConnected() {
+        registerReceiver(screenOff, IntentFilter(Intent.ACTION_SCREEN_OFF))
         app.alerts.service = this
         updateKeys()
     }
 
     override fun onUnbind(intent: Intent?): Boolean {
         banner.hide()
+        closeMini()
+        unregisterReceiver(screenOff)
         if (app.alerts.service === this) app.alerts.service = null
         return super.onUnbind(intent)
     }
@@ -58,6 +72,28 @@ class RemoteService : AccessibilityService(), AlertHost {
     override fun showAlert(camera: Camera, alert: Event, picture: Bitmap?) {
         banner.show(camera, alert, picture)
         updateKeys()
+    }
+
+    /** Garde une caméra dans un coin de l'écran, jusqu'au retour dans l'application ou à la mise en veille. */
+    fun openMini(client: FrigateClient, camera: Camera) {
+        closeMini()
+        val context = ContextThemeWrapper(this, R.style.AppTheme)
+        val view = LayoutInflater.from(context).inflate(R.layout.mini_window, null)
+        getSystemService(WindowManager::class.java).addView(view, bannerPosition().apply {
+            gravity = Gravity.BOTTOM or Gravity.END
+            width = resources.getDimensionPixelSize(R.dimen.mini_width)
+            height = width * 9 / 16
+            x = resources.getDimensionPixelSize(R.dimen.mini_margin)
+            y = x
+        })
+        mini = LivePane(context, app.scope, view).also { it.play(client, camera) }
+    }
+
+    fun closeMini() {
+        val pane = mini ?: return
+        mini = null
+        pane.stop()
+        getSystemService(WindowManager::class.java).removeView(pane.view)
     }
 
     /** Filtrer les touches ralentit un peu la télécommande : seulement si c'est utile. */

@@ -1,6 +1,8 @@
 package dev.philmos.frigatetotv
 
+import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import android.view.WindowManager
@@ -28,8 +30,8 @@ class GridActivity : AlertActivity() {
     private lateinit var grid: RecyclerView
     private lateinit var title: TextView
     private lateinit var message: TextView
-    private lateinit var columns: TextView
     private lateinit var adapter: CameraAdapter
+    private lateinit var multi: View
     private lateinit var activityCount: TextView
     private lateinit var alertList: RecyclerView
     private lateinit var alertAdapter: EventAdapter
@@ -57,7 +59,6 @@ class GridActivity : AlertActivity() {
         grid = findViewById(R.id.grid)
         title = findViewById(R.id.title)
         message = findViewById(R.id.message)
-        columns = findViewById(R.id.columns)
 
         adapter = CameraAdapter(this) { camera ->
             player.launch(Intent(this, PlayerActivity::class.java).putExtra(PlayerActivity.EXTRA_CAMERA, camera.id))
@@ -75,10 +76,8 @@ class GridActivity : AlertActivity() {
         alertList.itemAnimator = null
         alertList.adapter = alertAdapter
 
-        columns.setOnClickListener {
-            app.columns = GridColumns.next(app.columns)
-            applyColumns()
-        }
+        multi = findViewById(R.id.multi)
+        multi.setOnClickListener { startActivity(Intent(this, MultiActivity::class.java)) }
         findViewById<View>(R.id.settings).setOnClickListener { startActivity(Intent(this, SettingsActivity::class.java)) }
         val update = findViewById<View>(R.id.update)
         update.setOnClickListener { startActivity(Intent(this, UpdateActivity::class.java)) }
@@ -87,6 +86,8 @@ class GridActivity : AlertActivity() {
         }
 
         showCameras()
+        if (savedInstanceState == null) openAlert(intent)
+        if (app.onHomeScreen) app.homeChannel.settingChanged()
         if (app.client() == null) {
             if (savedInstanceState == null) openSetup()
         }
@@ -112,6 +113,27 @@ class GridActivity : AlertActivity() {
         showCameras()
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        openAlert(intent)
+    }
+
+    /** Ouvre l'alerte choisie sur l'écran d'accueil de la télévision. */
+    private fun openAlert(intent: Intent) {
+        val data = intent.data?.takeIf { it.scheme == ALERT_SCHEME && it.isHierarchical } ?: return
+        val client = app.client() ?: return
+        val alert = Event(
+            id = "",
+            camera = data.getQueryParameter("camera") ?: return,
+            title = data.getQueryParameter("title").orEmpty(),
+            start = data.getQueryParameter("start")?.toDoubleOrNull() ?: return,
+            end = data.getQueryParameter("end")?.toDoubleOrNull(),
+            hasClip = true,
+            thumbnail = data.getQueryParameter("image").orEmpty(),
+        )
+        startActivity(ClipActivity.intent(this, client, alert, data.getQueryParameter("name").orEmpty()))
+    }
+
     private fun openSetup() = setup.launch(Intent(this, SetupActivity::class.java))
 
     /** Relit la liste : une caméra ajoutée dans Frigate apparaît sans relancer l'application. */
@@ -120,8 +142,10 @@ class GridActivity : AlertActivity() {
             try {
                 val latest = runInterruptible(Dispatchers.IO) { client.cameras() }
                 message.visibility = View.GONE
-                if (latest != app.allCameras || latest.isEmpty()) {
-                    val first = app.cameras.isEmpty()
+                // La surveillance des alertes a pu lire la liste avant : seul compte ce qui est à l'écran.
+                val stale = latest != app.allCameras || adapter.cameras != app.cameras
+                if (stale || latest.isEmpty()) {
+                    val first = adapter.itemCount == 0
                     app.allCameras = latest
                     showCameras()
                     if (first) focusTile(0)
@@ -159,6 +183,7 @@ class GridActivity : AlertActivity() {
         val urgent = resources.getQuantityString(R.plurals.alert_count, activity.alerts, activity.alerts)
         activityCount.text = getString(R.string.activity_summary, total, ACTIVITY_DAYS, urgent)
         alertAdapter.show(alerts)
+        lifecycleScope.launch { app.homeChannel.publish(alerts) }
         alertList.visibility = if (alerts.isEmpty()) View.GONE else View.VISIBLE
         // La plus récente reste en vue, sauf si on est en train de parcourir la bande.
         if (!alertList.hasFocus()) alertList.post { alertList.scrollToPosition(0) }
@@ -179,10 +204,8 @@ class GridActivity : AlertActivity() {
     }
 
     private fun applyColumns() {
-        val choice = app.columns
-        columns.text =
-            if (choice == GridColumns.AUTO) getString(R.string.columns_auto) else getString(R.string.columns_n, choice)
-        layout.spanCount = GridColumns.resolve(choice, adapter.itemCount)
+        layout.spanCount = GridColumns.resolve(app.columns, adapter.itemCount)
+        multi.visibility = if (adapter.itemCount > 1) View.VISIBLE else View.GONE
     }
 
     private fun focusTile(position: Int) {
@@ -191,12 +214,26 @@ class GridActivity : AlertActivity() {
         grid.post { grid.findViewHolderForAdapterPosition(position)?.itemView?.requestFocus() }
     }
 
-    private companion object {
-        const val REFRESH_MS = 60_000L
-        const val RETRY_MS = 5_000L
-        const val UPDATE_MS = 3_600_000L
-        const val ALERTS_MS = 30_000L
-        const val ALERTS = 10
-        const val ACTIVITY_DAYS = 2
+    companion object {
+        private const val ALERT_SCHEME = "frigatetv"
+
+        fun alertIntent(context: Context, alert: Event, cameraName: String): Intent =
+            Intent(context, GridActivity::class.java).setAction(Intent.ACTION_VIEW).setData(
+                Uri.Builder().scheme(ALERT_SCHEME).authority("alert")
+                    .appendQueryParameter("camera", alert.camera)
+                    .appendQueryParameter("name", cameraName)
+                    .appendQueryParameter("title", alert.title)
+                    .appendQueryParameter("start", alert.start.toString())
+                    .appendQueryParameter("end", alert.end?.toString().orEmpty())
+                    .appendQueryParameter("image", alert.thumbnail)
+                    .build()
+            )
+
+        private const val REFRESH_MS = 60_000L
+        private const val RETRY_MS = 5_000L
+        private const val UPDATE_MS = 3_600_000L
+        private const val ALERTS_MS = 30_000L
+        private const val ALERTS = 10
+        private const val ACTIVITY_DAYS = 2
     }
 }

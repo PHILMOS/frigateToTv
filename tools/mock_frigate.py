@@ -102,16 +102,34 @@ async def event_image(request):
     return web.Response(body=out.getvalue())
 
 
+async def recordings(request):
+    """Enregistre en continu depuis deux jours, avec une interruption d'une heure il y a deux heures."""
+    after, before = float(request.query["after"]), float(request.query["before"])
+    first = int(max(after, START - 2 * 86400) // 10 * 10)
+    last = int(min(before, time.time() - 20))
+    return web.json_response([
+        {"start_time": t, "end_time": t + 10, "duration": 10} for t in range(first, last, 10)
+        if not START - 10800 < t < START - 7200
+    ])
+
+
 async def vod(request):
-    return web.FileResponse(f"{CLIP.name}/{request.match_info['file']}")
+    """Répète le même morceau de 10 secondes pour couvrir la durée demandée."""
+    name = request.match_info["file"]
+    if name != "index.m3u8":
+        return web.FileResponse(f"{CLIP.name}/{name}")
+    length = float(request.match_info["end"]) - float(request.match_info["start"])
+    parts = '#EXT-X-DISCONTINUITY\n#EXT-X-MAP:URI="init.mp4"\n#EXTINF:10.0,\nindex0.m4s\n' * max(1, round(length / 10))
+    return web.Response(content_type="application/vnd.apple.mpegurl", text=(
+        f"#EXTM3U\n#EXT-X-VERSION:7\n#EXT-X-TARGETDURATION:10\n#EXT-X-PLAYLIST-TYPE:VOD\n{parts}#EXT-X-ENDLIST\n"))
 
 
 def make_clip():
-    """Le même enregistrement de 22 secondes pour tous, en HLS fMP4 comme Frigate."""
+    """Un seul enregistrement pour tous, en HLS fMP4 comme Frigate."""
     subprocess.run([
         "ffmpeg", "-loglevel", "error",
         "-f", "lavfi", "-i", "testsrc2=size=1280x720:rate=15", "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000",
-        "-t", "22", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-g", "15", "-c:a", "aac",
+        "-t", "10", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-g", "15", "-c:a", "aac",
         "-f", "hls", "-hls_time", "10", "-hls_playlist_type", "vod", "-hls_segment_type", "fmp4",
         "-master_pl_name", "master.m3u8", f"{CLIP.name}/index.m3u8",
     ], check=True)
@@ -161,6 +179,7 @@ app.add_routes([
     web.get("/api/events", events),
     web.get("/api/events/{name}/{file}", event_image),
     web.get("/api/review", review),
+    web.get("/api/{camera}/recordings", recordings),
     web.get("/clips/review/{name}", event_image),
     web.get("/vod/{camera}/start/{start}/end/{end}/{file}", vod),
 ])

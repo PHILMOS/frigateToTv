@@ -88,10 +88,27 @@ class FrigateClient(val baseUrl: HttpUrl, private val http: OkHttpClient) {
      * Enregistrement HLS de l'événement, avec quelques secondes avant et après. La plage horaire est
      * demandée à la caméra car `/vod/event` n'accepte une marge que depuis Frigate 0.17.
      */
-    fun clipUrl(event: Event, now: Double = System.currentTimeMillis() / 1000.0): String = baseUrl.newBuilder()
-        .addPathSegment("vod").addPathSegment(event.camera)
-        .addPathSegment("start").addPathSegment(seconds(event.start - CLIP_MARGIN))
-        .addPathSegment("end").addPathSegment(seconds(minOf(now, (event.end ?: now) + CLIP_MARGIN)))
+    fun clipUrl(event: Event, now: Double = System.currentTimeMillis() / 1000.0): String =
+        vodUrl(event.camera, event.start - CLIP_MARGIN, minOf(now, (event.end ?: now) + CLIP_MARGIN))
+
+    /** Enregistrements de la caméra entre deux heures. Les plus récents datent d'une vingtaine de secondes. */
+    fun recordings(camera: String, from: Double, to: Double): List<Recording> = read(
+        baseUrl.newBuilder().addPathSegment("api").addPathSegment(camera).addPathSegment("recordings")
+            .addQueryParameter("after", seconds(from))
+            .addQueryParameter("before", seconds(to))
+            .build(),
+        Timeline::parse,
+    )
+
+    /** Vidéo correspondant exactement à [timeline]. */
+    fun replayUrl(camera: String, timeline: Timeline): String =
+        // Un peu après le début, sinon Frigate ajoute aussi le morceau qui finit à cet instant.
+        vodUrl(camera, timeline.start + 0.01, timeline.end)
+
+    private fun vodUrl(camera: String, from: Double, to: Double): String = baseUrl.newBuilder()
+        .addPathSegment("vod").addPathSegment(camera)
+        .addPathSegment("start").addPathSegment(seconds(from))
+        .addPathSegment("end").addPathSegment(seconds(to))
         .addPathSegment("master.m3u8")
         .build().toString()
 

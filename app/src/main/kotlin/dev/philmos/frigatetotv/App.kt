@@ -2,6 +2,7 @@ package dev.philmos.frigatetotv
 
 import android.app.Application
 import android.content.Context
+import dev.philmos.frigatetotv.core.AlertFilter
 import dev.philmos.frigatetotv.core.Camera
 import dev.philmos.frigatetotv.core.CameraChoice
 import dev.philmos.frigatetotv.core.FrigateClient
@@ -27,6 +28,7 @@ class App : Application() {
     val cameras: List<Camera> get() = cameraChoice.apply(allCameras)
 
     val alerts by lazy { AlertCenter(this) }
+    val homeChannel by lazy { HomeChannel(this) }
     val updater by lazy { Updater(this, UpdateClient(http)) }
 
     var address: String?
@@ -56,6 +58,34 @@ class App : Application() {
             prefs.edit().putString("alerts", value.name).apply()
             alerts.update()
         }
+
+    var alertFilter: AlertFilter
+        get() = AlertFilter(
+            prefs.getStringSet("muted_cameras", null).orEmpty().toSet(),
+            prefs.getStringSet("muted_objects", null).orEmpty().toSet(),
+            prefs.getInt("quiet_from", -1).takeIf { it >= 0 },
+            prefs.getInt("quiet_to", 7),
+        )
+        set(value) = prefs.edit()
+            .putStringSet("muted_cameras", value.mutedCameras)
+            .putStringSet("muted_objects", value.mutedObjects)
+            .putInt("quiet_from", value.quietFrom ?: -1)
+            .putInt("quiet_to", value.quietTo)
+            .apply()
+
+    var alertSound: Boolean
+        get() = prefs.getBoolean("alert_sound", false)
+        set(value) = prefs.edit().putBoolean("alert_sound", value).apply()
+
+    /** Montrer les dernières alertes sur l'écran d'accueil de la télévision. */
+    var onHomeScreen: Boolean
+        get() = prefs.getBoolean("home_screen", true)
+        set(value) = prefs.edit().putBoolean("home_screen", value).apply()
+
+    /** Nombre de caméras en direct à la fois dans [MultiActivity]. */
+    var multiCount: Int
+        get() = prefs.getInt("multi", 4)
+        set(value) = prefs.edit().putInt("multi", value).apply()
 
     /** Touche qui ouvre l'application, si [RemoteService] est autorisé. */
     var remoteKey: RemoteKey?

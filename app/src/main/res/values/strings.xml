@@ -21,8 +21,6 @@
         <item quantity="many">%1$d caméras</item>
         <item quantity="other">%1$d caméras</item>
     </plurals>
-    <string name="columns_auto">Colonnes : auto</string>
-    <string name="columns_n">Colonnes : %1$d</string>
     <string name="cameras_all_hidden">Toutes les caméras sont masquées</string>
     <string name="offline">Hors ligne</string>
 
@@ -32,9 +30,6 @@
     <string name="mode_no_stream">Images, caméra absente de go2rtc</string>
     <string name="sound_on">Son activé</string>
     <string name="sound_off">Son coupé</string>
-    <string name="player_help">◀ ▶ caméra   ·   ▼ événements   ·   OK son</string>
-    <string name="player_help_streams">◀ ▶ caméra   ·   ▼ événements   ·   ▲ qualité   ·   OK son</string>
-    <string name="player_help_events">◀ ▶ événement   ·   OK lire   ·   ▲ retour au direct</string>
 
     <plurals name="activity_count">
         <item quantity="one">%1$d activité</item>
@@ -81,10 +76,10 @@
     <string name="key_nothing">Aucune touche reçue. Si vous avez appuyé, la télévision garde cette touche pour elle : essayez-en une autre. Retour pour annuler.</string>
 
     <string name="permission_title">Autorisation nécessaire</string>
-    <string name="permission_help">Pour réagir à une touche ou afficher une alerte dans les autres applications, Frigate TV doit être activé dans les réglages d\'accessibilité de la télévision. Il ne peut pas lire le contenu de l\'écran.\n\nDans la liste des services, choisissez « Frigate TV », puis activez-le et revenez ici.</string>
+    <string name="permission_help">Pour réagir à une touche, ou afficher une alerte ou une caméra par-dessus les autres applications, Frigate TV doit être activé dans les réglages d\'accessibilité de la télévision. Il ne peut pas lire le contenu de l\'écran.\n\nDans la liste des services, choisissez « Frigate TV », puis activez-le et revenez ici.</string>
     <string name="permission_open">Ouvrir les réglages</string>
     <string name="permission_later">Plus tard</string>
-    <string name="service_description">Ouvre Frigate TV avec la touche que vous avez choisie, et affiche les alertes de Frigate par-dessus les autres applications. Le service ne lit pas le contenu de l\'écran.</string>
+    <string name="service_description">Ouvre Frigate TV avec la touche que vous avez choisie, et affiche les alertes ou une caméra de Frigate par-dessus les autres applications. Le service ne lit pas le contenu de l\'écran.</string>
 
     <string name="cameras_summary">%1$d affichées, %2$d en premier, %3$d masquées</string>
     <string name="camera_choice_help">OK change l\'affichage d\'une caméra. Une caméra masquée n\'envoie plus d\'alertes ici, et rien ne change dans Frigate.</string>
@@ -103,4 +98,42 @@
     <string name="update_confirm">Confirmez l\'installation, puis rouvrez Frigate TV.</string>
     <string name="update_unreachable">GitHub ne répond pas. Vérifiez la connexion Internet de la télévision.</string>
     <string name="update_failed">L\'installation a échoué. %1$s</string>
+
+    <string name="yes">Oui</string>
+    <string name="no">Non</string>
+    <string name="done">Terminé</string>
+    <string name="columns_auto">Automatique</string>
+    <string name="settings_columns">Colonnes de la mosaïque</string>
+    <string name="settings_multi">Caméras en direct ensemble</string>
+
+    <string name="player_help">◀ ▶ caméra   ·   OK options   ·   ▼ événements</string>
+    <string name="player_help_actions">OK choisir   ·   ▼ événements   ·   Retour fermer</string>
+    <string name="player_help_events">◀ ▶ événement   ·   OK lire   ·   Retour fermer</string>
+    <string name="action_replay">Revoir</string>
+    <string name="action_mini">Petite fenêtre</string>
+    <string name="action_quality">Qualité : %1$s</string>
+
+    <string name="replay_title">%1$s, en différé</string>
+    <string name="replay_help">◀ ▶ 30 s   ·   OK pause   ·   ▲ son</string>
+    <string name="replay_none">Rien d\'enregistré à cette heure</string>
+
+    <string name="multi_button">Multi-vue</string>
+    <string name="multi_page">Page %1$d sur %2$d</string>
+    <string name="multi_count">%1$d caméras</string>
+
+    <string name="alerts_where">Où les afficher</string>
+    <string name="alerts_cameras">Caméras</string>
+    <string name="alerts_objects">Objets et sons</string>
+    <string name="alerts_quiet">Heures de silence</string>
+    <string name="alerts_sound">Signal sonore</string>
+    <string name="alerts_home">Alertes sur l\'accueil de la TV</string>
+    <string name="choice_all">Tout</string>
+    <string name="choice_none">Rien</string>
+    <string name="choice_some">%1$d sur %2$d</string>
+    <string name="quiet_none">Aucune</string>
+    <string name="quiet_range">De %1$d h à %2$d h</string>
+    <string name="quiet_start">Début du silence</string>
+    <string name="quiet_end">Fin du silence</string>
+    <string name="hour">%1$d h</string>
+    <string name="home_channel">Alertes Frigate</string>
 </resources>

@@ -15,15 +15,16 @@ class AlertTracker {
 
     /**
      * Renvoie la plus récente des nouvelles alertes, ou null. Après une longue pause (télévision en
-     * veille), ce qui s'est passé entre-temps n'est pas annoncé.
+     * veille), ce qui s'est passé entre-temps n'est pas annoncé. [accept] écarte celles qui n'intéressent pas.
      */
-    fun update(alerts: List<Event>, nowMs: Long): Event? {
+    fun update(alerts: List<Event>, nowMs: Long, accept: (Event) -> Boolean = { true }): Event? {
         val quiet = lastRead.let { it == null || nowMs - it > PAUSE_MS }
         lastRead = nowMs
         // Si une alerte est supprimée dans Frigate, une plus ancienne prend sa place dans la liste :
         // elle est inconnue, mais pas nouvelle.
-        val fresh = alerts.filter { it.id !in seen && it.start > newest - LATE_S }
-        seen += alerts.map { it.id }
+        val fresh = alerts.filter { it.id !in seen && it.start > newest - LATE_S && accept(it) }
+        // Une alerte écartée mais en cours peut encore intéresser : une personne descend de la voiture.
+        seen += alerts.filter { quiet || it.end != null || accept(it) }.map { it.id }
         while (seen.size > MEMORY) seen.remove(seen.first())
         newest = maxOf(newest, alerts.maxOfOrNull { it.start } ?: 0.0)
         return if (quiet) null else fresh.maxByOrNull { it.start }

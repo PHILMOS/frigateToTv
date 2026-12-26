@@ -39,8 +39,9 @@
             android:visibility="gone" />
 
         <TextView
-            android:id="@+id/columns"
-            style="@style/HeaderButton" />
+            android:id="@+id/multi"
+            style="@style/HeaderButton"
+            android:text="@string/multi_button" />
 
         <TextView
             android:id="@+id/settings"

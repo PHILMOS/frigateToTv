@@ -12,14 +12,11 @@ import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.annotation.OptIn
 import androidx.lifecycle.lifecycleScope
-import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.exoplayer.hls.HlsMediaSource
 import dev.philmos.frigatetotv.core.Event
 import dev.philmos.frigatetotv.core.EventTime
 import dev.philmos.frigatetotv.core.FrigateClient
@@ -102,8 +99,6 @@ class ClipActivity : AlertActivity() {
 
     private fun play(url: String) {
         failed = false
-        val source = HlsMediaSource.Factory(DefaultHttpDataSource.Factory().setReadTimeoutMs(READ_TIMEOUT_MS))
-            .createMediaSource(MediaItem.fromUri(url))
         player = ExoPlayer.Builder(this).build().also {
             it.setVideoSurfaceView(video)
             it.volume = if (app.sound) 1f else 0f
@@ -129,7 +124,7 @@ class ClipActivity : AlertActivity() {
                     if (state == Player.STATE_ENDED) finish()
                 }
             })
-            it.setMediaSource(source, position)
+            it.setMediaSource(hlsSource(url), position)
             it.prepare()
         }
     }
@@ -208,7 +203,6 @@ class ClipActivity : AlertActivity() {
         private const val STEP_MS = 5_000L
         private const val TICK_MS = 250L
         private const val INFO_MS = 4_000L
-        private const val READ_TIMEOUT_MS = 20_000
 
         fun intent(context: Context, client: FrigateClient, event: Event, cameraName: String): Intent =
             Intent(context, ClipActivity::class.java)

@@ -25,6 +25,8 @@ data class Event(
     val thumbnail: String,
     /** Image entière de la scène, qui n'existe pas toujours. */
     val picture: String? = null,
+    /** Noms des objets et des sons d'une alerte, tels que Frigate les donne. */
+    val labels: List<String> = emptyList(),
 )
 
 /** Activités d'une période : alertes et détections, telles que Frigate les regroupe. */
@@ -38,7 +40,7 @@ object EventParser {
         Event(
             id = id,
             camera = event.getString("camera"),
-            title = listOfNotNull(label(event.getString("label")), event.text("sub_label")).joinToString(" · "),
+            title = listOfNotNull(objectName(event.getString("label")), event.text("sub_label")).joinToString(" · "),
             start = event.getDouble("start_time"),
             end = event.end(),
             hasClip = event.optBoolean("has_clip", false),
@@ -52,15 +54,16 @@ object EventParser {
     fun alerts(json: String): List<Event> = objects(json).map { alert ->
         val data = alert.optJSONObject("data")
         val labels = (data.strings("objects") + data.strings("audio"))
-            .map { label(it.removeSuffix("-verified")) }.distinct()
+            .map { it.removeSuffix("-verified") }.distinct()
         Event(
             id = alert.getString("id"),
             camera = alert.getString("camera"),
-            title = labels.joinToString(", ").ifEmpty { "Alerte" },
+            title = labels.map(::objectName).distinct().joinToString(", ").ifEmpty { "Alerte" },
             start = alert.getDouble("start_time"),
             end = alert.end(),
             hasClip = true,
             thumbnail = alert.getString("thumb_path").removePrefix("/media/frigate/"),
+            labels = labels,
         )
     }
 
@@ -77,12 +80,8 @@ object EventParser {
 
     private fun JSONObject.end() = if (isNull("end_time")) null else getDouble("end_time")
 
-    private fun JSONObject?.strings(key: String): List<String> {
-        val array = this?.optJSONArray(key) ?: return emptyList()
-        return (0 until array.length()).map(array::getString)
-    }
-
-    private fun label(id: String) = LABELS[id] ?: prettyName(id)
+    /** « Voiture » pour `car`. */
+    fun objectName(id: String) = LABELS[id] ?: prettyName(id)
 
     private val LABELS = mapOf(
         "person" to "Personne",
@@ -131,6 +130,20 @@ object EventTime {
         }
     }
 
+    /** Comme [day], avec les secondes. */
+    fun precise(seconds: Double, now: Long = System.currentTimeMillis(), zone: TimeZone = TimeZone.getDefault()) =
+        day(seconds, now, zone) + String.format(Locale.ROOT, ":%02d", seconds.toLong() % 60)
+
+    /** « il y a 40 s », « il y a 12 min », « il y a 3 h 05 ». */
+    fun ago(seconds: Double, now: Long = System.currentTimeMillis()): String {
+        val gap = (now / 1000 - seconds.toLong()).coerceAtLeast(0)
+        return "il y a " + when {
+            gap < 60 -> "$gap s"
+            gap < 3600 -> "${gap / 60} min"
+            else -> String.format(Locale.ROOT, "%d h %02d", gap / 3600, gap / 60 % 60)
+        }
+    }
+
     /** « 8 s », « 2 min 05 », ou null si l'événement est en cours. */
     fun duration(event: Event): String? {
         val seconds = ((event.end ?: return null) - event.start).toLong().coerceAtLeast(1)
@@ -152,3 +165,8 @@ internal fun prettyName(id: String) = id.replace('_', ' ').trim().replaceFirstCh
 
 internal fun JSONObject.text(key: String): String? =
     if (isNull(key)) null else optString(key).takeIf { it.isNotBlank() }
+
+internal fun JSONObject?.strings(key: String): List<String> {
+    val array = this?.optJSONArray(key) ?: return emptyList()
+    return (0 until array.length()).map(array::getString)
+}

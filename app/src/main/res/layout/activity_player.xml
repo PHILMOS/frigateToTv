@@ -25,6 +25,7 @@
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"
         android:background="@color/scrim"
+        android:descendantFocusability="blocksDescendants"
         android:orientation="vertical"
         android:paddingVertical="16dp">
 
@@ -65,13 +66,43 @@
                 android:textSize="16sp" />
         </LinearLayout>
 
+        <LinearLayout
+            android:id="@+id/actions"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:orientation="horizontal"
+            android:paddingHorizontal="40dp"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/action_replay"
+                style="@style/HeaderButton"
+                android:layout_marginEnd="12dp"
+                android:text="@string/action_replay" />
+
+            <TextView
+                android:id="@+id/action_mini"
+                style="@style/HeaderButton"
+                android:layout_marginEnd="12dp"
+                android:text="@string/action_mini" />
+
+            <TextView
+                android:id="@+id/action_sound"
+                style="@style/HeaderButton"
+                android:layout_marginEnd="12dp" />
+
+            <TextView
+                android:id="@+id/action_quality"
+                style="@style/HeaderButton" />
+        </LinearLayout>
+
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/events"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
             android:clipToPadding="false"
-            android:descendantFocusability="blocksDescendants"
             android:focusable="false"
             android:paddingHorizontal="36dp"
             android:visibility="gone" />

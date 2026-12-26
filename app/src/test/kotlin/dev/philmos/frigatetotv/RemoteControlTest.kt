@@ -67,7 +67,7 @@ class RemoteControlTest {
                     path == "/version.json" ->
                         MockResponse().setBody("""{"versionCode":99,"versionName":"9.9","notes":"Une nouveauté."}""")
                     path == "/api/config" -> MockResponse().setBody(
-                        (1..12).joinToString(",", "{\"cameras\":{", "}}") { "\"cam$it\":{\"ui\":{\"order\":$it}}" })
+                        (1..12).joinToString(",", "{\"cameras\":{", "}}") { "\"cam$it\":{\"ui\":{\"order\":$it},\"objects\":{\"track\":[\"person\",\"car\"]}}" })
                     path == "/api/events" -> {
                         val first = if (url.queryParameter("before") == null) 0 else 50
                         val camera = url.queryParameter("cameras")!!
@@ -79,6 +79,14 @@ class RemoteControlTest {
                         val all = (0 until 40).filter { !alerts || it % 3 == 0 }.take(if (alerts) 10 else 40)
                         val latest = if (newAlert) listOf(-1) else emptyList()
                         MockResponse().setBody((latest + all).joinToString(",", "[", "]", transform = ::review))
+                    }
+                    path.endsWith("/recordings") -> {
+                        val from = url.queryParameter("after")!!.toDouble()
+                        val to = url.queryParameter("before")!!.toDouble()
+                        // Une interruption d'une heure, il y a deux heures.
+                        val parts = generateSequence(now - 20) { it - 10 }.takeWhile { it > from }
+                            .filter { it - 10 < to && (it > now - 7200 || it < now - 10_800) }.toList().reversed()
+                        MockResponse().setBody(parts.joinToString(",", "[", "]") { """{"start_time":${it - 10},"end_time":$it}""" })
                     }
                     path.startsWith("/vod") -> MockResponse().setResponseCode(404)
                     else -> MockResponse().setBody(Buffer().write(picture(path)))
@@ -207,7 +215,7 @@ class RemoteControlTest {
         val clip = shadowOf(screen).nextStartedActivity
         assertTrue(clip.getStringExtra("clip")!!.contains("/vod/cam4/start/"))
         screen.press(KeyEvent.KEYCODE_DPAD_UP)
-        assertTrue(screen.window.decorView.findFocus()!!.id in listOf(R.id.update, R.id.columns, R.id.settings))
+        assertTrue(screen.window.decorView.findFocus()!!.id in listOf(R.id.update, R.id.multi, R.id.settings))
         screen.press(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN)
         assertNotNull(grid.focused())
         controller.close()
@@ -268,8 +276,13 @@ class RemoteControlTest {
     }
 
     @Test fun settings() {
-        val settings = Robolectric.buildActivity(SettingsActivity::class.java).setup().visible().also { it.windowFocusChanged(true) }
-        settings.get().capture("reglages")
+        Robolectric.buildActivity(SettingsActivity::class.java).setup().visible().also { it.windowFocusChanged(true) }.use {
+            it.get().capture("reglages")
+            it.get().press(KeyEvent.KEYCODE_DPAD_CENTER)
+            assertEquals(AlertSettingsActivity::class.java.name, shadowOf(it.get()).nextStartedActivity.component!!.className)
+        }
+        val settings = Robolectric.buildActivity(AlertSettingsActivity::class.java).setup().visible().also { it.windowFocusChanged(true) }
+        settings.get().capture("reglages-alertes")
         settings.get().press(KeyEvent.KEYCODE_DPAD_CENTER)
         assertEquals(AlertMode.EVERYWHERE, app.alertMode)
         assertTrue("explique l'autorisation", org.robolectric.shadows.ShadowDialog.getLatestDialog().isShowing)
@@ -294,5 +307,93 @@ class RemoteControlTest {
         assertEquals("Version 9.9 disponible", update.get().text(R.id.title))
         update.get().capture("mise-a-jour")
         update.close()
+    }
+
+    @Test fun gridShowsCamerasReadByTheAlertWatch() {
+        val list = app.client()!!.cameras()
+        app.allCameras = emptyList()
+        val controller = openGrid()
+        app.allCameras = list
+        waitFor("mosaïque") { controller.get().list(R.id.grid).childCount > 0 }
+        controller.close()
+    }
+
+    @Test fun optionsOfACamera() {
+        val controller = openCamera("cam1")
+        val screen = controller.get()
+        waitFor("événements") { screen.list(R.id.events).childCount > 0 }
+        fun focus() = screen.window.decorView.findFocus()?.id
+        screen.press(KeyEvent.KEYCODE_DPAD_CENTER)
+        assertEquals(R.id.action_replay, focus())
+        screen.capture("options")
+        screen.press(KeyEvent.KEYCODE_DPAD_CENTER)
+        assertEquals(ReplayActivity::class.java.name, shadowOf(screen).nextStartedActivity.component!!.className)
+        screen.press(KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_CENTER)
+        assertEquals(R.id.action_sound, focus())
+        assertTrue(app.sound)
+        assertEquals("Caméra 1", screen.text(R.id.name))
+        screen.press(KeyEvent.KEYCODE_DPAD_DOWN)
+        assertNotNull("bas mène aux événements", screen.list(R.id.events).focused())
+        screen.press(KeyEvent.KEYCODE_DPAD_UP)
+        assertTrue(screen.findViewById<View>(R.id.actions).hasFocus())
+        screen.press(KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_RIGHT)
+        assertEquals("Caméra 2", screen.text(R.id.name))
+        controller.close()
+    }
+
+    @Test fun replayGoesBackAndCrossesGaps() {
+        val camera = app.cameras[0]
+        val controller = Robolectric.buildActivity(ReplayActivity::class.java, ReplayActivity.intent(app, camera)).setup().visible()
+        val screen = controller.get()
+        fun lastVod() = paths.lastOrNull { it.startsWith("/vod/cam1/") }
+        waitFor("premier enregistrement") { lastVod() != null }
+        waitFor("absence de vidéo signalée", stepMs = 100) { "indisponible" in screen.text(R.id.status) }
+        screen.press(KeyEvent.KEYCODE_DPAD_LEFT)
+        assertTrue(screen.text(R.id.status), "il y a 1 min" in screen.text(R.id.status))
+        screen.capture("differe")
+        val before = lastVod()
+        // Maintenue, la touche traverse l'interruption et retrouve l'enregistrement d'avant.
+        repeat(38) { screen.dispatchKeyEvent(KeyEvent(0, 0, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_LEFT, it)) }
+        waitFor("tranche plus ancienne", stepMs = 100) { lastVod() != before }
+        val end = lastVod()!!.substringAfter("/end/").substringBefore("/").toDouble()
+        assertEquals("fin avant l'interruption", now - 10_800, end, 15.0)
+        controller.close()
+    }
+
+    @Test fun multiView() {
+        app.allCameras = (1..6).map { Camera("cam$it", "Caméra $it", 0, emptyList()) }
+        val controller = Robolectric.buildActivity(MultiActivity::class.java).setup().visible().also { it.windowFocusChanged(true) }
+        val screen = controller.get()
+        settle()
+        screen.capture("multi")
+        fun name() = screen.window.decorView.findFocus()!!.contentDescription
+        assertEquals("Caméra 1", name())
+        screen.press(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT)
+        assertEquals("Caméra 4", name())
+        screen.press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        assertEquals("page suivante", "Caméra 6", name())
+        screen.press(KeyEvent.KEYCODE_DPAD_CENTER)
+        assertEquals("cam6", shadowOf(screen).nextStartedActivity.getStringExtra(PlayerActivity.EXTRA_CAMERA))
+        controller.close()
+    }
+
+    @Test fun miniWindowClosesWhenTheAppReturns() {
+        val service = Robolectric.buildService(RemoteService::class.java).create().get()
+        app.alerts.service = service
+        service.openMini(app.client()!!, app.cameras[1])
+        assertEquals("cam2", service.watchedCamera)
+        val controller = openCamera("cam1")
+        assertNull(service.watchedCamera)
+        controller.close()
+        app.alerts.service = null
+    }
+
+    @Test fun alertFromTheHomeScreen() {
+        val event = Event("r", "cam2", "Chat", now - 60, now - 50, true, "clips/review/a.webp")
+        val controller = Robolectric.buildActivity(GridActivity::class.java, GridActivity.alertIntent(app, event, "Caméra 2")).setup()
+        val clip = shadowOf(controller.get()).nextStartedActivity
+        assertEquals("Caméra 2 · Chat", clip.getStringExtra("title"))
+        assertTrue(clip.getStringExtra("clip")!!.contains("/vod/cam2/start/"))
+        controller.close()
     }
 }

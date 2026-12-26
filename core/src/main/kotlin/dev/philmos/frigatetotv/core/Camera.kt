@@ -12,7 +12,17 @@ data class Camera(
     val detectHeight: Int,
     /** Vide si la caméra n'est pas déclarée dans go2rtc : seules les images sont alors disponibles. */
     val streams: List<LiveStream>,
-)
+    /** Objets et sons que Frigate suit sur cette caméra, par exemple `person`. */
+    val objects: List<String> = emptyList(),
+) {
+    /** Le flux le plus léger, pour une petite image ou plusieurs vidéos à la fois. */
+    val lightStream: LiveStream?
+        get() = streams.find { LIGHT.containsMatchIn(it.label) || LIGHT.containsMatchIn(it.source) } ?: streams.lastOrNull()
+
+    private companion object {
+        val LIGHT = Regex("sub|second|low|bas|sd", RegexOption.IGNORE_CASE)
+    }
+}
 
 object CameraParser {
     /** Lit la réponse de `/api/config`. Aucune limite sur le nombre de caméras. */
@@ -35,6 +45,8 @@ object CameraParser {
                     name = json.text("friendly_name") ?: prettyName(id),
                     detectHeight = json.optJSONObject("detect")?.optInt("height", 0) ?: 0,
                     streams = streams(id, json, restreams),
+                    objects = json.optJSONObject("objects").strings("track") +
+                        json.optJSONObject("audio")?.takeIf { it.optBoolean("enabled") }.strings("listen"),
                 )
             }
     }

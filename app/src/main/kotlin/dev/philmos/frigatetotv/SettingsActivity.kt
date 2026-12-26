@@ -1,24 +1,19 @@
 package dev.philmos.frigatetotv
 
 import android.app.AlertDialog
-import android.content.ActivityNotFoundException
 import android.content.Intent
-import android.os.Bundle
-import android.provider.Settings
 import android.view.KeyEvent
-import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
-import android.widget.TextView
 import androidx.lifecycle.lifecycleScope
 import dev.philmos.frigatetotv.core.CameraChoice
+import dev.philmos.frigatetotv.core.GridColumns
 import dev.philmos.frigatetotv.core.RemoteKey
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-class SettingsActivity : AlertActivity() {
-    private lateinit var list: ViewGroup
+class SettingsActivity : SettingsPage(R.string.settings_title) {
+    private lateinit var columns: Row
+    private lateinit var multi: Row
     private lateinit var server: Row
     private lateinit var alerts: Row
     private lateinit var key: Row
@@ -27,22 +22,14 @@ class SettingsActivity : AlertActivity() {
     private var learning: AlertDialog? = null
     private var timeout: Job? = null
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_settings)
-        list = findViewById(R.id.list)
-        alerts = Row(R.string.settings_alerts) { nextAlertMode() }
+    override fun addRows() {
+        alerts = Row(R.string.settings_alerts) { startActivity(Intent(this, AlertSettingsActivity::class.java)) }
         key = Row(R.string.settings_key) { chooseKey() }
         cameras = Row(R.string.settings_cameras) { startActivity(Intent(this, CameraChoiceActivity::class.java)) }
+        columns = Row(R.string.settings_columns) { app.columns = GridColumns.next(app.columns) }
+        multi = Row(R.string.settings_multi) { app.multiCount = if (app.multiCount == 4) 2 else 4 }
         server = Row(R.string.settings_server) { startActivity(Intent(this, SetupActivity::class.java)) }
         version = Row(R.string.settings_version) { checkVersion() }
-        alerts.view.requestFocus()
-    }
-
-    // La fenêtre est aussi reprise au retour des réglages d'accessibilité : l'état peut avoir changé.
-    override fun onResume() {
-        super.onResume()
-        show()
     }
 
     override fun onPause() {
@@ -50,15 +37,11 @@ class SettingsActivity : AlertActivity() {
         learning?.dismiss()
     }
 
-    private fun show() {
+    override fun show() {
         val allowed = app.alerts.service != null
-        alerts.value(
-            when (app.alertMode) {
-                AlertMode.OFF -> getString(R.string.alerts_off)
-                AlertMode.IN_APP -> getString(R.string.alerts_in_app)
-                AlertMode.EVERYWHERE -> getString(if (allowed) R.string.alerts_everywhere else R.string.alerts_not_allowed)
-            }
-        )
+        alerts.value(alertModeName())
+        columns.value(if (app.columns == GridColumns.AUTO) getString(R.string.columns_auto) else app.columns.toString())
+        multi.value(getString(R.string.multi_count, app.multiCount))
         key.value(
             app.remoteKey?.let { if (allowed) keyName(it) else getString(R.string.key_not_allowed, keyName(it)) }
                 ?: getString(R.string.key_none)
@@ -80,15 +63,9 @@ class SettingsActivity : AlertActivity() {
         )
     }
 
-    private fun nextAlertMode() {
-        app.alertMode = AlertMode.entries[(app.alertMode.ordinal + 1) % AlertMode.entries.size]
-        show()
-        if (app.alertMode == AlertMode.EVERYWHERE && app.alerts.service == null) askPermission()
-    }
-
     private fun chooseKey() {
         when {
-            app.alerts.service == null -> askPermission()
+            app.alerts.service == null -> askAccessibility()
             app.remoteKey == null -> learnKey()
             else -> AlertDialog.Builder(this)
                 .setTitle(R.string.settings_key)
@@ -120,29 +97,9 @@ class SettingsActivity : AlertActivity() {
         }
     }
 
-    private fun askPermission() {
-        AlertDialog.Builder(this)
-            .setTitle(R.string.permission_title)
-            .setMessage(R.string.permission_help)
-            .setPositiveButton(R.string.permission_open) { _, _ -> openAccessibility() }
-            .setNegativeButton(R.string.permission_later, null)
-            .show()
-    }
-
-    private fun openAccessibility() {
-        for (action in listOf(Settings.ACTION_ACCESSIBILITY_SETTINGS, Settings.ACTION_SETTINGS)) {
-            try {
-                startActivity(Intent(action))
-                return
-            } catch (_: ActivityNotFoundException) {
-                // Certaines télévisions n'ont pas ce raccourci : les réglages généraux y mènent aussi.
-            }
-        }
-    }
-
     private fun checkVersion() {
-        version.value(getString(R.string.version_checking))
         lifecycleScope.launch {
+            version.value(getString(R.string.version_checking))
             val reached = app.updater.check(force = true)
             show()
             when {
@@ -156,20 +113,6 @@ class SettingsActivity : AlertActivity() {
     private fun keyName(key: RemoteKey) =
         if (key.keyCode == KeyEvent.KEYCODE_UNKNOWN) getString(R.string.key_number, key.scanCode)
         else KeyEvent.keyCodeToString(key.keyCode).removePrefix("KEYCODE_").replace('_', ' ')
-
-    private inner class Row(title: Int, onClick: () -> Unit) {
-        val view: View = LayoutInflater.from(this@SettingsActivity).inflate(R.layout.item_setting, list, false)
-
-        init {
-            view.findViewById<TextView>(R.id.title).setText(title)
-            view.setOnClickListener { onClick() }
-            list.addView(view)
-        }
-
-        fun value(text: String) {
-            view.findViewById<TextView>(R.id.value).text = text
-        }
-    }
 
     private companion object {
         const val LEARN_MS = 15_000L
