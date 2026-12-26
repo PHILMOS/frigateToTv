@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="background">#0E1316</color>
+    <color name="surface">#1B2327</color>
+    <color name="text">#F1F5F6</color>
+    <color name="text_dim">#A9B6BB</color>
+    <color name="focus">#FFC247</color>
+    <color name="on_focus">#1A1300</color>
+    <color name="error">#FF9B85</color>
+    <color name="scrim">#B30E1316</color>
+</resources>
