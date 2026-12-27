@@ -1,5 +1,5 @@
 {
-  "versionCode": 5,
-  "versionName": "1.4",
-  "notes": "S'installe sans être bloquée par Play Protect. La touche dédiée, la petite fenêtre et les alertes par-dessus les autres applications sont retirées."
+  "versionCode": 6,
+  "versionName": "1.5",
+  "notes": "Frise des alertes dans « Revoir », événements à trier par caméra, objet et jour, et alertes non vues signalées."
 }
