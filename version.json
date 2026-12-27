@@ -1,8 +1,13 @@
 {
-  "versionCode": 15,
-  "versionName": "1.14",
-  "notes": "No alert banner or sound during the camera tour. Alerts come back when the tour stops.",
+  "versionCode": 16,
+  "versionName": "1.14.1",
+  "notes": "Bug fixes. Replay goes back to live after the last recording instead of repeating its last seconds. Alerts opened from the TV home screen stop at the right time. Fewer false \"unavailable\" messages, and a clearer one while Frigate starts up.",
   "history": [
+    {
+      "versionCode": 15,
+      "versionName": "1.14",
+      "notes": "No alert banner or sound during the camera tour. Alerts come back when the tour stops."
+    },
     {
       "versionCode": 14,
       "versionName": "1.13",
