@@ -42,6 +42,10 @@ class ReplayActivity : AlertActivity() {
     private lateinit var client: FrigateClient
     private lateinit var camera: Camera
 
+    private lateinit var zoom: ZoomControl
+    /** OK est enfoncé, et [held] s'il l'est depuis assez longtemps pour avoir ouvert le zoom. */
+    private var pressed = false
+    private var held = false
     private var player: ExoPlayer? = null
     private var timeline: Timeline? = null
     /** Heure demandée mais pas encore à l'écran. */
@@ -77,6 +81,7 @@ class ReplayActivity : AlertActivity() {
         info = findViewById(R.id.info)
         status = findViewById(R.id.status)
         dayView = findViewById(R.id.day)
+        zoom = ZoomControl(this, root, video)
         findViewById<TextView>(R.id.name).text = getString(R.string.replay_title, camera.name)
         time = savedInstanceState?.getDouble(STATE_TIME) ?: (now() - STEP_S)
     }
@@ -117,7 +122,7 @@ class ReplayActivity : AlertActivity() {
 
     private val listener = object : Player.Listener {
         override fun onVideoSizeChanged(size: VideoSize) {
-            if (size.width > 0 && size.height > 0) video.fitIn(root, size.width, size.height, size.pixelWidthHeightRatio)
+            if (size.width > 0 && size.height > 0) zoom.videoSize(size.width, size.height, size.pixelWidthHeightRatio)
         }
 
         override fun onPlayerError(error: PlaybackException) {
@@ -193,12 +198,23 @@ class ReplayActivity : AlertActivity() {
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        if (zoom.onKey(event)) return true
         val first = event.repeatCount == 0
         note = null
         when (keyCode) {
             KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_MEDIA_REWIND -> move(-step(event.repeatCount))
             KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> move(step(event.repeatCount))
-            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> if (first) pause(!paused)
+            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> {
+                // Un appui court met en pause, et on ne sait qu'il est court qu'au relâchement.
+                if (first) {
+                    pressed = true
+                    held = false
+                } else if (pressed && !held) {
+                    startZoom()
+                }
+                return true
+            }
+            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> if (first) pause(!paused)
             KeyEvent.KEYCODE_MEDIA_PLAY -> pause(false)
             KeyEvent.KEYCODE_MEDIA_PAUSE -> pause(true)
             KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_MEDIA_NEXT -> if (first) jump(forward = true)
@@ -207,6 +223,22 @@ class ReplayActivity : AlertActivity() {
         }
         showInfo()
         return true
+    }
+
+    override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
+        if (keyCode != KeyEvent.KEYCODE_DPAD_CENTER && keyCode != KeyEvent.KEYCODE_ENTER) return super.onKeyUp(keyCode, event)
+        if (pressed && !held && !event.isCanceled) {
+            pause(!paused)
+            showInfo()
+        }
+        pressed = false
+        return true
+    }
+
+    private fun startZoom() {
+        held = true
+        zoom.start()
+        updateInfo()
     }
 
     /** Une touche maintenue va de plus en plus vite : 30 secondes, 5 minutes, puis 20 minutes à la fois. */
@@ -293,7 +325,7 @@ class ReplayActivity : AlertActivity() {
             },
         ).joinToString("   ·   ")
         val stay = paused || problem != null || target != null || player.playbackState != Player.STATE_READY
-        info.visibility = if (stay || System.nanoTime() / 1_000_000 < hideAt) View.VISIBLE else View.GONE
+        info.visibility = if (zoom.active) View.GONE else if (stay || System.nanoTime() / 1_000_000 < hideAt) View.VISIBLE else View.GONE
     }
 
     private fun now() = System.currentTimeMillis() / 1000.0

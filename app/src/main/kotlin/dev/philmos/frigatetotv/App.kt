@@ -97,6 +97,16 @@ class App : Application() {
         get() = prefs.getInt("multi", 4)
         set(value) = prefs.edit().putInt("multi", value).apply()
 
+    /** Durée d'affichage d'une caméra pendant la ronde, en secondes. */
+    var tourSeconds: Int
+        get() = prefs.getInt("tour", 20)
+        set(value) = prefs.edit().putInt("tour", value).apply()
+
+    /** Écran à ouvrir au démarrage : null pour la mosaïque, [START_MULTI], [START_TOUR], ou [START_CAMERA] suivi d'une caméra. */
+    var start: String?
+        get() = prefs.getString("start", null)
+        set(value) = prefs.edit().putString("start", value).apply()
+
     var sound: Boolean
         get() = prefs.getBoolean("sound", false)
         set(value) = prefs.edit().putBoolean("sound", value).apply()
@@ -122,6 +132,13 @@ class App : Application() {
     fun client(): FrigateClient? = address?.let(ServerAddress::parse)?.let(::client)
 
     fun client(url: okhttp3.HttpUrl) = FrigateClient(url, http)
+
+    companion object {
+        const val START_MULTI = "multi"
+        const val START_TOUR = "tour"
+        const val START_CAMERA = "camera:"
+        val TOUR_SECONDS = listOf(10, 20, 30, 60)
+    }
 }
 
 val Context.app: App get() = applicationContext as App

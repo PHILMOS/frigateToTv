@@ -106,16 +106,26 @@
     <string name="done">Terminé</string>
     <string name="columns_auto">Automatique</string>
     <string name="settings_columns">Colonnes de la mosaïque</string>
+    <string name="settings_start">Au démarrage</string>
+    <string name="start_grid">Mosaïque</string>
+    <string name="settings_tour">Durée par caméra pendant la ronde</string>
+    <string name="tour_seconds">%1$d secondes</string>
     <string name="settings_multi">Caméras en direct ensemble</string>
 
     <string name="player_help">◀ ▶ caméra   ·   OK options   ·   ▼ événements</string>
     <string name="player_help_actions">OK choisir   ·   ▼ événements   ·   Retour fermer</string>
     <string name="player_help_events">◀ ▶ événement   ·   OK lire   ·   Retour fermer</string>
     <string name="action_replay">Revoir</string>
+    <string name="action_zoom">Zoom</string>
+    <string name="action_tour">Ronde</string>
+    <string name="action_tour_stop">Arrêter la ronde</string>
     <string name="action_quality">Qualité : %1$s</string>
 
+    <string name="zoom_hint">Zoom × %1$d   ·   Flèches déplacer   ·   OK agrandir   ·   Retour quitter</string>
+    <string name="tour_status">Ronde, %1$d s par caméra</string>
+
     <string name="replay_title">%1$s, en différé</string>
-    <string name="replay_help">◀ ▶ 30 s   ·   ▼ ▲ alerte précédente, suivante   ·   OK pause</string>
+    <string name="replay_help">◀ ▶ 30 s   ·   ▼ ▲ alertes   ·   OK pause, maintenu : zoom</string>
     <string name="replay_no_previous">Aucune alerte plus ancienne</string>
     <string name="replay_no_next">Aucune alerte plus récente</string>
     <string name="replay_none">Rien d\'enregistré à cette heure</string>

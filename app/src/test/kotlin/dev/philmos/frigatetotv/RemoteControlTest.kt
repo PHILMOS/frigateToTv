@@ -326,7 +326,7 @@ class RemoteControlTest {
         screen.capture("options")
         screen.press(KeyEvent.KEYCODE_DPAD_CENTER)
         assertEquals(ReplayActivity::class.java.name, shadowOf(screen).nextStartedActivity.component!!.className)
-        screen.press(KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_CENTER)
+        screen.press(KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_CENTER)
         assertEquals(R.id.action_sound, focus())
         assertTrue(app.sound)
         assertEquals("Caméra 1", screen.text(R.id.name))
@@ -355,6 +355,97 @@ class RemoteControlTest {
         val end = lastVod()!!.substringAfter("/end/").substringBefore("/").toDouble()
         assertEquals("fin avant l'interruption", now - 10_800, end, 15.0)
         controller.close()
+    }
+
+    @Test fun zoomInTheLiveView() {
+        val controller = openCamera("cam1")
+        val screen = controller.get()
+        val image = screen.findViewById<View>(R.id.image)
+        screen.press(KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_CENTER)
+        assertEquals(View.GONE, screen.findViewById<View>(R.id.info).visibility)
+        assertEquals(2f, image.scaleX)
+        screen.press(KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_UP)
+        assertEquals("bord droit", -960f, image.translationX)
+        assertEquals(270f, image.translationY)
+        assertEquals("Caméra 1", screen.text(R.id.name))
+        screen.press(KeyEvent.KEYCODE_DPAD_CENTER)
+        assertEquals(3f, image.scaleX)
+        screen.capture("zoom")
+        screen.press(KeyEvent.KEYCODE_BACK)
+        assertEquals(1f, image.scaleX)
+        assertEquals(0f, image.translationX)
+        assertFalse(screen.isFinishing)
+        screen.press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        assertEquals("Caméra 2", screen.text(R.id.name))
+        controller.close()
+    }
+
+    @Test fun holdingOkZoomsTheReplay() {
+        val controller = Robolectric.buildActivity(ReplayActivity::class.java, ReplayActivity.intent(app, app.cameras[0])).setup().visible()
+        val screen = controller.get()
+        val video = screen.findViewById<View>(R.id.video)
+        fun paused() = "❚❚" in screen.text(R.id.status)
+        settle()
+        screen.press(KeyEvent.KEYCODE_DPAD_CENTER)
+        assertTrue("appui court", paused())
+        repeat(5) { screen.dispatchKeyEvent(KeyEvent(0, 0, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_CENTER, it)) }
+        screen.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DPAD_CENTER))
+        settle()
+        assertEquals(3840, video.layoutParams.width)
+        assertTrue("reste en pause", paused())
+        assertEquals(View.GONE, screen.findViewById<View>(R.id.info).visibility)
+        screen.press(KeyEvent.KEYCODE_BACK)
+        assertEquals(1920, video.layoutParams.width)
+        assertFalse(screen.isFinishing)
+        controller.close()
+    }
+
+    @Test fun camerasTakeTurns() {
+        app.tourSeconds = 10
+        val controller = openCamera("cam2")
+        val screen = controller.get()
+        fun wait(seconds: Long) = repeat(seconds.toInt()) { shadowOf(android.os.Looper.getMainLooper()).idleFor(Duration.ofSeconds(1)) }
+        wait(12)
+        assertEquals("sans ronde, rien ne bouge", "Caméra 2", screen.text(R.id.name))
+        screen.press(KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_CENTER)
+        assertTrue("Ronde" in screen.text(R.id.status))
+        wait(11)
+        assertEquals("Caméra 3", screen.text(R.id.name))
+        wait(10)
+        assertEquals("Caméra 1", screen.text(R.id.name))
+        screen.press(KeyEvent.KEYCODE_DPAD_CENTER)
+        screen.capture("ronde")
+        wait(30)
+        assertEquals("les options suspendent la ronde", "Caméra 1", screen.text(R.id.name))
+        screen.press(KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_CENTER)
+        wait(30)
+        assertEquals("ronde arrêtée", "Caméra 1", screen.text(R.id.name))
+        controller.close()
+    }
+
+    @Test fun startScreen() {
+        fun opened(start: String?, known: Boolean = true): Intent? {
+            app.start = start
+            if (!known) app.allCameras = emptyList()
+            val controller = Robolectric.buildActivity(GridActivity::class.java).setup()
+            if (!known) waitFor("caméras") { app.allCameras.isNotEmpty() }
+            settle()
+            val next = shadowOf(controller.get()).nextStartedActivity
+            assertNull("une seule fois", shadowOf(controller.get()).nextStartedActivity)
+            controller.close()
+            return next
+        }
+        assertNull(opened(null))
+        assertEquals(MultiActivity::class.java.name, opened(App.START_MULTI)!!.component!!.className)
+        assertTrue(opened(App.START_TOUR)!!.getBooleanExtra(PlayerActivity.EXTRA_TOUR, false))
+        assertEquals("cam3", opened(App.START_CAMERA + "cam3", known = false)!!.getStringExtra(PlayerActivity.EXTRA_CAMERA))
+        assertNull("caméra retirée", opened(App.START_CAMERA + "partie"))
+        app.start = App.START_TOUR
+        val event = Event("r", "cam2", "Chat", now - 60, now - 50, true, "a.webp")
+        val alert = Robolectric.buildActivity(GridActivity::class.java, GridActivity.alertIntent(app, event, "Caméra 2")).setup()
+        assertEquals(ClipActivity::class.java.name, shadowOf(alert.get()).nextStartedActivity.component!!.className)
+        assertNull("une alerte passe avant", shadowOf(alert.get()).nextStartedActivity)
+        alert.close()
     }
 
     @Test fun replayJumpsBetweenAlerts() {

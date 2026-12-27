@@ -313,6 +313,17 @@ class CoreTest {
         assertEquals("""{"ids":["1-a","2-b"]}""", sent.body.readUtf8())
     }
 
+    @Test fun zoomStaysInsideTheImage() {
+        val twice = ZoomAxis().resized(1000.0, 2000.0)
+        assertEquals(0.0, twice.offset(2000.0), 0.0)
+        val right = twice.moved(1).moved(1).moved(1).moved(1)
+        assertEquals("bord droit", -500.0, right.offset(2000.0), 0.0)
+        assertEquals("un quart d'écran", -250.0, right.moved(-1).offset(2000.0), 0.0)
+        assertEquals("agrandir garde le même endroit", 0.75, right.resized(1000.0, 4000.0).center, 0.0)
+        // Bandes noires : l'image agrandie tient encore dans l'écran.
+        assertEquals(ZoomAxis(), right.resized(1000.0, 900.0).moved(1))
+    }
+
     @Test fun columns() {
         assertEquals(listOf(1, 2, 3, 4), listOf(1, 4, 9, 40).map { GridColumns.resolve(GridColumns.AUTO, it) })
         assertEquals(6, GridColumns.resolve(6, 2))
