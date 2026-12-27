@@ -16,6 +16,7 @@ import dev.philmos.frigatetotv.core.Event
 import dev.philmos.frigatetotv.core.Language
 import dev.philmos.frigatetotv.core.FrigateClient
 import dev.philmos.frigatetotv.core.UpdateClient
+import kotlinx.coroutines.runBlocking
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -36,6 +37,11 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.time.Duration
 import java.util.concurrent.ConcurrentLinkedQueue
+
+/** Versions 9.8 à 9.1, puis une plus ancienne que celle-ci. */
+private val HISTORY = ((8 downTo 1).map { 90 + it to "9.$it" } + (1 to "0.9")).joinToString(",") { (code, name) ->
+    """{"versionCode":$code,"versionName":"$name","notes":"A change with a sentence long enough to take most of a line on the television."}"""
+}
 
 /** Parcourt les écrans touche par touche, face à un faux Frigate. La vidéo elle-même n'est pas décodée ici. */
 @RunWith(RobolectricTestRunner::class)
@@ -67,8 +73,10 @@ class RemoteControlTest {
                 paths += request.path!!
                 val path = url.encodedPath
                 return when {
+                    path == "/current.json" -> MockResponse().setBody(
+                        """{"versionCode":${BuildConfig.VERSION_CODE},"versionName":"9.0","notes":"Current.","history":[$HISTORY]}""")
                     path == "/version.json" ->
-                        MockResponse().setBody("""{"versionCode":99,"versionName":"9.9","notes":"Une nouveauté."}""")
+                        MockResponse().setBody("""{"versionCode":99,"versionName":"9.9","notes":"First change.","history":[$HISTORY]}""")
                     path == "/api/config" -> MockResponse().setBody(
                         (1..12).joinToString(",", "{\"cameras\":{", "}}") { "\"cam$it\":{\"ui\":{\"order\":$it},\"objects\":{\"track\":[\"person\",\"car\"]}}" })
                     path == "/api/events" -> {
@@ -495,8 +503,32 @@ class RemoteControlTest {
         val update = Robolectric.buildActivity(UpdateActivity::class.java).setup().visible()
         settle()
         assertEquals("Version 9.9 disponible", update.get().text(R.id.title))
-        update.get().capture("mise-a-jour")
+        val screen = update.get()
+        val changes = screen.text(R.id.notes)
+        assertTrue(changes, changes.startsWith("9.9\nFirst change.\n\n9.8\n") && "9.1" in changes)
+        assertFalse("déjà installée", "0.9" in changes)
+        screen.capture("mise-a-jour")
+        update.windowFocusChanged(true)
+        screen.press(KeyEvent.KEYCODE_DPAD_DOWN)
+        val scroll = screen.findViewById<View>(R.id.changes)
+        assertTrue("bas mène aux nouveautés", scroll.hasFocus())
+        repeat(30) { screen.press(KeyEvent.KEYCODE_DPAD_DOWN) }
+        settle()
+        assertFalse("tout se lit", scroll.canScrollVertically(1))
+        repeat(30) { screen.press(KeyEvent.KEYCODE_DPAD_UP) }
+        settle()
+        assertTrue("haut revient au bouton", screen.findViewById<View>(R.id.install).hasFocus())
         update.close()
+
+        // À jour, l'écran montre toutes les versions, sans rien proposer.
+        app.updater.client = UpdateClient(FrigateClient.defaultHttp(), server.url("/current.json"), server.url("/tv.apk"))
+        assertTrue(runBlocking { app.updater.check(force = true) })
+        val latest = Robolectric.buildActivity(UpdateActivity::class.java).setup().visible()
+        settle()
+        assertEquals("Frigate TV est à jour", latest.get().text(R.id.title))
+        assertEquals(View.GONE, latest.get().findViewById<View>(R.id.install).visibility)
+        assertTrue(latest.get().text(R.id.notes).let { it.startsWith("9.0\nCurrent.") && "0.9" in it })
+        latest.close()
     }
 
     @Test fun gridShowsCamerasReadByTheAlertWatch() {

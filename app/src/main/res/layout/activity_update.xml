@@ -14,18 +14,10 @@
         android:textSize="30sp" />
 
     <TextView
-        android:id="@+id/notes"
-        android:layout_width="640dp"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:textColor="@color/text"
-        android:textSize="18sp" />
-
-    <TextView
         android:id="@+id/install"
         style="@style/HeaderButton"
         android:layout_height="48dp"
-        android:layout_marginTop="24dp"
+        android:layout_marginTop="16dp"
         android:text="@string/update_button" />
 
     <TextView
@@ -35,4 +27,23 @@
         android:layout_marginTop="16dp"
         android:textColor="@color/text_dim"
         android:textSize="16sp" />
+
+    <ScrollView
+        android:id="@+id/changes"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginVertical="24dp"
+        android:layout_weight="1"
+        android:background="@drawable/field_background"
+        android:fadeScrollbars="false"
+        android:padding="16dp">
+
+        <TextView
+            android:id="@+id/notes"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:lineSpacingMultiplier="1.1"
+            android:textColor="@color/text"
+            android:textSize="18sp" />
+    </ScrollView>
 </LinearLayout>

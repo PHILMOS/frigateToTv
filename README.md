@@ -91,7 +91,7 @@ any picture. Enter it with the arrows and OK, or with the number keys of the rem
 - Shows two or four live cameras together.
 - Shows the latest alerts on the Android TV home screen (not on the Google TV one).
 - Can ask for a PIN code when it opens.
-- Updates itself from within the app.
+- Updates itself from within the app, and lists what changed in each version you missed.
 - Falls back to still images when live video is unavailable, and reconnects on its own.
 
 The grid uses images, not video, because a TV can only decode a few videos at once. That is what lets you display as
@@ -277,7 +277,8 @@ The APK is in `app/build/outputs/apk/release/`. Without `keystore.properties`, i
 debug key. Android refuses an update signed with a different key from the installed version.
 
 To publish a version, increase `versionCode` and `versionName`, then replace `tv.apk` and `version.json` on the
-`apk` branch: that is where the app looks for updates.
+`apk` branch: that is where the app looks for updates. In `version.json`, write `notes` in English and move the
+previous version to the top of `history`: the app shows them before updating.
 
 `tools/mock_frigate.py` simulates a Frigate server, to try the app without cameras.
 
