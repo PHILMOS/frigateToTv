@@ -49,6 +49,7 @@ class ClipActivity : AlertActivity() {
     /** Réponse à une option, par exemple que la vidéo est gardée. */
     private var note: Int? = null
     private var ticker: Job? = null
+    private lateinit var client: FrigateClient
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -57,6 +58,7 @@ class ClipActivity : AlertActivity() {
             finish()
             return
         }
+        this.client = client
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         setContentView(R.layout.activity_clip)
         root = findViewById(R.id.root)
@@ -132,7 +134,7 @@ class ClipActivity : AlertActivity() {
                     if (state == Player.STATE_ENDED && !options.open) finish()
                 }
             })
-            it.setMediaSource(clipSource(url), position)
+            it.setMediaSource(clipSource(client, url), position)
             it.prepare()
         }
         options.player = player

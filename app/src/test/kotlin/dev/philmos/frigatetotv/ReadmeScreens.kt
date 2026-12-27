@@ -239,6 +239,14 @@ abstract class ReadmeScreens(language: String, cameraNames: List<String>) {
         screen.capture("code-pin")
     }
 
+    @Test fun login() {
+        val screen = open<SetupActivity>()
+        screen.findViewById<TextView>(R.id.address).text = "192.168.1.10"
+        screen.findViewById<TextView>(R.id.user).text = "salon"
+        screen.findViewById<TextView>(R.id.password).text = "frigate-tv"
+        screen.capture("connexion")
+    }
+
     @Test fun settings() {
         val screen = open<CameraChoiceActivity>()
         screen.press(KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN)

@@ -117,6 +117,11 @@ With a computer and `adb`: turn on network debugging in the TV's developer optio
 On first launch, the app asks for the address of Frigate. Enter the IP address of your server, for
 example `192.168.1.10`, then choose *Connect*. Port 5000 is added if you don't give one.
 
+The user name and the password are optional. If your Frigate asks for them, enter them on the same screen: the app
+then uses port 8971. See [Frigate with a password](#frigate-with-a-password).
+
+![The connection screen, with the address and the optional user name and password](docs/captures/en/connexion.jpg)
+
 ## Using the remote
 
 | Screen | Key | Effect |
@@ -150,8 +155,9 @@ example `192.168.1.10`, then choose *Connect*. Port 5000 is added if you don't g
   5 seconds. You can exclude cameras, objects and hours, and add a sound.
 - **Cameras shown:** normal, first or hidden. Nothing changes in Frigate.
 - **PIN code:** off by default. With a code, the app asks for its 4 digits each time it opens, before showing any
-  picture. The alerts disappear from the TV home screen, which anyone can see. The code only protects this app: Frigate
-  itself stays open on port 5000 of your network.
+  picture. The alerts disappear from the TV home screen, which anyone can see. The code only protects this app: if
+  port 5000 is published, Frigate itself stays open on your network.
+- **Frigate server:** the address and, if Frigate asks for them, the user name and the password.
 - **Language:** the same as the TV, French or English. On a TV set to any other language, the app is in English.
 
 The app does not use an accessibility service, because Google Play Protect blocks apps installed from outside the Play Store
@@ -159,9 +165,9 @@ that declare one. So it cannot react to a remote control key, or show anything o
 
 ## Frigate setup
 
-- **Port 5000.** The app uses Frigate's unauthenticated access. This port must be published on the local
-  network, for example with `- "5000:5000"` in `docker-compose.yml`. It gives full access to Frigate without a
-  password: never expose it to the Internet.
+- **Port 8971, with a password, or port 5000, without one.** The one you use must be published on the local network,
+  for example with `- "8971:8971"` or `- "5000:5000"` in `docker-compose.yml`. Port 5000 gives full access to Frigate
+  without a password: never expose it to the Internet.
 - **go2rtc.** Live video requires the camera to be declared in `go2rtc.streams`. Otherwise, full screen
   shows still images, about two per second.
 - **Several qualities.** Declare them in the camera's `live.streams` to choose between them in the options.
@@ -169,6 +175,21 @@ that declare one. So it cannot react to a remote control key, or show anything o
   in Frigate (`record`). Otherwise, the event's picture is shown. The activity count covers the alerts and detections
   of Frigate's *Review* page over 48 hours.
 - Cameras that are disabled, or hidden from Frigate's dashboard, do not appear.
+
+### Frigate with a password
+
+1. Open *Settings > Frigate server*, or the first screen of the app.
+2. Enter the address, the user name and the password of a Frigate user. A *viewer* account is enough to watch the
+   cameras, and safer for a TV everyone uses.
+3. The first time, the app shows the fingerprint of Frigate's certificate and asks you to accept it. Frigate creates
+   this certificate itself, so no TV knows it in advance. The app then accepts only that one, and your password is
+   sent only once you have accepted.
+
+If nothing else uses port 5000, you can stop publishing it: Frigate then asks everyone for a password.
+
+The password is kept on the TV, encrypted when the TV allows it, and left out of backups. Frigate's own certificate
+requires Android 10 or later. If you turned off TLS in Frigate, enter `http://192.168.1.10:8971`: the password then
+travels unencrypted on your network.
 
 ## Troubleshooting
 
@@ -179,9 +200,12 @@ restart Frigate after changing them.
 
 | Problem | What to do |
 | --- | --- |
-| *Nothing answers at…* | Check that Frigate is running, that the TV is on the same network (not on a guest Wi-Fi), and that port 5000 is published in `docker-compose.yml`. From a phone on the same Wi-Fi, open `http://ADDRESS:5000`: if nothing appears, the problem is with Frigate or the network. |
+| *Nothing answers at…* | Check that Frigate is running, that the TV is on the same network (not on a guest Wi-Fi), and that port 5000, or 8971 with a password, is published in `docker-compose.yml`. From a phone on the same Wi-Fi, open `http://ADDRESS:5000` or `https://ADDRESS:8971`: if nothing appears, the problem is with Frigate or the network. |
 | The app used to work and no longer finds Frigate | The server's IP address has probably changed. Correct it in *Settings > Frigate server*, and reserve a fixed address for the server in your router. |
-| *Frigate requires a login at this address* | You are using port 8971, which is password protected. Use port 5000. |
+| *Frigate requires a login at this address* | Enter the user name and the password of a Frigate user in *Settings > Frigate server*. |
+| *Frigate refused the login* | Check the user name and the password by signing in to Frigate from a phone. After several failures, wait a minute: Frigate may block attempts for a while. |
+| *The certificate of Frigate is new or has changed* | This is normal after reinstalling or updating Frigate. Open *Settings > Frigate server*, choose *Connect* and accept the new one. If you have changed nothing in Frigate, check first which device has this address. |
+| *No secure connection at this address* | TLS is off in Frigate: enter the address with `http://` in front, as the message shows. Before Android 10, the TV cannot open Frigate's secure connection. |
 | *… answers, but it is not the Frigate API* | Another device or service answers at this address. Check the IP address and the port. |
 | *This address is not valid* | Enter only the address, without spaces, for example `192.168.1.10`. |
 
@@ -207,7 +231,7 @@ restart Frigate after changing them.
 | *Events unavailable* | Check that Frigate is version 0.14 or later, and that it responds. |
 | Forgotten PIN code | In the TV settings, clear the data of Frigate TV. You will have to enter the address and the settings again. |
 | No alert banner | The banner only appears while the app is open. In *Settings > Live alerts*, check the cameras, the objects and the quiet hours. Also check that Frigate created an *alert* and not just a *detection*. |
-| An alert watched on the TV stays unreviewed elsewhere | Since Frigate 0.16, each user has their own list. The TV is not logged in, so it has its own. |
+| An alert watched on the TV stays unreviewed elsewhere | Since Frigate 0.16, each user has their own list. Without a password, the TV has its own. To share yours, sign the TV in with your own Frigate user. |
 | *Frigate could not keep this video* | There is no recording left at that time, or Frigate does not respond. Check the free space on its disk. |
 | A kept video stays *In progress* | Frigate is preparing it. Wait, then reopen *Events > Kept videos*. |
 | Playback stutters at × 4 or × 8 | The TV can't keep up. Go back to × 2, or record a lighter stream in Frigate. |

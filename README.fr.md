@@ -114,6 +114,14 @@ Avec une clé USB :
 Avec un ordinateur et `adb` : activez le débogage réseau dans les options pour les développeurs de la
 télévision, puis lancez `adb connect ADRESSE_DE_LA_TV` et `adb install FrigateTV.apk`.
 
+Au premier lancement, l'application demande l'adresse de Frigate. Saisissez l'adresse IP du serveur, par exemple
+`192.168.1.10`, puis choisissez « Se connecter ». Sans précision, l'application utilise le port 5000.
+
+Le nom d'utilisateur et le mot de passe sont facultatifs. Si votre Frigate les demande, saisissez-les sur le même écran :
+l'application utilise alors le port 8971. Voir [Frigate avec un mot de passe](#frigate-avec-un-mot-de-passe).
+
+![L'écran de connexion, avec l'adresse, puis le nom d'utilisateur et le mot de passe facultatifs](docs/captures/fr/connexion.jpg)
+
 ## Utiliser la télécommande
 
 | Écran | Touche | Effet |
@@ -148,7 +156,8 @@ télévision, puis lancez `adb connect ADRESSE_DE_LA_TV` et `adb install Frigate
 - **Caméras affichées :** normale, en premier ou masquée. Rien ne change dans Frigate.
 - **Code PIN :** aucun au départ. Avec un code, l'application demande ses 4 chiffres à chaque ouverture, avant de
   montrer une image. Les alertes disparaissent de l'accueil de la télévision, que tout le monde peut voir. Le code ne
-  protège que cette application : Frigate reste ouvert sur le port 5000 de votre réseau.
+  protège que cette application : si le port 5000 est publié, Frigate reste ouvert sur votre réseau.
+- **Serveur Frigate :** l'adresse et, si Frigate les demande, le nom d'utilisateur et le mot de passe.
 - **Langue :** celle de la télévision, le français ou l'anglais. Sur une télévision dans une autre langue,
   l'application est en anglais.
 
@@ -158,9 +167,9 @@ par-dessus les autres applications.
 
 ## Côté Frigate
 
-- **Port 5000.** L'application utilise l'accès sans connexion de Frigate. Ce port doit être publié sur le
-  réseau local, par exemple avec `- "5000:5000"` dans `docker-compose.yml`. Il donne un accès complet à
-  Frigate sans mot de passe : ne l'ouvrez jamais sur Internet.
+- **Port 8971, avec un mot de passe, ou port 5000, sans mot de passe.** Celui que vous utilisez doit être publié sur le
+  réseau local, par exemple avec `- "8971:8971"` ou `- "5000:5000"` dans `docker-compose.yml`. Le port 5000 donne un
+  accès complet à Frigate sans mot de passe : ne l'ouvrez jamais sur Internet.
 - **go2rtc.** Le direct demande que la caméra soit déclarée dans `go2rtc.streams`. Sinon, le plein écran
   affiche des images fixes, environ deux par seconde.
 - **Plusieurs qualités.** Déclarez-les dans `live.streams` de la caméra pour les choisir dans les options.
@@ -168,6 +177,21 @@ par-dessus les autres applications.
   l'enregistrement soit activé dans Frigate (`record`). Sinon, l'image de l'événement s'affiche.
   « Activités » compte les alertes et les détections de la page *Review* de Frigate sur 48 heures.
 - Les caméras désactivées ou masquées du tableau de bord de Frigate n'apparaissent pas.
+
+### Frigate avec un mot de passe
+
+1. Ouvrez Réglages > Serveur Frigate, ou le premier écran de l'application.
+2. Saisissez l'adresse, puis le nom et le mot de passe d'un utilisateur de Frigate. Un compte *viewer* suffit pour
+   regarder les caméras, et convient mieux à une télévision que tout le monde utilise.
+3. La première fois, l'application montre l'empreinte du certificat de Frigate et vous demande de l'accepter. Frigate
+   crée lui-même ce certificat : aucune télévision ne le connaît d'avance. L'application n'accepte ensuite que
+   celui-là, et votre mot de passe n'est envoyé qu'après votre accord.
+
+Si rien d'autre n'utilise le port 5000, vous pouvez cesser de le publier : Frigate demande alors un mot de passe à tous.
+
+Le mot de passe reste sur la télévision, chiffré quand elle le permet, et n'entre pas dans les sauvegardes. Le
+certificat de Frigate demande Android 10 ou plus récent. Si vous avez désactivé TLS dans Frigate, saisissez
+`http://192.168.1.10:8971` : le mot de passe circule alors en clair sur votre réseau.
 
 ## En cas de problème
 
@@ -178,9 +202,12 @@ redémarrez Frigate après les avoir changés.
 
 | Problème | Que faire |
 | --- | --- |
-| « Rien ne répond à… » | Vérifiez que Frigate est démarré, que la télévision est sur le même réseau que lui (pas sur un Wi-Fi invité), et que le port 5000 est publié dans `docker-compose.yml`. Depuis un téléphone sur le même Wi-Fi, ouvrez `http://ADRESSE:5000` : si rien ne s'affiche, le problème vient de Frigate ou du réseau. |
+| « Rien ne répond à… » | Vérifiez que Frigate est démarré, que la télévision est sur le même réseau que lui (pas sur un Wi-Fi invité), et que le port 5000, ou 8971 avec un mot de passe, est publié dans `docker-compose.yml`. Depuis un téléphone sur le même Wi-Fi, ouvrez `http://ADRESSE:5000` ou `https://ADRESSE:8971` : si rien ne s'affiche, le problème vient de Frigate ou du réseau. |
 | L'application marchait, et ne trouve plus Frigate | L'adresse IP du serveur a sans doute changé. Corrigez-la dans Réglages > Serveur Frigate, et réservez une adresse fixe au serveur dans votre box. |
-| « Frigate demande une connexion à cette adresse » | Vous utilisez le port 8971, protégé par un mot de passe. Utilisez le port 5000. |
+| « Frigate demande une connexion à cette adresse » | Saisissez le nom et le mot de passe d'un utilisateur de Frigate dans Réglages > Serveur Frigate. |
+| « Frigate a refusé la connexion » | Vérifiez le nom et le mot de passe en vous connectant à Frigate depuis un téléphone. Après plusieurs échecs, attendez une minute : Frigate peut bloquer les essais un moment. |
+| « Le certificat de Frigate est nouveau ou a changé » | C'est normal après une réinstallation ou une mise à jour de Frigate. Ouvrez Réglages > Serveur Frigate, choisissez « Se connecter » et acceptez le nouveau. Si vous n'avez rien changé dans Frigate, vérifiez d'abord quel appareil a cette adresse. |
+| « Pas de connexion sécurisée à cette adresse » | TLS est désactivé dans Frigate : saisissez l'adresse avec `http://` devant, comme l'indique le message. Avant Android 10, la télévision ne peut pas ouvrir la connexion sécurisée de Frigate. |
 | « … répond, mais ce n'est pas l'API de Frigate » | Un autre appareil ou un autre service répond à cette adresse. Vérifiez l'adresse IP et le port. |
 | « Cette adresse n'est pas valide » | Saisissez seulement l'adresse, sans espace, par exemple `192.168.1.10`. |
 
@@ -206,7 +233,7 @@ redémarrez Frigate après les avoir changés.
 | « Événements indisponibles » | Vérifiez que Frigate est en version 0.14 ou plus récente, et qu'il répond. |
 | Code PIN oublié | Dans les paramètres de la télévision, effacez les données de Frigate TV. L'adresse et les réglages seront à refaire. |
 | Aucun bandeau d'alerte | Le bandeau ne s'affiche que si Frigate TV est ouvert. Vérifiez dans Réglages > Alertes en direct les caméras, les objets et les heures de silence. Vérifiez aussi que Frigate a créé une *alerte* et non une simple *détection*. |
-| Une alerte vue sur la télévision reste « non vue » ailleurs | Depuis Frigate 0.16, chaque utilisateur a sa propre liste. La télévision, sans connexion, a la sienne. |
+| Une alerte vue sur la télévision reste « non vue » ailleurs | Depuis Frigate 0.16, chaque utilisateur a sa propre liste. Sans mot de passe, la télévision a la sienne. Pour partager la vôtre, connectez-la avec votre utilisateur Frigate. |
 | « Frigate n'a pas pu garder cette vidéo » | Il n'y a plus d'enregistrement à cette heure, ou Frigate ne répond pas. Vérifiez l'espace libre sur son disque. |
 | Une vidéo gardée reste « En cours » | Frigate la prépare. Attendez, puis rouvrez Événements > Vidéos gardées. |
 | La lecture saccade en × 4 ou × 8 | La télévision ne suit pas. Revenez à × 2, ou enregistrez dans Frigate un flux plus léger. |

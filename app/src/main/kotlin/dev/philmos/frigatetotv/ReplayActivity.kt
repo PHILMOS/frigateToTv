@@ -166,7 +166,7 @@ class ReplayActivity : AlertActivity() {
                 }
                 val (chunk, start) = found
                 timeline = chunk
-                player.setMediaSource(hlsSource(client.replayUrl(camera.id, chunk)), chunk.positionAt(start))
+                player.setMediaSource(hlsSource(client, client.replayUrl(camera.id, chunk)), chunk.positionAt(start))
                 player.prepare()
                 // Si la lecture échoue tout de suite, on reste à l'heure demandée.
                 time = start

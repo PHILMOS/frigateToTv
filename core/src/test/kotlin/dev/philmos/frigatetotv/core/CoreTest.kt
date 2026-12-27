@@ -3,8 +3,12 @@ package dev.philmos.frigatetotv.core
 import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
+import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.RecordedRequest
+import okhttp3.tls.HandshakeCertificates
+import okhttp3.tls.HeldCertificate
 import okio.ByteString.Companion.toByteString
 import org.junit.After
 import org.junit.Assert.*
@@ -387,5 +391,93 @@ class CoreTest {
         assertEquals(30, guard.wait(1_000))
         assertEquals(1, guard.wait(30_500))
         assertEquals(0, guard.wait(31_000))
+    }
+
+    /** Frigate sur le port 8971 : la session demandée, un seul compte, et le nombre de connexions. */
+    private class Protected : Dispatcher() {
+        @Volatile var token = "un"
+        val logins = java.util.concurrent.atomic.AtomicInteger()
+
+        override fun dispatch(request: RecordedRequest): MockResponse = when {
+            request.path == "/api/login" -> {
+                logins.incrementAndGet()
+                val body = org.json.JSONObject(request.body.readUtf8())
+                if (body.getString("user") == "tv" && body.getString("password") == "secret")
+                    MockResponse().addHeader("Set-Cookie", "frigate_token=$token; HttpOnly; Path=/; SameSite=lax")
+                else MockResponse().setResponseCode(401)
+            }
+            request.getHeader("Cookie") != "frigate_token=$token" -> MockResponse().setResponseCode(401).addHeader("Location", "/login")
+            request.path!!.startsWith("/live") -> MockResponse().withWebSocketUpgrade(object : WebSocketListener() {
+                override fun onMessage(webSocket: WebSocket, text: String) {
+                    webSocket.send(byteArrayOf(1, 2, 3).toByteString())
+                }
+            })
+            request.path == "/api/config" -> MockResponse().setBody("""{"cameras":{"a":{}}}""")
+            else -> MockResponse().setBody("image")
+        }
+    }
+
+    private fun reasonOf(client: FrigateClient) = assertThrows(FrigateException::class.java) { client.cameras() }
+
+    @Test fun logsInWhenFrigateAsks() {
+        val frigate = Protected()
+        server.dispatcher = frigate
+        val url = server.url("/")
+        assertEquals(FrigateException.Reason.LOGIN_REQUIRED, reasonOf(FrigateClient(url, http)).reason)
+
+        val client = FrigateClient(url, http, Credentials("tv", "secret"), null)
+        val pool = java.util.concurrent.Executors.newFixedThreadPool(6)
+        pool.invokeAll(List(12) { java.util.concurrent.Callable { client.image("x.jpg") } }).forEach { assertEquals("image", String(it.get())) }
+        pool.shutdown()
+        assertEquals("une seule connexion pour toutes les images", 1, frigate.logins.get())
+        assertEquals(1, client.cameras().size)
+        frigate.token = "deux"
+        val live = client.openLive("a", "avc1")
+        assertEquals("le direct aussi, avec une session expirée", 3, live.read(ByteArray(10), 0, 10))
+        live.close()
+        assertEquals(2, frigate.logins.get())
+
+        val refused = FrigateClient(url, http, Credentials("tv", "faux"), null)
+        repeat(3) { assertEquals(FrigateException.Reason.LOGIN_REFUSED, reasonOf(refused).reason) }
+        assertEquals("ne pas insister après un refus", 3, frigate.logins.get())
+    }
+
+    @Test fun acceptsOnlyTheChosenCertificate() {
+        fun certificate() = HeldCertificate.Builder().commonName("*").build()
+        fun serve(on: MockWebServer, held: HeldCertificate) =
+            on.useHttps(HandshakeCertificates.Builder().heldCertificate(held).build().sslSocketFactory(), false)
+        val frigate = Protected()
+        serve(server, certificate())
+        server.dispatcher = frigate
+        val url = server.url("/")
+        val tv = Credentials("tv", "secret")
+        val unknown = reasonOf(FrigateClient(url, http, tv, null))
+        assertEquals(FrigateException.Reason.UNTRUSTED, unknown.reason)
+        assertEquals("mot de passe non envoyé", 0, frigate.logins.get())
+        assertEquals(1, FrigateClient(url, http, tv, unknown.fingerprint).cameras().size)
+
+        val other = MockWebServer()
+        serve(other, certificate())
+        other.dispatcher = Protected()
+        val changed = reasonOf(FrigateClient(other.url("/"), http, tv, unknown.fingerprint))
+        assertEquals(FrigateException.Reason.UNTRUSTED, changed.reason)
+        assertNotEquals(unknown.fingerprint, changed.fingerprint)
+        other.shutdown()
+
+        // Sans TLS, Frigate répond en clair au début de la connexion sécurisée.
+        java.net.ServerSocket(0).use { plain ->
+            kotlin.concurrent.thread(isDaemon = true) {
+                while (!plain.isClosed) runCatching {
+                    plain.accept().use {
+                        it.getInputStream().read(ByteArray(4096))
+                        it.getOutputStream().write("HTTP/1.1 400 Bad Request\r\n\r\n".toByteArray())
+                    }
+                }
+            }
+            val secure = ServerAddress.parse("https://localhost:${plain.localPort}")!!
+            assertEquals(FrigateException.Reason.NOT_SECURE, reasonOf(FrigateClient(secure, http, tv, null)).reason)
+        }
+        assertEquals("https://192.168.1.10:8971/", ServerAddress.parse("192.168.1.10", login = true).toString())
+        assertEquals("http://192.168.1.10:8971/", ServerAddress.parse("http://192.168.1.10:8971", login = true).toString())
     }
 }
