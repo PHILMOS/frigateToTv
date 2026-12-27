@@ -5,14 +5,14 @@
     <string name="language_code">en</string>
 
     <string name="setup_title">Frigate address</string>
-    <string name="setup_help">Enter the IP address of the Frigate server on your network, for example 192.168.1.10. Port 5000 is added if you don\'t give one.</string>
+    <string name="setup_help">Enter the IP address of the Frigate server, for example 192.168.1.10. If Frigate asks for a password, also enter your user name and password: the app then uses port 8971.</string>
     <string name="setup_hint">192.168.1.10</string>
     <string name="setup_connect">Connect</string>
     <string name="setup_connecting">Connecting to %1$s…</string>
 
     <string name="error_address">This address is not valid.</string>
     <string name="error_unreachable">Nothing answers at %1$s. Check the address, and that Frigate\'s port 5000 is open on the local network.</string>
-    <string name="error_login">Frigate requires a login at this address. Use port 5000, which doesn\'t.</string>
+    <string name="error_login">Frigate requires a login at this address. Enter your user name and password.</string>
     <string name="error_not_frigate">%1$s answers, but it is not the Frigate API.</string>
     <string name="error_retry">Retrying automatically…</string>
 
@@ -187,4 +187,14 @@
     </plurals>
     <string name="pin_erase">Erase</string>
     <string name="alerts_home_pin">Hidden by the PIN code</string>
+    <string name="setup_user">User name (optional)</string>
+    <string name="setup_password">Password</string>
+    <string name="error_login_refused">Frigate refused the login. Check the user name and the password.</string>
+    <string name="error_untrusted">The certificate of Frigate is new or has changed. Open Settings, Frigate server, to accept it.</string>
+    <string name="error_not_secure">No secure connection at this address. If Frigate doesn\'t use TLS, enter %1$s</string>
+    <string name="certificate_new">Accept the certificate of Frigate?</string>
+    <string name="certificate_new_help">Frigate creates its own certificate, so your TV doesn\'t know it yet. This is normal the first time, on your own network. Your password is sent only if you accept.\n\nSHA-256 fingerprint:\n%1$s</string>
+    <string name="certificate_changed">The certificate of Frigate has changed</string>
+    <string name="certificate_changed_help">This is normal if you have just updated or reinstalled Frigate. Otherwise, another device may be answering in its place: cancel. Your password is sent only if you accept.\n\nSHA-256 fingerprint:\n%1$s</string>
+    <string name="certificate_accept">Accept</string>
 </resources>

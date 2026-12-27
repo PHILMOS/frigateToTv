@@ -418,6 +418,51 @@ class RemoteControlTest {
         removal.close()
     }
 
+    @Test fun loginToAProtectedFrigate() {
+        val open = server.dispatcher
+        var sessions = 0
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse = when {
+                request.path == "/api/login" -> {
+                    val body = org.json.JSONObject(request.body.readUtf8())
+                    if (body.getString("password") != "secret") MockResponse().setResponseCode(401)
+                    else MockResponse().addHeader("Set-Cookie", "frigate_token=ok; Path=/").also { sessions++ }
+                }
+                request.getHeader("Cookie") != "frigate_token=ok" -> MockResponse().setResponseCode(401)
+                else -> open.dispatch(request)
+            }
+        }
+        app.allCameras = emptyList()
+        val controller = Robolectric.buildActivity(SetupActivity::class.java).setup().visible().also { it.windowFocusChanged(true) }
+        val screen = controller.get()
+        fun connect() = screen.findViewById<View>(R.id.connect).performClick()
+        connect()
+        waitFor("connexion demandée") { "Saisissez votre nom" in screen.text(R.id.status) }
+        screen.capture("connexion")
+        screen.findViewById<TextView>(R.id.user).text = "tv"
+        screen.findViewById<TextView>(R.id.password).text = "faux"
+        connect()
+        waitFor("refus") { "refusé" in screen.text(R.id.status) }
+        assertNull("rien n'est retenu", app.account.credentials)
+        screen.findViewById<TextView>(R.id.password).text = "secret"
+        connect()
+        waitFor("connecté") { screen.isFinishing }
+        assertEquals(dev.philmos.frigatetotv.core.Credentials("tv", "secret"), app.account.credentials)
+        controller.close()
+
+        val before = sessions
+        val grid = openGrid()
+        waitFor("caméras et alertes") { grid.get().list(R.id.grid).childCount > 0 && grid.get().list(R.id.alerts).childCount > 0 }
+        settle()
+        assertEquals("la mosaïque ne se connecte qu'une fois", before + 1, sessions)
+        grid.close()
+        // La vidéo passe aussi par la connexion.
+        val event = Event("a", "cam1", "Chat", now - 60, now - 50, true, "a.jpg")
+        val clip = Robolectric.buildActivity(ClipActivity::class.java, ClipActivity.intent(app, app.client()!!, event, "Caméra 1")).setup().visible()
+        waitFor("vidéo demandée avec la session") { paths.any { it.startsWith("/vod/cam1/") } }
+        clip.close()
+    }
+
     @Test fun updateIsOffered() {
         val controller = openGrid()
         val button = controller.get().findViewById<View>(R.id.update)

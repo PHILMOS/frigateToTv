@@ -11,15 +11,26 @@ import org.json.JSONObject
 import java.io.IOException
 import java.util.Locale
 import java.util.concurrent.TimeUnit
+import javax.net.ssl.SSLException
 
 class FrigateException(val reason: Reason, cause: Throwable? = null) : IOException(reason.name, cause) {
-    enum class Reason { UNREACHABLE, LOGIN_REQUIRED, NOT_FRIGATE }
+    enum class Reason { UNREACHABLE, LOGIN_REQUIRED, LOGIN_REFUSED, UNTRUSTED, NOT_SECURE, NOT_FRIGATE }
+
+    /** Empreinte du certificat à accepter, avec [Reason.UNTRUSTED]. */
+    val fingerprint get() = generateSequence(cause) { it.cause }.filterIsInstance<UntrustedCertificateException>().firstOrNull()?.fingerprint
 }
 
 class Snapshot(val jpeg: ByteArray, val offline: Boolean)
 
 /** Appels bloquants à l'API de Frigate : à lancer hors du fil principal. */
-class FrigateClient(val baseUrl: HttpUrl, private val http: OkHttpClient) {
+class FrigateClient(val baseUrl: HttpUrl, val http: OkHttpClient) {
+
+    /**
+     * Frigate protégé par un mot de passe, ou par un certificat à accepter. À garder d'un appel à l'autre, car il
+     * retient la session.
+     */
+    constructor(baseUrl: HttpUrl, http: OkHttpClient, credentials: Credentials?, certificate: String?) :
+        this(baseUrl, secured(baseUrl, http, credentials, certificate))
 
     fun cameras(): List<Camera> {
         val request = Request.Builder().url(baseUrl.newBuilder().addPathSegments("api/config").build()).build()
@@ -27,13 +38,19 @@ class FrigateClient(val baseUrl: HttpUrl, private val http: OkHttpClient) {
             http.newCall(request).execute().use { response ->
                 when {
                     response.code == 401 || response.code == 403 ->
-                        throw FrigateException(FrigateException.Reason.LOGIN_REQUIRED)
+                        throw FrigateException(
+                            if (http.authenticator is FrigateLogin) FrigateException.Reason.LOGIN_REFUSED
+                            else FrigateException.Reason.LOGIN_REQUIRED
+                        )
                     !response.isSuccessful -> throw FrigateException(FrigateException.Reason.NOT_FRIGATE)
                     else -> response.body!!.string()
                 }
             }
         } catch (e: FrigateException) {
             throw e
+        } catch (e: SSLException) {
+            val unknown = FrigateException(FrigateException.Reason.UNTRUSTED, e)
+            throw if (unknown.fingerprint != null) unknown else FrigateException(FrigateException.Reason.NOT_SECURE, e)
         } catch (e: IOException) {
             throw FrigateException(FrigateException.Reason.UNREACHABLE, e)
         }
@@ -216,6 +233,12 @@ class FrigateClient(val baseUrl: HttpUrl, private val http: OkHttpClient) {
         private const val NAME_MAX = 100
         /** Sans « after », Frigate se limite aux dernières 24 heures ; 0 équivaut à son absence. */
         private const val ALWAYS = 1.0
+
+        private fun secured(baseUrl: HttpUrl, http: OkHttpClient, credentials: Credentials?, certificate: String?): OkHttpClient {
+            val trusting = if (baseUrl.isHttps) CertificateTrust(certificate).applyTo(http.newBuilder()).build() else http
+            val login = FrigateLogin(baseUrl, credentials ?: return trusting, trusting)
+            return trusting.newBuilder().authenticator(login).cookieJar(login).build()
+        }
 
         fun defaultHttp(): OkHttpClient = OkHttpClient.Builder()
             .connectTimeout(5, TimeUnit.SECONDS)

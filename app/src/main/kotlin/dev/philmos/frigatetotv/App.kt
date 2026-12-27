@@ -8,6 +8,7 @@ import android.os.Bundle
 import dev.philmos.frigatetotv.core.AlertFilter
 import dev.philmos.frigatetotv.core.Camera
 import dev.philmos.frigatetotv.core.CameraChoice
+import dev.philmos.frigatetotv.core.Credentials
 import dev.philmos.frigatetotv.core.Event
 import dev.philmos.frigatetotv.core.FrigateClient
 import dev.philmos.frigatetotv.core.FrigateException
@@ -111,12 +112,22 @@ class App : Application() {
         Language.current = if (localized().getString(R.string.language_code) == "fr") Language.FRENCH else Language.ENGLISH
     }
 
+    val account by lazy { Account(this) }
+
     var address: String?
         get() = prefs.getString("address", null)
         set(value) {
             prefs.edit().putString("address", value).apply()
+            client = null
             alerts.reset()
         }
+
+    /** Retient un serveur qui a répondu, et comment s'y connecter. */
+    fun connected(address: String, credentials: Credentials?, certificate: String?) {
+        account.credentials = credentials
+        account.certificate = certificate
+        this.address = address
+    }
 
     var columns: Int
         get() = prefs.getInt("columns", GridColumns.AUTO)
@@ -207,9 +218,14 @@ class App : Application() {
         }
     }
 
-    fun client(): FrigateClient? = address?.let(ServerAddress::parse)?.let(::client)
+    private var client: FrigateClient? = null
 
-    fun client(url: okhttp3.HttpUrl) = FrigateClient(url, http)
+    /** Toujours le même tant que l'adresse ne change pas, car il retient la session. */
+    fun client(): FrigateClient? = synchronized(this) {
+        client ?: address?.let { ServerAddress.parse(it) }?.let { client(it, account.credentials, account.certificate) }?.also { client = it }
+    }
+
+    fun client(url: okhttp3.HttpUrl, credentials: Credentials?, certificate: String?) = FrigateClient(url, http, credentials, certificate)
 
     companion object {
         const val START_MULTI = "multi"
@@ -224,5 +240,8 @@ val Context.app: App get() = applicationContext as App
 fun Context.describe(error: FrigateException, url: okhttp3.HttpUrl): String = when (error.reason) {
     FrigateException.Reason.UNREACHABLE -> getString(R.string.error_unreachable, "${url.host}:${url.port}")
     FrigateException.Reason.LOGIN_REQUIRED -> getString(R.string.error_login)
+    FrigateException.Reason.LOGIN_REFUSED -> getString(R.string.error_login_refused)
+    FrigateException.Reason.UNTRUSTED -> getString(R.string.error_untrusted)
+    FrigateException.Reason.NOT_SECURE -> getString(R.string.error_not_secure, url.toString().replaceFirst("https:", "http:"))
     FrigateException.Reason.NOT_FRIGATE -> getString(R.string.error_not_frigate, "${url.host}:${url.port}")
 }
