@@ -1,5 +1,5 @@
 {
-  "versionCode": 6,
-  "versionName": "1.5",
-  "notes": "Frise des alertes dans « Revoir », événements à trier par caméra, objet et jour, et alertes non vues signalées."
+  "versionCode": 7,
+  "versionName": "1.6",
+  "notes": "Zoom en direct et dans « Revoir », ronde des caméras en plein écran et choix de l'écran au démarrage."
 }
