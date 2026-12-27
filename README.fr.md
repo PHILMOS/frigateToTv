@@ -64,6 +64,13 @@ La multi-vue montre deux ou quatre caméras en direct. Les autres sont sur les p
 
 Dans les réglages, OK met une caméra en premier ou la masque sur cette télévision.
 
+### Protéger l'application par un code PIN
+
+![L'écran du code PIN, avec son clavier](docs/captures/fr/code-pin.jpg)
+
+Le code est facultatif : créez-le dans Réglages > Code PIN. L'application le demande ensuite à chaque ouverture, avant de
+montrer une image. Saisissez-le avec les flèches et OK, ou avec les touches de chiffres de la télécommande.
+
 ## Ce qu'elle fait
 
 - Lit la liste des caméras dans Frigate, dans l'ordre choisi dans Frigate.

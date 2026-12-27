@@ -64,6 +64,13 @@ and kept videos.
 
 In the settings, OK puts a camera first or hides it on this TV.
 
+### Protect the app with a PIN code
+
+![The PIN code screen, with its on-screen keypad](docs/captures/en/code-pin.jpg)
+
+The code is optional: create it in *Settings > PIN code*. The app then asks for it each time it opens, before showing
+any picture. Enter it with the arrows and OK, or with the number keys of the remote.
+
 ## Features
 
 - Reads the list of cameras from Frigate, in the order set in Frigate.

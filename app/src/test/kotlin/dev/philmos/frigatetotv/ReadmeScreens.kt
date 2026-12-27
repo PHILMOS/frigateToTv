@@ -233,6 +233,12 @@ abstract class ReadmeScreens(language: String, cameraNames: List<String>) {
         screen.capture("evenements")
     }
 
+    @Test fun pin() {
+        val screen = open<LockActivity>()
+        screen.press(KeyEvent.KEYCODE_2, KeyEvent.KEYCODE_0)
+        screen.capture("code-pin")
+    }
+
     @Test fun settings() {
         val screen = open<CameraChoiceActivity>()
         screen.press(KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN)
