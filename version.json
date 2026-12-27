@@ -1,5 +1,5 @@
 {
-  "versionCode": 4,
-  "versionName": "1.3",
-  "notes": "Retour en arrière dans les enregistrements, alertes sur mesure, petite fenêtre, dernières alertes sur l'accueil et plusieurs caméras en direct. Corrige la mosaïque qui pouvait rester vide au démarrage."
+  "versionCode": 5,
+  "versionName": "1.4",
+  "notes": "S'installe sans être bloquée par Play Protect. La touche dédiée, la petite fenêtre et les alertes par-dessus les autres applications sont retirées."
 }
