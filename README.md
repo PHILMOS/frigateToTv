@@ -9,10 +9,15 @@ sur une télévision du réseau local. Pas de limite sur le nombre de caméras.
 - Les affiche en mosaïque défilante. Chaque vignette visible se met à jour environ une fois par seconde.
 - Ouvre une caméra en plein écran avec le direct (H.264 ou H.265, avec le son).
 - Affiche en haut de la mosaïque le nombre d'activités des 2 derniers jours et les 10 dernières alertes en vidéo.
+- Signale les alertes non vues. Lire une alerte la marque comme vue, aussi dans Frigate.
+- Trie les événements et les alertes par caméra, par objet et par jour.
 - Montre les événements récents d'une caméra quand on l'ouvre, et lit leur enregistrement.
 - Annonce une nouvelle alerte par un bandeau, quand l'application est ouverte.
 - Permet de mettre des caméras en premier, ou de les masquer sur cette télévision.
-- Remonte le temps sur une caméra, dans les enregistrements de Frigate.
+- Remonte le temps sur une caméra, dans les enregistrements de Frigate, avec une frise des alertes de la journée.
+- Agrandit une partie de l'image, en direct ou dans les enregistrements.
+- Fait défiler les caméras en plein écran, avec une durée au choix.
+- S'ouvre sur la mosaïque, la multi-vue, la ronde ou une caméra.
 - Montre deux ou quatre caméras en direct ensemble.
 - Montre les dernières alertes sur l'écran d'accueil d'Android TV (pas sur celui de Google TV).
 - Se met à jour depuis l'application.
@@ -39,20 +44,24 @@ télévision, puis lancez `adb connect ADRESSE_DE_LA_TV` et `adb install Frigate
 | Adresse | OK | Se connecter |
 | Mosaïque | Flèches | Choisir une caméra, défiler |
 | Mosaïque | OK | Ouvrir la caméra en plein écran |
-| Mosaïque | Haut depuis la première ligne | Dernières alertes, puis boutons « Multi-vue » et « Réglages » |
+| Mosaïque | Haut depuis la première ligne | Dernières alertes, puis boutons « Événements », « Multi-vue » et « Réglages » |
 | Alertes | OK | Lire l'enregistrement |
 | Bandeau d'une nouvelle alerte | OK, retour | Ouvrir la caméra, fermer le bandeau |
 | Plein écran | Gauche, droite | Caméra précédente, suivante |
 | Plein écran | Bas | Aller dans les événements de la caméra |
-| Plein écran | OK, haut | Options : revoir, son, qualité |
+| Plein écran | OK, haut | Options : revoir, zoom, ronde, son, qualité |
 | Plein écran | Retour | Revenir à la mosaïque |
 | Événements | Gauche, droite | Événement plus récent, plus ancien |
 | Événements | OK | Lire l'enregistrement |
 | Options, événements | Retour | Revenir au direct |
 | Enregistrement | Gauche, droite | Reculer, avancer de 5 secondes |
 | Revoir | Gauche, droite | Reculer, avancer de 30 secondes ; plus vite en maintenant la touche |
+| Revoir | Bas, haut | Alerte précédente, suivante |
 | Multi-vue | Flèches, OK | Choisir une caméra ou une autre page, l'ouvrir en plein écran |
-| Enregistrement, revoir | OK, haut | Pause, son |
+| Enregistrement, revoir | OK | Pause |
+| Revoir | OK maintenu | Zoom |
+| Zoom | Flèches, OK, retour | Déplacer l'image, changer l'agrandissement (2 à 4 fois), quitter |
+| Enregistrement | Haut | Son |
 
 ## Réglages
 

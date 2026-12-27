@@ -29,7 +29,8 @@ import java.io.IOException
 /**
  * Une caméra en plein écran. Les images fixes s'affichent tout de suite, puis laissent la place au
  * direct dès sa première image ; elles reviennent si le direct se coupe. Les événements récents de la
- * caméra s'affichent en bas : la touche bas y entre, OK mène aux options, et retour en sort.
+ * caméra s'affichent en bas : la touche bas y entre, OK mène aux options, et retour en sort. Pendant la
+ * ronde, les caméras défilent seules.
  */
 class PlayerActivity : AlertActivity() {
     private lateinit var root: FrameLayout
@@ -49,7 +50,12 @@ class PlayerActivity : AlertActivity() {
     private var hideInfo: Job? = null
     private var mode = R.string.mode_connecting
 
+    private lateinit var zoom: ZoomControl
+    private var touring = false
+    private var tour: Job? = null
+
     private lateinit var actions: View
+    private lateinit var tourAction: TextView
     private lateinit var soundAction: TextView
     private lateinit var qualityAction: TextView
     private lateinit var eventList: RecyclerView
@@ -87,6 +93,7 @@ class PlayerActivity : AlertActivity() {
         status = findViewById(R.id.status)
         help = findViewById(R.id.help)
         actions = findViewById(R.id.actions)
+        tourAction = findViewById(R.id.action_tour)
         soundAction = findViewById(R.id.action_sound)
         qualityAction = findViewById(R.id.action_quality)
         findViewById<View>(R.id.action_replay).setOnClickListener {
@@ -94,6 +101,8 @@ class PlayerActivity : AlertActivity() {
             live?.stop()
             startActivity(ReplayActivity.intent(this, cameras[index]))
         }
+        findViewById<View>(R.id.action_zoom).setOnClickListener { startZoom() }
+        tourAction.setOnClickListener { toggleTour() }
         soundAction.setOnClickListener { toggleSound() }
         qualityAction.setOnClickListener { nextStream() }
         eventList = findViewById(R.id.events)
@@ -103,6 +112,8 @@ class PlayerActivity : AlertActivity() {
         eventList.itemAnimator = null
         eventList.adapter = eventAdapter
         onBackPressedDispatcher.addCallback(this, browsing)
+        zoom = ZoomControl(this, root, video, image)
+        touring = cameras.size > 1 && (savedInstanceState ?: intent.extras)?.getBoolean(EXTRA_TOUR) == true
         setResult(RESULT_OK, Intent().putExtra(EXTRA_CAMERA, cameras[index].id))
     }
 
@@ -113,6 +124,7 @@ class PlayerActivity : AlertActivity() {
         super.onNewIntent(intent)
         val wanted = app.cameras.indexOfFirst { it.id == intent.getStringExtra(EXTRA_CAMERA) }
         if (wanted < 0) return
+        touring = false
         leavePanel()
         cameras = app.cameras
         index = wanted
@@ -122,6 +134,7 @@ class PlayerActivity : AlertActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
+        outState.putBoolean(EXTRA_TOUR, touring)
         cameras.getOrNull(index)?.let { outState.putString(EXTRA_CAMERA, it.id) }
     }
 
@@ -138,6 +151,7 @@ class PlayerActivity : AlertActivity() {
         pictures?.cancel()
         recentEvents?.cancel()
         olderEvents?.cancel()
+        tour?.cancel()
         live?.release()
         live = null
     }
@@ -145,6 +159,7 @@ class PlayerActivity : AlertActivity() {
     private fun open() {
         val camera = cameras[index]
         setResult(RESULT_OK, Intent().putExtra(EXTRA_CAMERA, camera.id))
+        zoom.stop()
         stream = stream.coerceIn(0, (camera.streams.size - 1).coerceAtLeast(0))
         image.setImageBitmap(app.images.last(camera)?.bitmap)
         showPictures()
@@ -157,6 +172,7 @@ class PlayerActivity : AlertActivity() {
             live?.play(client, source.source)
         }
         keepEventsFresh()
+        keepTouring()
         showInfo()
     }
 
@@ -190,7 +206,7 @@ class PlayerActivity : AlertActivity() {
     }
 
     private fun fitVideo(width: Int, height: Int, pixelRatio: Float) {
-        video.fitIn(root, width, height, pixelRatio)
+        zoom.videoSize(width, height, pixelRatio)
     }
 
     private fun keepEventsFresh() {
@@ -283,6 +299,7 @@ class PlayerActivity : AlertActivity() {
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        if (zoom.onKey(event)) return true
         val first = event.repeatCount == 0
         when (keyCode) {
             KeyEvent.KEYCODE_CHANNEL_DOWN -> if (first) moveCamera(-1)
@@ -331,6 +348,33 @@ class PlayerActivity : AlertActivity() {
         }
     }
 
+    private fun startZoom() {
+        leavePanel()
+        hideInfo?.cancel()
+        info.visibility = View.GONE
+        zoom.start()
+    }
+
+    private fun toggleTour() {
+        touring = !touring
+        keepTouring()
+        leavePanel()
+    }
+
+    /** Passe à la caméra suivante au bout de la durée choisie, sauf si l'on est occupé sur celle-ci. */
+    private fun keepTouring() {
+        tour?.cancel()
+        if (!touring) return
+        tour = lifecycleScope.launch {
+            var left = app.tourSeconds
+            while (left > 0) {
+                delay(1_000)
+                left = if (browsing.isEnabled || zoom.active) app.tourSeconds else left - 1
+            }
+            moveCamera(1)
+        }
+    }
+
     private fun toggleSound() {
         app.sound = !app.sound
         live?.sound = app.sound
@@ -344,7 +388,10 @@ class PlayerActivity : AlertActivity() {
             getString(mode),
             camera.streams.getOrNull(stream)?.label?.takeIf { camera.streams.size > 1 },
             getString(if (app.sound) R.string.sound_on else R.string.sound_off),
+            if (touring) getString(R.string.tour_status, app.tourSeconds) else null,
         ).joinToString("   ·   ")
+        tourAction.visibility = if (cameras.size > 1) View.VISIBLE else View.GONE
+        tourAction.setText(if (touring) R.string.action_tour_stop else R.string.action_tour)
         soundAction.setText(if (app.sound) R.string.sound_on else R.string.sound_off)
         qualityAction.visibility = if (camera.streams.size > 1) View.VISIBLE else View.GONE
         qualityAction.text = camera.streams.getOrNull(stream)?.let { getString(R.string.action_quality, it.label) }
@@ -359,16 +406,19 @@ class PlayerActivity : AlertActivity() {
 
     private fun showInfo() {
         updateInfo()
+        if (zoom.active) return
         info.visibility = View.VISIBLE
         hideInfo?.cancel()
         hideInfo = lifecycleScope.launch {
-            delay(INFO_MS)
+            delay(if (touring) TOUR_INFO_MS else INFO_MS)
             if (!browsing.isEnabled) info.visibility = View.GONE
         }
     }
 
     companion object {
         const val EXTRA_CAMERA = "camera"
+        /** Vrai pour commencer la ronde tout de suite. */
+        const val EXTRA_TOUR = "tour"
 
         /** Pour ouvrir une caméra depuis n'importe quel écran. */
         fun intent(context: Context, camera: String): Intent = Intent(context, PlayerActivity::class.java)
@@ -377,6 +427,7 @@ class PlayerActivity : AlertActivity() {
 
         private const val PICTURE_MS = 500L
         private const val INFO_MS = 8_000L
+        private const val TOUR_INFO_MS = 3_000L
         private const val EVENTS_MS = 30_000L
         private const val EVENTS_AHEAD = 10
     }

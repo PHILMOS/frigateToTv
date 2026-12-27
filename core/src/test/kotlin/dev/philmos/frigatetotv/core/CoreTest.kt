@@ -266,6 +266,64 @@ class CoreTest {
         assertEquals("a,b", server.takeRequest().requestUrl!!.queryParameter("cameras"))
     }
 
+    @Test fun daysFollowTheClockChange() {
+        val paris = TimeZone.getTimeZone("Europe/Paris")
+        // Dimanche 25 octobre 2026 : 25 heures.
+        val day = Day.of(1_792_929_600.0, paris)
+        assertEquals(90_000.0, day.end - day.start, 0.0)
+        assertEquals(13 * 3600.0, day.hour(12, paris) - day.start, 0.0)
+        assertEquals(day, Day.ago(1, day.end + 60, paris))
+        assertTrue(day.start in day && day.end !in day)
+        assertEquals(0.5f, day.fraction(day.start + 45_000), 0.001f)
+    }
+
+    @Test fun jumpsBetweenAlerts() {
+        fun e(start: Double, alert: Boolean = true) = Event("$start", "c", "", start, start + 10, true, "", isAlert = alert)
+        val list = listOf(e(300.0), e(250.0, alert = false), e(200.0), e(100.0))
+        assertEquals(200.0, AlertJump.previous(list, 299.0)!!.start, 0.0)
+        assertEquals("rappuyer aussitôt remonte encore", 100.0, AlertJump.previous(list, 199.0)!!.start, 0.0)
+        assertEquals("plus tard, l'alerte recommence", 200.0, AlertJump.previous(list, 210.0)!!.start, 0.0)
+        assertEquals(300.0, AlertJump.next(list, 197.0)!!.start, 0.0)
+        assertEquals(200.0, AlertJump.next(list, 97.0)!!.start, 0.0)
+        assertNull(AlertJump.next(list, 297.0))
+        assertNull(AlertJump.previous(list, 97.0))
+    }
+
+    @Test fun searchesAndMarksSeen() {
+        val body = """[{"id":"1-a","camera":"c","start_time":10,"end_time":20,"severity":"alert","has_been_reviewed":false,"thumb_path":"x","data":{}},
+            {"id":"2-b","camera":"c","start_time":5,"end_time":6,"severity":"detection","has_been_reviewed":false,"thumb_path":"x","data":{}}]"""
+        server.enqueue(MockResponse().setBody(body))
+        val found = client().alerts(null, "car", Day(100.0, 200.0), before = 150.0, unseenOnly = true)
+        assertEquals(listOf(true, false), found.map { it.unseen })
+        assertEquals(
+            "/api/review?after=100.000000&reviewed=0&severity=alert&limit=50&before=150.000000&labels=car", server.takeRequest().path
+        )
+        assertEquals(listOf("1-a"), EventParser.activity(body).unseen)
+        server.enqueue(MockResponse().setBody("[]"))
+        client().events(null, "car", Day(100.0, 200.0))
+        assertEquals(
+            "/api/events?limit=50&include_thumbnails=0&before=200.000000&after=100.000000&labels=car", server.takeRequest().path
+        )
+        // Un Frigate qui ne change rien ne doit pas faire tourner la boucle sans fin.
+        listOf(body, "{}", body).forEach { server.enqueue(MockResponse().setBody(it)) }
+        assertFalse(client().markAllSeen(null))
+        server.takeRequest()
+        val sent = server.takeRequest()
+        assertEquals("POST /api/reviews/viewed", "${sent.method} ${sent.path}")
+        assertEquals("""{"ids":["1-a","2-b"]}""", sent.body.readUtf8())
+    }
+
+    @Test fun zoomStaysInsideTheImage() {
+        val twice = ZoomAxis().resized(1000.0, 2000.0)
+        assertEquals(0.0, twice.offset(2000.0), 0.0)
+        val right = twice.moved(1).moved(1).moved(1).moved(1)
+        assertEquals("bord droit", -500.0, right.offset(2000.0), 0.0)
+        assertEquals("un quart d'écran", -250.0, right.moved(-1).offset(2000.0), 0.0)
+        assertEquals("agrandir garde le même endroit", 0.75, right.resized(1000.0, 4000.0).center, 0.0)
+        // Bandes noires : l'image agrandie tient encore dans l'écran.
+        assertEquals(ZoomAxis(), right.resized(1000.0, 900.0).moved(1))
+    }
+
     @Test fun columns() {
         assertEquals(listOf(1, 2, 3, 4), listOf(1, 4, 9, 40).map { GridColumns.resolve(GridColumns.AUTO, it) })
         assertEquals(6, GridColumns.resolve(6, 2))

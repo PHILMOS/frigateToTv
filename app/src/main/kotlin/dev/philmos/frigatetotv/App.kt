@@ -5,12 +5,17 @@ import android.content.Context
 import dev.philmos.frigatetotv.core.AlertFilter
 import dev.philmos.frigatetotv.core.Camera
 import dev.philmos.frigatetotv.core.CameraChoice
+import dev.philmos.frigatetotv.core.Event
 import dev.philmos.frigatetotv.core.FrigateClient
 import dev.philmos.frigatetotv.core.FrigateException
 import dev.philmos.frigatetotv.core.GridColumns
 import dev.philmos.frigatetotv.core.ServerAddress
 import dev.philmos.frigatetotv.core.UpdateClient
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runInterruptible
+import java.io.IOException
 
 /** Réglages et état partagés entre les écrans. */
 class App : Application() {
@@ -25,6 +30,12 @@ class App : Application() {
 
     /** Les caméras à montrer, dans l'ordre choisi. */
     val cameras: List<Camera> get() = cameraChoice.apply(allCameras)
+
+    /** Les caméras à montrer, ou null si aucune n'est masquée : Frigate n'a alors rien à trier. */
+    val shownCameras: List<Camera>? get() = cameras.takeIf { it.size < allCameras.size }
+
+    /** Alertes vues ici, tant que Frigate ne les a pas encore renvoyées comme telles. */
+    private val seen = HashSet<String>()
 
     val alerts by lazy { AlertCenter(this) }
     val homeChannel by lazy { HomeChannel(this) }
@@ -86,13 +97,48 @@ class App : Application() {
         get() = prefs.getInt("multi", 4)
         set(value) = prefs.edit().putInt("multi", value).apply()
 
+    /** Durée d'affichage d'une caméra pendant la ronde, en secondes. */
+    var tourSeconds: Int
+        get() = prefs.getInt("tour", 20)
+        set(value) = prefs.edit().putInt("tour", value).apply()
+
+    /** Écran à ouvrir au démarrage : null pour la mosaïque, [START_MULTI], [START_TOUR], ou [START_CAMERA] suivi d'une caméra. */
+    var start: String?
+        get() = prefs.getString("start", null)
+        set(value) = prefs.edit().putString("start", value).apply()
+
     var sound: Boolean
         get() = prefs.getBoolean("sound", false)
         set(value) = prefs.edit().putBoolean("sound", value).apply()
 
+    fun isSeen(alert: String) = alert in seen
+
+    /** Tient compte des alertes qui viennent d'être vues ici. */
+    fun withSeen(alerts: List<Event>) = alerts.map { if (it.unseen && isSeen(it.id)) it.copy(unseen = false) else it }
+
+    fun markSeen(alert: String) {
+        val client = client() ?: return
+        seen += alert
+        scope.launch {
+            try {
+                runInterruptible(Dispatchers.IO) { client.markSeen(listOf(alert)) }
+            } catch (_: IOException) {
+                // Elle reste signalée : mieux vaut la revoir que la croire vue dans Frigate.
+                seen -= alert
+            }
+        }
+    }
+
     fun client(): FrigateClient? = address?.let(ServerAddress::parse)?.let(::client)
 
     fun client(url: okhttp3.HttpUrl) = FrigateClient(url, http)
+
+    companion object {
+        const val START_MULTI = "multi"
+        const val START_TOUR = "tour"
+        const val START_CAMERA = "camera:"
+        val TOUR_SECONDS = listOf(10, 20, 30, 60)
+    }
 }
 
 val Context.app: App get() = applicationContext as App

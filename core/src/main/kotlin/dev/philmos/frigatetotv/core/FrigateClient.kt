@@ -1,9 +1,13 @@
 package dev.philmos.frigatetotv.core
 
 import okhttp3.HttpUrl
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONArray
 import org.json.JSONException
+import org.json.JSONObject
 import java.io.IOException
 import java.util.Locale
 import java.util.concurrent.TimeUnit
@@ -54,20 +58,72 @@ class FrigateClient(val baseUrl: HttpUrl, private val http: OkHttpClient) {
     }
 
     /** Événements de la caméra, du plus récent au plus ancien, commencés avant [before] s'il est donné. */
-    fun events(camera: Camera, before: Double? = null): List<Event> = read(
+    fun events(camera: Camera, before: Double? = null): List<Event> = events(listOf(camera), before = before)
+
+    /** Comme ci-dessus pour plusieurs caméras, ou toutes si [cameras] vaut null, avec un objet et un jour au choix. */
+    fun events(cameras: List<Camera>?, label: String? = null, day: Day? = null, before: Double? = null): List<Event> = read(
         baseUrl.newBuilder().addPathSegments("api/events")
-            .addQueryParameter("cameras", camera.id)
+            .apply { if (cameras != null) addQueryParameter("cameras", ids(cameras)) }
             .addQueryParameter("limit", EVENTS_PAGE.toString())
             .addQueryParameter("include_thumbnails", "0")
-            .apply { if (before != null) addQueryParameter("before", seconds(before)) }
+            .apply {
+                (before ?: day?.end)?.let { addQueryParameter("before", seconds(it)) }
+                if (day != null) addQueryParameter("after", seconds(day.start))
+                if (label != null) addQueryParameter("labels", label)
+            }
             .build(),
         EventParser::events,
     )
 
+    /** Une page d'alertes, de la plus récente à la plus ancienne. */
+    fun alerts(
+        cameras: List<Camera>?,
+        label: String? = null,
+        day: Day? = null,
+        before: Double? = null,
+        unseenOnly: Boolean = false,
+        limit: Int = EVENTS_PAGE,
+    ): List<Event> = read(
+        review(day?.start ?: ALWAYS, cameras, if (unseenOnly) 0 else -1)
+            .addQueryParameter("severity", "alert")
+            .addQueryParameter("limit", limit.toString())
+            .apply {
+                (before ?: day?.end)?.let { addQueryParameter("before", seconds(it)) }
+                if (label != null) addQueryParameter("labels", label)
+            }
+            .build(),
+        EventParser::alerts,
+    )
+
+    /** Alertes et détections d'une caméra entre deux heures, de la plus récente à la plus ancienne. */
+    fun activities(camera: Camera, from: Double, to: Double): List<Event> =
+        read(review(from, listOf(camera)).addQueryParameter("before", seconds(to)).build(), EventParser::alerts)
+
+    /** Marque des alertes comme vues dans Frigate, comme le fait sa page « Review ». */
+    fun markSeen(ids: List<String>) {
+        val body = JSONObject().put("ids", JSONArray(ids)).toString().toRequestBody("application/json".toMediaType())
+        val url = baseUrl.newBuilder().addPathSegments("api/reviews/viewed").build()
+        http.newCall(Request.Builder().url(url).post(body).build()).execute().use { response ->
+            if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
+        }
+    }
+
+    /** Marque comme vues toutes les alertes qui correspondent, par paquets. Renvoie faux s'il en reste. */
+    fun markAllSeen(cameras: List<Camera>?, label: String? = null, day: Day? = null): Boolean {
+        var last = emptyList<String>()
+        while (true) {
+            val ids = alerts(cameras, label, day, unseenOnly = true).map { it.id }
+            if (ids.isEmpty()) return true
+            // Frigate a répondu sans rien changer : inutile d'insister.
+            if (ids == last) return false
+            markSeen(ids)
+            last = ids
+        }
+    }
+
     /** Les dernières alertes, de la plus récente à la plus ancienne. [cameras] vaut null pour toutes. */
     fun lastAlerts(limit: Int, cameras: List<Camera>? = null): List<Event> = read(
-        // Sans « after », Frigate se limite aux dernières 24 heures ; 0 équivaut à son absence.
-        review(after = 1.0, cameras).addQueryParameter("severity", "alert").addQueryParameter("limit", limit.toString()).build(),
+        review(ALWAYS, cameras).addQueryParameter("severity", "alert").addQueryParameter("limit", limit.toString()).build(),
         EventParser::alerts,
     )
 
@@ -76,10 +132,12 @@ class FrigateClient(val baseUrl: HttpUrl, private val http: OkHttpClient) {
         read(review(after, cameras).build(), EventParser::activity)
 
     // Frigate 0.14 cache par défaut ce qui a déjà été consulté : -1 demande tout, quelle que soit la version.
-    private fun review(after: Double, cameras: List<Camera>?) = baseUrl.newBuilder().addPathSegments("api/review")
+    private fun review(after: Double, cameras: List<Camera>?, reviewed: Int = -1) = baseUrl.newBuilder().addPathSegments("api/review")
         .addQueryParameter("after", seconds(after))
-        .addQueryParameter("reviewed", "-1")
-        .apply { if (cameras != null) addQueryParameter("cameras", cameras.joinToString(",") { it.id }) }
+        .addQueryParameter("reviewed", reviewed.toString())
+        .apply { if (cameras != null) addQueryParameter("cameras", ids(cameras)) }
+
+    private fun ids(cameras: List<Camera>) = cameras.joinToString(",") { it.id }
 
     /** Image d'un événement, à partir de son chemin. */
     fun image(path: String): ByteArray = get(baseUrl.newBuilder().addPathSegments(path).build())
@@ -132,6 +190,8 @@ class FrigateClient(val baseUrl: HttpUrl, private val http: OkHttpClient) {
     companion object {
         const val EVENTS_PAGE = 50
         private const val CLIP_MARGIN = 5
+        /** Sans « after », Frigate se limite aux dernières 24 heures ; 0 équivaut à son absence. */
+        private const val ALWAYS = 1.0
 
         fun defaultHttp(): OkHttpClient = OkHttpClient.Builder()
             .connectTimeout(5, TimeUnit.SECONDS)

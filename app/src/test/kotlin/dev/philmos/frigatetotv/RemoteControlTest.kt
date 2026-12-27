@@ -45,6 +45,7 @@ class RemoteControlTest {
     private val paths = ConcurrentLinkedQueue<String>()
     private val app get() = RuntimeEnvironment.getApplication() as App
     @Volatile private var newAlert = false
+    private val seen = ConcurrentLinkedQueue<String>()
     private val now = System.currentTimeMillis() / 1000.0
 
     private fun event(camera: String, i: Int) =
@@ -53,7 +54,7 @@ class RemoteControlTest {
 
     private fun review(i: Int) =
         """{"id":"r$i","camera":"cam${if (i < 0) 3 else i % 12 + 1}","start_time":${now - 100 - i * 9000},"end_time":${now - 80 - i * 9000},
-            "severity":"${if (i < 0 || i % 3 == 0) "alert" else "detection"}","thumb_path":"/media/frigate/clips/review/thumb-r$i.webp",
+            "severity":"${if (i < 0 || i % 3 == 0) "alert" else "detection"}","thumb_path":"/media/frigate/clips/review/thumb-r$i.webp","has_been_reviewed":${i > 8 || "r$i" in seen},
             "data":{"objects":["${if (i < 0 || i % 2 == 0) "person" else "car"}"]}}"""
 
     @Before fun start() {
@@ -70,13 +71,21 @@ class RemoteControlTest {
                         (1..12).joinToString(",", "{\"cameras\":{", "}}") { "\"cam$it\":{\"ui\":{\"order\":$it},\"objects\":{\"track\":[\"person\",\"car\"]}}" })
                     path == "/api/events" -> {
                         val first = if (url.queryParameter("before") == null) 0 else 50
-                        val camera = url.queryParameter("cameras")!!
+                        val camera = url.queryParameter("cameras") ?: "cam1"
                         val range = if (camera == "cam2") IntRange.EMPTY else first until if (first == 0) 50 else 60
                         MockResponse().setBody(range.joinToString(",", "[", "]") { event(camera, it) })
                     }
+                    path == "/api/reviews/viewed" -> {
+                        val ids = org.json.JSONObject(request.body.readUtf8()).getJSONArray("ids")
+                        repeat(ids.length()) { seen += ids.getString(it) }
+                        MockResponse().setBody("{}")
+                    }
                     path == "/api/review" -> {
                         val alerts = url.queryParameter("severity") == "alert"
-                        val all = (0 until 40).filter { !alerts || it % 3 == 0 }.take(if (alerts) 10 else 40)
+                        val before = url.queryParameter("before")?.toDouble() ?: now
+                        val all = (0 until 40).filter { !alerts || it % 3 == 0 }.filter { now - 100 - it * 9000 < before }
+                            .filter { url.queryParameter("reviewed") != "0" || (it <= 8 && "r$it" !in seen) }
+                            .take(if (alerts) minOf(10, url.queryParameter("limit")!!.toInt()) else 40)
                         val latest = if (newAlert) listOf(-1) else emptyList()
                         MockResponse().setBody((latest + all).joinToString(",", "[", "]", transform = ::review))
                     }
@@ -205,7 +214,7 @@ class RemoteControlTest {
         val alerts = screen.list(R.id.alerts)
         val grid = screen.list(R.id.grid)
         waitFor("10 alertes") { alerts.adapter!!.itemCount == 10 && alerts.childCount > 0 && grid.focused() == 0 }
-        assertEquals("40 activités en 2 jours, dont 14 alertes", screen.text(R.id.activity))
+        assertEquals("40 activités en 2 jours, dont 14 alertes (3 nouvelles)", screen.text(R.id.activity))
         screen.press(KeyEvent.KEYCODE_DPAD_UP)
         assertNotNull("haut mène aux alertes", alerts.focused())
         screen.press(*IntArray(12) { KeyEvent.KEYCODE_DPAD_LEFT }, KeyEvent.KEYCODE_DPAD_RIGHT)
@@ -215,7 +224,7 @@ class RemoteControlTest {
         val clip = shadowOf(screen).nextStartedActivity
         assertTrue(clip.getStringExtra("clip")!!.contains("/vod/cam4/start/"))
         screen.press(KeyEvent.KEYCODE_DPAD_UP)
-        assertTrue(screen.window.decorView.findFocus()!!.id in listOf(R.id.update, R.id.multi, R.id.settings))
+        assertTrue(screen.window.decorView.findFocus()!!.id in listOf(R.id.update, R.id.open_events, R.id.multi, R.id.settings))
         screen.press(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN)
         assertNotNull(grid.focused())
         controller.close()
@@ -317,7 +326,7 @@ class RemoteControlTest {
         screen.capture("options")
         screen.press(KeyEvent.KEYCODE_DPAD_CENTER)
         assertEquals(ReplayActivity::class.java.name, shadowOf(screen).nextStartedActivity.component!!.className)
-        screen.press(KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_CENTER)
+        screen.press(KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_CENTER)
         assertEquals(R.id.action_sound, focus())
         assertTrue(app.sound)
         assertEquals("Caméra 1", screen.text(R.id.name))
@@ -339,13 +348,174 @@ class RemoteControlTest {
         waitFor("absence de vidéo signalée", stepMs = 100) { "indisponible" in screen.text(R.id.status) }
         screen.press(KeyEvent.KEYCODE_DPAD_LEFT)
         assertTrue(screen.text(R.id.status), "il y a 1 min" in screen.text(R.id.status))
-        screen.capture("differe")
         val before = lastVod()
         // Maintenue, la touche traverse l'interruption et retrouve l'enregistrement d'avant.
         repeat(38) { screen.dispatchKeyEvent(KeyEvent(0, 0, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_LEFT, it)) }
         waitFor("tranche plus ancienne", stepMs = 100) { lastVod() != before }
         val end = lastVod()!!.substringAfter("/end/").substringBefore("/").toDouble()
         assertEquals("fin avant l'interruption", now - 10_800, end, 15.0)
+        controller.close()
+    }
+
+    @Test fun zoomInTheLiveView() {
+        val controller = openCamera("cam1")
+        val screen = controller.get()
+        val image = screen.findViewById<View>(R.id.image)
+        screen.press(KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_CENTER)
+        assertEquals(View.GONE, screen.findViewById<View>(R.id.info).visibility)
+        assertEquals(2f, image.scaleX)
+        screen.press(KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_UP)
+        assertEquals("bord droit", -960f, image.translationX)
+        assertEquals(270f, image.translationY)
+        assertEquals("Caméra 1", screen.text(R.id.name))
+        screen.press(KeyEvent.KEYCODE_DPAD_CENTER)
+        assertEquals(3f, image.scaleX)
+        screen.capture("zoom")
+        screen.press(KeyEvent.KEYCODE_BACK)
+        assertEquals(1f, image.scaleX)
+        assertEquals(0f, image.translationX)
+        assertFalse(screen.isFinishing)
+        screen.press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        assertEquals("Caméra 2", screen.text(R.id.name))
+        controller.close()
+    }
+
+    @Test fun holdingOkZoomsTheReplay() {
+        val controller = Robolectric.buildActivity(ReplayActivity::class.java, ReplayActivity.intent(app, app.cameras[0])).setup().visible()
+        val screen = controller.get()
+        val video = screen.findViewById<View>(R.id.video)
+        fun paused() = "❚❚" in screen.text(R.id.status)
+        settle()
+        screen.press(KeyEvent.KEYCODE_DPAD_CENTER)
+        assertTrue("appui court", paused())
+        repeat(5) { screen.dispatchKeyEvent(KeyEvent(0, 0, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_CENTER, it)) }
+        screen.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DPAD_CENTER))
+        settle()
+        assertEquals(3840, video.layoutParams.width)
+        assertTrue("reste en pause", paused())
+        assertEquals(View.GONE, screen.findViewById<View>(R.id.info).visibility)
+        screen.press(KeyEvent.KEYCODE_BACK)
+        assertEquals(1920, video.layoutParams.width)
+        assertFalse(screen.isFinishing)
+        controller.close()
+    }
+
+    @Test fun camerasTakeTurns() {
+        app.tourSeconds = 10
+        val controller = openCamera("cam2")
+        val screen = controller.get()
+        fun wait(seconds: Long) = repeat(seconds.toInt()) { shadowOf(android.os.Looper.getMainLooper()).idleFor(Duration.ofSeconds(1)) }
+        wait(12)
+        assertEquals("sans ronde, rien ne bouge", "Caméra 2", screen.text(R.id.name))
+        screen.press(KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_CENTER)
+        assertTrue("Ronde" in screen.text(R.id.status))
+        wait(11)
+        assertEquals("Caméra 3", screen.text(R.id.name))
+        wait(10)
+        assertEquals("Caméra 1", screen.text(R.id.name))
+        screen.press(KeyEvent.KEYCODE_DPAD_CENTER)
+        screen.capture("ronde")
+        wait(30)
+        assertEquals("les options suspendent la ronde", "Caméra 1", screen.text(R.id.name))
+        screen.press(KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_CENTER)
+        wait(30)
+        assertEquals("ronde arrêtée", "Caméra 1", screen.text(R.id.name))
+        controller.close()
+    }
+
+    @Test fun startScreen() {
+        fun opened(start: String?, known: Boolean = true): Intent? {
+            app.start = start
+            if (!known) app.allCameras = emptyList()
+            val controller = Robolectric.buildActivity(GridActivity::class.java).setup()
+            if (!known) waitFor("caméras") { app.allCameras.isNotEmpty() }
+            settle()
+            val next = shadowOf(controller.get()).nextStartedActivity
+            assertNull("une seule fois", shadowOf(controller.get()).nextStartedActivity)
+            controller.close()
+            return next
+        }
+        assertNull(opened(null))
+        assertEquals(MultiActivity::class.java.name, opened(App.START_MULTI)!!.component!!.className)
+        assertTrue(opened(App.START_TOUR)!!.getBooleanExtra(PlayerActivity.EXTRA_TOUR, false))
+        assertEquals("cam3", opened(App.START_CAMERA + "cam3", known = false)!!.getStringExtra(PlayerActivity.EXTRA_CAMERA))
+        assertNull("caméra retirée", opened(App.START_CAMERA + "partie"))
+        app.start = App.START_TOUR
+        val event = Event("r", "cam2", "Chat", now - 60, now - 50, true, "a.webp")
+        val alert = Robolectric.buildActivity(GridActivity::class.java, GridActivity.alertIntent(app, event, "Caméra 2")).setup()
+        assertEquals(ClipActivity::class.java.name, shadowOf(alert.get()).nextStartedActivity.component!!.className)
+        assertNull("une alerte passe avant", shadowOf(alert.get()).nextStartedActivity)
+        alert.close()
+    }
+
+    @Test fun replayJumpsBetweenAlerts() {
+        val controller = Robolectric.buildActivity(ReplayActivity::class.java, ReplayActivity.intent(app, app.cameras[0])).setup().visible()
+        val screen = controller.get()
+        val day = screen.findViewById<DayView>(R.id.day)
+        waitFor("alertes du jour") { day.activities.isNotEmpty() }
+        screen.press(KeyEvent.KEYCODE_DPAD_DOWN)
+        waitFor("alerte précédente") { Math.abs(day.time - (now - 103)) < 1 }
+        screen.press(KeyEvent.KEYCODE_DPAD_DOWN)
+        // Il y a 7 h 30 : selon l'heure du test, elle est du jour affiché ou demandée à Frigate.
+        waitFor("celle d'avant") { Math.abs(day.time - (now - 27_103)) < 1 }
+        waitFor("sa journée") { day.activityAt(now - 27_095) != null }
+        screen.capture("differe")
+        screen.press(KeyEvent.KEYCODE_DPAD_UP)
+        waitFor("alerte suivante") { Math.abs(day.time - (now - 103)) < 1 }
+        screen.press(KeyEvent.KEYCODE_DPAD_UP)
+        waitFor("rien après") { "Aucune alerte plus récente" in screen.text(R.id.status) }
+        controller.close()
+    }
+
+    @Test fun openingAnAlertMarksItSeen() {
+        val controller = openGrid()
+        val alerts = controller.get().list(R.id.alerts)
+        fun unseen() = (0 until alerts.childCount).count { alerts.getChildAt(it).findViewById<View>(R.id.unseen).visibility == View.VISIBLE }
+        waitFor("3 nouvelles") { unseen() == 3 }
+        alerts.getChildAt(0).performClick()
+        val clip = Robolectric.buildActivity(ClipActivity::class.java, shadowOf(controller.get()).nextStartedActivity).setup()
+        waitFor("marquée dans Frigate") { seen.toList() == listOf("r0") }
+        clip.close()
+        controller.pause().stop().start().resume()
+        waitFor("2 nouvelles") { unseen() == 2 && "(2 nouvelles)" in controller.get().text(R.id.activity) }
+        controller.close()
+    }
+
+    @Test fun eventsAreFiltered() {
+        app.allCameras = (1..3).map { Camera("cam$it", "Caméra $it", 0, emptyList(), listOf("person", "car")) }
+        val controller = Robolectric.buildActivity(EventsActivity::class.java).setup().visible().also { it.windowFocusChanged(true) }
+        val screen = controller.get()
+        fun choose(button: Int, choice: Int) {
+            screen.findViewById<View>(button).performClick()
+            val dialog = org.robolectric.shadows.ShadowDialog.getLatestDialog() as android.app.AlertDialog
+            shadowOf(dialog).clickOnItem(choice)
+            settle()
+        }
+        fun last(path: String) = paths.last { it.startsWith(path) }
+        waitFor("événements") { screen.list(R.id.events).childCount > 0 }
+        assertEquals(R.id.filter_kind, screen.window.decorView.findFocus()!!.id)
+        screen.press(KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_DOWN)
+        assertNotNull("bas mène aux événements", screen.list(R.id.events).focused())
+        choose(R.id.filter_camera, 3)
+        choose(R.id.filter_object, 1)
+        choose(R.id.filter_day, 2)
+        val asked = last("/api/events?")
+        assertTrue(asked, "cameras=cam3&" in asked && "labels=person" in asked && "after=" in asked && "before=" in asked)
+        assertEquals("Personne", screen.text(R.id.filter_object))
+        assertEquals("Hier", screen.text(R.id.filter_day))
+        screen.capture("evenements-filtres")
+        choose(R.id.filter_camera, 0)
+        choose(R.id.filter_object, 0)
+        choose(R.id.filter_day, 0)
+        choose(R.id.filter_kind, 2)
+        waitFor("3 alertes non vues") { screen.list(R.id.events).adapter!!.itemCount == 3 }
+        assertTrue("reviewed=0" in last("/api/review?"))
+        screen.capture("alertes-non-vues")
+        screen.findViewById<View>(R.id.mark_seen).performClick()
+        (org.robolectric.shadows.ShadowDialog.getLatestDialog() as android.app.AlertDialog).getButton(-1).performClick()
+        waitFor("tout est vu") { screen.text(R.id.message).startsWith("Rien") }
+        assertEquals(setOf("r0", "r3", "r6"), seen.toSet())
+        assertEquals(View.GONE, screen.findViewById<View>(R.id.mark_seen).visibility)
         controller.close()
     }
 

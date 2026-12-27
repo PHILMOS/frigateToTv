@@ -1,5 +1,6 @@
 package dev.philmos.frigatetotv
 
+import android.app.AlertDialog
 import android.content.Intent
 import androidx.lifecycle.lifecycleScope
 import dev.philmos.frigatetotv.core.CameraChoice
@@ -9,6 +10,8 @@ import kotlinx.coroutines.launch
 class SettingsActivity : SettingsPage(R.string.settings_title) {
     private lateinit var columns: Row
     private lateinit var multi: Row
+    private lateinit var start: Row
+    private lateinit var tour: Row
     private lateinit var server: Row
     private lateinit var alerts: Row
     private lateinit var cameras: Row
@@ -19,6 +22,11 @@ class SettingsActivity : SettingsPage(R.string.settings_title) {
         cameras = Row(R.string.settings_cameras) { startActivity(Intent(this, CameraChoiceActivity::class.java)) }
         columns = Row(R.string.settings_columns) { app.columns = GridColumns.next(app.columns) }
         multi = Row(R.string.settings_multi) { app.multiCount = if (app.multiCount == 4) 2 else 4 }
+        tour = Row(R.string.settings_tour) {
+            val choices = App.TOUR_SECONDS
+            app.tourSeconds = choices[(choices.indexOf(app.tourSeconds) + 1) % choices.size]
+        }
+        start = Row(R.string.settings_start) { chooseStart() }
         server = Row(R.string.settings_server) { startActivity(Intent(this, SetupActivity::class.java)) }
         version = Row(R.string.settings_version) { checkVersion() }
     }
@@ -27,6 +35,8 @@ class SettingsActivity : SettingsPage(R.string.settings_title) {
         alerts.value(alertModeName())
         columns.value(if (app.columns == GridColumns.AUTO) getString(R.string.columns_auto) else app.columns.toString())
         multi.value(getString(R.string.multi_count, app.multiCount))
+        tour.value(getString(R.string.tour_seconds, app.tourSeconds))
+        start.value(starts().let { all -> (all.find { it.first == app.start } ?: all.first()).second })
         val choice = app.cameraChoice
         val states = app.allCameras.groupingBy { choice.of(it.id) }.eachCount()
         cameras.value(
@@ -42,6 +52,25 @@ class SettingsActivity : SettingsPage(R.string.settings_title) {
             app.updater.available.value?.let { getString(R.string.version_available, BuildConfig.VERSION_NAME, it.name) }
                 ?: BuildConfig.VERSION_NAME
         )
+    }
+
+    /** Une caméra masquée ou retirée de Frigate n'est plus proposée : la mosaïque la remplace. */
+    private fun starts(): List<Pair<String?, String>> = listOf(
+        null to getString(R.string.start_grid),
+        App.START_MULTI to getString(R.string.multi_button),
+        App.START_TOUR to getString(R.string.action_tour),
+    ) + app.cameras.map { App.START_CAMERA + it.id to it.name }
+
+    private fun chooseStart() {
+        val all = starts()
+        AlertDialog.Builder(this)
+            .setTitle(R.string.settings_start)
+            .setSingleChoiceItems(all.map { it.second }.toTypedArray(), all.indexOfFirst { it.first == app.start }) { dialog, i ->
+                dialog.dismiss()
+                app.start = all[i].first
+                show()
+            }
+            .show()
     }
 
     private fun checkVersion() {
