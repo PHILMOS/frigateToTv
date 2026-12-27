@@ -37,6 +37,8 @@ class ClipActivity : AlertActivity() {
     private lateinit var info: View
     private lateinit var status: TextView
     private lateinit var progress: ProgressBar
+    private lateinit var zoom: ZoomControl
+    private lateinit var options: PlaybackOptions
 
     private var clip: String? = null
     private var player: ExoPlayer? = null
@@ -44,6 +46,8 @@ class ClipActivity : AlertActivity() {
     private var paused = false
     private var failed = false
     private var hideAt = 0L
+    /** Réponse à une option, par exemple que la vidéo est gardée. */
+    private var note: Int? = null
     private var ticker: Job? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -63,6 +67,9 @@ class ClipActivity : AlertActivity() {
         progress = findViewById(R.id.progress)
         findViewById<TextView>(R.id.name).text = intent.getStringExtra(EXTRA_TITLE)
         clip = intent.getStringExtra(EXTRA_CLIP)
+        zoom = ZoomControl(this, root, video, image)
+        options = PlaybackOptions(this, zoom, { if (failed) retry() else pause(!paused); showInfo() }, ::keep, ::say, ::showInfo)
+        options.canKeep = intent.hasExtra(EXTRA_FROM)
         if (savedInstanceState == null) intent.getStringExtra(EXTRA_UNSEEN)?.let(app::markSeen)
         position = savedInstanceState?.getLong(EXTRA_POSITION) ?: 0L
         lifecycleScope.launch {
@@ -94,6 +101,7 @@ class ClipActivity : AlertActivity() {
         super.onStop()
         ticker?.cancel()
         position = player?.currentPosition ?: position
+        options.player = null
         player?.release()
         player = null
     }
@@ -102,7 +110,6 @@ class ClipActivity : AlertActivity() {
         failed = false
         player = ExoPlayer.Builder(this).build().also {
             it.setVideoSurfaceView(video)
-            it.volume = if (app.sound) 1f else 0f
             it.playWhenReady = !paused
             it.addListener(object : Player.Listener {
                 override fun onRenderedFirstFrame() {
@@ -111,7 +118,7 @@ class ClipActivity : AlertActivity() {
 
                 override fun onVideoSizeChanged(size: VideoSize) {
                     if (size.width > 0 && size.height > 0) {
-                        video.fitIn(root, size.width, size.height, size.pixelWidthHeightRatio)
+                        zoom.videoSize(size.width, size.height, size.pixelWidthHeightRatio)
                     }
                 }
 
@@ -122,29 +129,46 @@ class ClipActivity : AlertActivity() {
                 }
 
                 override fun onPlaybackStateChanged(state: Int) {
-                    if (state == Player.STATE_ENDED) finish()
+                    if (state == Player.STATE_ENDED && !options.open) finish()
                 }
             })
-            it.setMediaSource(hlsSource(url), position)
+            it.setMediaSource(clipSource(url), position)
             it.prepare()
         }
+        options.player = player
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        options.onKeyDown(event)?.let { return it }
         val first = event.repeatCount == 0
+        note = null
         when (keyCode) {
-            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE ->
+            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE ->
                 if (first) if (failed) retry() else pause(!paused)
             KeyEvent.KEYCODE_MEDIA_PLAY -> pause(false)
             KeyEvent.KEYCODE_MEDIA_PAUSE -> pause(true)
             KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_MEDIA_REWIND -> move(-STEP_MS)
             KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> move(STEP_MS)
-            KeyEvent.KEYCODE_DPAD_UP -> if (first) toggleSound()
+            KeyEvent.KEYCODE_DPAD_UP -> if (first) options.toggleSound()
             KeyEvent.KEYCODE_DPAD_DOWN -> Unit
             else -> return super.onKeyDown(keyCode, event)
         }
         showInfo()
         return true
+    }
+
+    override fun onKeyUp(keyCode: Int, event: KeyEvent) = options.onKeyUp(event) || super.onKeyUp(keyCode, event)
+
+    private fun keep() {
+        val camera = intent.getStringExtra(EXTRA_CAMERA) ?: return
+        val from = intent.getDoubleExtra(EXTRA_FROM, 0.0)
+        val name = "${intent.getStringExtra(EXTRA_TITLE)} · ${EventTime.stamp(from)}"
+        options.keep(camera, from, intent.getDoubleExtra(EXTRA_TO, 0.0), name)
+    }
+
+    private fun say(message: Int?) {
+        note = message
+        showInfo()
     }
 
     private fun retry() {
@@ -163,11 +187,6 @@ class ClipActivity : AlertActivity() {
         player.seekTo((player.currentPosition + step).coerceIn(0, player.duration))
     }
 
-    private fun toggleSound() {
-        app.sound = !app.sound
-        player?.volume = if (app.sound) 1f else 0f
-    }
-
     private fun showInfo() {
         hideAt = System.nanoTime() / 1_000_000 + INFO_MS
         updateInfo()
@@ -177,11 +196,13 @@ class ClipActivity : AlertActivity() {
         val player = player
         val duration = player?.duration?.takeIf { it > 0 } ?: 0L
         val state = when {
+            note != null -> getString(note!!)
             clip == null -> getString(R.string.clip_none)
             failed -> getString(R.string.clip_failed)
             duration == 0L -> getString(R.string.clip_loading)
-            else -> listOf(
+            else -> listOfNotNull(
                 (if (paused) "❚❚ " else "") + "${clock(player!!.currentPosition)} / ${clock(duration)}",
+                options.speedName,
                 getString(if (app.sound) R.string.sound_on else R.string.sound_off),
             ).joinToString("   ·   ")
         }
@@ -189,8 +210,8 @@ class ClipActivity : AlertActivity() {
         progress.max = duration.toInt()
         progress.progress = player?.currentPosition?.toInt() ?: 0
         // Rien à regarder dessous tant que la vidéo ne tourne pas : le bandeau reste.
-        val stay = paused || failed || duration == 0L
-        info.visibility = if (stay || System.nanoTime() / 1_000_000 < hideAt) View.VISIBLE else View.GONE
+        val stay = paused || options.open || failed || duration == 0L
+        info.visibility = if (zoom.active) View.GONE else if (stay || System.nanoTime() / 1_000_000 < hideAt) View.VISIBLE else View.GONE
     }
 
     private fun clock(ms: Long) = String.format(Locale.ROOT, "%d:%02d", ms / 60_000, ms / 1000 % 60)
@@ -200,6 +221,10 @@ class ClipActivity : AlertActivity() {
         private const val EXTRA_DETAILS = "details"
         private const val EXTRA_CLIP = "clip"
         private const val EXTRA_IMAGES = "images"
+        /** La partie à garder, absente s'il n'y a pas d'enregistrement ou s'il est déjà gardé. */
+        private const val EXTRA_CAMERA = "camera"
+        private const val EXTRA_FROM = "from"
+        private const val EXTRA_TO = "to"
         /** L'alerte à marquer comme vue. */
         private const val EXTRA_UNSEEN = "unseen"
         private const val EXTRA_POSITION = "position"
@@ -207,12 +232,19 @@ class ClipActivity : AlertActivity() {
         private const val TICK_MS = 250L
         private const val INFO_MS = 4_000L
 
-        fun intent(context: Context, client: FrigateClient, event: Event, cameraName: String): Intent =
-            Intent(context, ClipActivity::class.java)
-                .putExtra(EXTRA_TITLE, "$cameraName · ${event.title}")
+        fun intent(context: Context, client: FrigateClient, event: Event, cameraName: String): Intent {
+            val intent = Intent(context, ClipActivity::class.java)
+                // Le nom d'un enregistrement gardé contient déjà la caméra.
+                .putExtra(EXTRA_TITLE, if (event.video != null) event.title else "$cameraName · ${event.title}")
                 .putExtra(EXTRA_DETAILS, EventTime.day(event.start))
                 .putExtra(EXTRA_CLIP, if (event.hasClip) client.clipUrl(event) else null)
                 .putExtra(EXTRA_UNSEEN, event.id.takeIf { event.unseen })
                 .putExtra(EXTRA_IMAGES, listOfNotNull(event.picture, event.thumbnail).toTypedArray())
+            if (event.hasClip && event.video == null) {
+                val (from, to) = client.clipRange(event)
+                intent.putExtra(EXTRA_CAMERA, event.camera).putExtra(EXTRA_FROM, from).putExtra(EXTRA_TO, to)
+            }
+            return intent
+        }
     }
 }

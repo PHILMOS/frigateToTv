@@ -324,6 +324,30 @@ class CoreTest {
         assertEquals(ZoomAxis(), right.resized(1000.0, 900.0).moved(1))
     }
 
+    @Test fun keepsRecordings() {
+        server.enqueue(MockResponse().setBody("{}"))
+        client().keep("porte", 100.0, 160.5, "Porte · Chat")
+        val sent = server.takeRequest()
+        assertEquals("POST /api/export/porte/start/100.000000/end/160.500000", "${sent.method} ${sent.path}")
+        assertEquals("""{"name":"Porte · Chat"}""", sent.body.readUtf8())
+        server.enqueue(MockResponse().setResponseCode(400))
+        assertThrows(IOException::class.java) { client().keep("porte", 1.0, 2.0, "") }
+
+        server.enqueue(MockResponse().setBody(
+            """[{"id":"porte_a","camera":"porte","name":"Porte · Chat","date":100,"in_progress":false,
+                 "video_path":"/media/frigate/exports/porte_a.mp4","thumb_path":"/media/frigate/clips/export/porte_a.webp"},
+                {"id":"porte_b","camera":"porte","name":"B","date":90,"in_progress":true,"video_path":"/media/frigate/exports/b.mp4","thumb_path":""}]"""
+        ))
+        val (ready, running) = client().kept()
+        assertEquals("clips/export/porte_a.webp", ready.thumbnail)
+        assertEquals(server.url("/exports/porte_a.mp4").toString(), client().clipUrl(ready))
+        assertEquals("", EventTime.duration(ready))
+        assertTrue(ready.hasClip)
+        assertEquals("21/12/2026 08:05", EventTime.stamp(1797840300.0, TimeZone.getTimeZone("UTC")))
+        assertFalse("vidéo en préparation", running.hasClip)
+        assertNull(EventTime.duration(running))
+    }
+
     @Test fun columns() {
         assertEquals(listOf(1, 2, 3, 4), listOf(1, 4, 9, 40).map { GridColumns.resolve(GridColumns.AUTO, it) })
         assertEquals(6, GridColumns.resolve(6, 2))

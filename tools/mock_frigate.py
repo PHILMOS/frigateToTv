@@ -130,6 +130,29 @@ async def recordings(request):
     ])
 
 
+EXPORTS = []
+
+
+async def export(request):
+    """Note l'enregistrement gardé. Sa vidéo est toujours le même morceau."""
+    m, start = request.match_info, float(request.match_info["start"])
+    name = f"{m['camera']}_{len(EXPORTS)}"
+    EXPORTS.insert(0, {"id": name, "camera": m["camera"], "name": (await request.json()).get("name"), "date": int(start),
+                       "video_path": f"/media/frigate/exports/{name}.mp4",
+                       "thumb_path": f"/media/frigate/clips/export/{name}.webp", "in_progress": False})
+    return web.json_response({"success": True, "message": "Starting export of recording."})
+
+
+async def export_file(_):
+    """La vidéo gardée, en un seul fichier."""
+    path = f"{CLIP.name}/export.mp4"
+    with open(path, "wb") as out:
+        for part in ("init.mp4", "index0.m4s"):
+            with open(f"{CLIP.name}/{part}", "rb") as source:
+                out.write(source.read())
+    return web.FileResponse(path)
+
+
 async def vod(request):
     """Répète le même morceau de 10 secondes pour couvrir la durée demandée."""
     name = request.match_info["file"]
@@ -199,6 +222,10 @@ app.add_routes([
     web.post("/api/reviews/viewed", viewed),
     web.get("/api/{camera}/recordings", recordings),
     web.get("/clips/review/{name}", event_image),
+    web.post("/api/export/{camera}/start/{start}/end/{end}", export),
+    web.get("/api/exports", lambda _: web.json_response(EXPORTS)),
+    web.get("/clips/export/{name}", event_image),
+    web.get("/exports/{name}", export_file),
     web.get("/vod/{camera}/start/{start}/end/{end}/{file}", vod),
 ])
 make_clip()

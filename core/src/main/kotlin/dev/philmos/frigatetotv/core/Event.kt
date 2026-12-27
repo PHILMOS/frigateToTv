@@ -29,6 +29,8 @@ data class Event(
     val isAlert: Boolean = false,
     /** Alerte que personne n'a encore consultée. */
     val unseen: Boolean = false,
+    /** Chemin de la vidéo, pour un enregistrement gardé. Les autres sont lus dans les enregistrements continus. */
+    val video: String? = null,
 )
 
 /** Activités d'une période : alertes et détections, telles que Frigate les regroupe. */
@@ -64,7 +66,7 @@ object EventParser {
             start = alert.getDouble("start_time"),
             end = alert.end(),
             hasClip = true,
-            thumbnail = alert.getString("thumb_path").removePrefix("/media/frigate/"),
+            thumbnail = alert.getString("thumb_path").removePrefix(MEDIA),
             labels = labels,
             isAlert = alert.isAlert(),
             unseen = alert.unseen(),
@@ -76,6 +78,25 @@ object EventParser {
         val all = objects(json)
         return Activity(all.size, all.count { it.isAlert() }, all.filter { it.unseen() }.map { it.getString("id") })
     }
+
+    /** Lit la réponse de `/api/exports` : les enregistrements gardés. Leur durée n'est pas connue. */
+    @Throws(JSONException::class)
+    fun kept(json: String): List<Event> = objects(json).map { export ->
+        val start = export.optDouble("date", 0.0)
+        val ready = !export.optBoolean("in_progress")
+        Event(
+            id = export.getString("id"),
+            camera = export.getString("camera"),
+            title = export.text("name") ?: prettyName(export.getString("camera")),
+            start = start,
+            end = if (ready) start else null,
+            hasClip = ready,
+            thumbnail = export.optString("thumb_path").removePrefix(MEDIA),
+            video = export.getString("video_path").removePrefix(MEDIA),
+        )
+    }
+
+    private const val MEDIA = "/media/frigate/"
 
     private fun objects(json: String): List<JSONObject> {
         val array = JSONArray(json)
@@ -133,6 +154,9 @@ object EventTime {
         else -> format("EEE d MMM", seconds, zone)
     }
 
+    /** « 21/12/2026 08:05 », pour un nom qui reste juste avec le temps. */
+    fun stamp(seconds: Double, zone: TimeZone = TimeZone.getDefault()): String = format("dd/MM/yyyy HH:mm", seconds, zone)
+
     private fun format(pattern: String, seconds: Double, zone: TimeZone) =
         SimpleDateFormat(pattern, Locale.FRENCH).also { it.timeZone = zone }.format(Date((seconds * 1000).toLong()))
 
@@ -150,8 +174,9 @@ object EventTime {
         }
     }
 
-    /** « 8 s », « 2 min 05 », ou null si l'événement est en cours. */
+    /** « 8 s », « 2 min 05 », null si l'événement est en cours, ou vide si elle n'est pas connue. */
     fun duration(event: Event): String? {
+        if (event.video != null) return if (event.end == null) null else ""
         val seconds = ((event.end ?: return null) - event.start).toLong().coerceAtLeast(1)
         return if (seconds < 60) "$seconds s" else String.format(Locale.ROOT, "%d min %02d", seconds / 60, seconds % 60)
     }

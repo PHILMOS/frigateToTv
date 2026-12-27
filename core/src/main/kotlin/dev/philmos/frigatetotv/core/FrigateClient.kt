@@ -100,9 +100,11 @@ class FrigateClient(val baseUrl: HttpUrl, private val http: OkHttpClient) {
         read(review(from, listOf(camera)).addQueryParameter("before", seconds(to)).build(), EventParser::alerts)
 
     /** Marque des alertes comme vues dans Frigate, comme le fait sa page « Review ». */
-    fun markSeen(ids: List<String>) {
-        val body = JSONObject().put("ids", JSONArray(ids)).toString().toRequestBody("application/json".toMediaType())
-        val url = baseUrl.newBuilder().addPathSegments("api/reviews/viewed").build()
+    fun markSeen(ids: List<String>) =
+        post(baseUrl.newBuilder().addPathSegments("api/reviews/viewed").build(), JSONObject().put("ids", JSONArray(ids)))
+
+    private fun post(url: HttpUrl, json: JSONObject) {
+        val body = json.toString().toRequestBody("application/json".toMediaType())
         http.newCall(Request.Builder().url(url).post(body).build()).execute().use { response ->
             if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
         }
@@ -146,8 +148,29 @@ class FrigateClient(val baseUrl: HttpUrl, private val http: OkHttpClient) {
      * Enregistrement HLS de l'événement, avec quelques secondes avant et après. La plage horaire est
      * demandée à la caméra car `/vod/event` n'accepte une marge que depuis Frigate 0.17.
      */
-    fun clipUrl(event: Event, now: Double = System.currentTimeMillis() / 1000.0): String =
-        vodUrl(event.camera, event.start - CLIP_MARGIN, minOf(now, (event.end ?: now) + CLIP_MARGIN))
+    fun clipUrl(event: Event, now: Double = System.currentTimeMillis() / 1000.0): String {
+        if (event.video != null) return baseUrl.newBuilder().addPathSegments(event.video).build().toString()
+        val (from, to) = clipRange(event, now)
+        return vodUrl(event.camera, from, to)
+    }
+
+    fun clipRange(event: Event, now: Double = System.currentTimeMillis() / 1000.0): Pair<Double, Double> =
+        event.start - CLIP_MARGIN to minOf(now, (event.end ?: now) + CLIP_MARGIN)
+
+    /**
+     * Garde une partie des enregistrements dans la page « Exporter » de Frigate, à l'abri de l'effacement
+     * automatique. Frigate prépare la vidéo après avoir répondu.
+     */
+    fun keep(camera: String, from: Double, to: Double, name: String) = post(
+        baseUrl.newBuilder().addPathSegments("api/export").addPathSegment(camera)
+            .addPathSegment("start").addPathSegment(seconds(from))
+            .addPathSegment("end").addPathSegment(seconds(to))
+            .build(),
+        JSONObject().put("name", name.take(NAME_MAX)),
+    )
+
+    /** Les enregistrements gardés, du plus récent au plus ancien. */
+    fun kept(): List<Event> = read(baseUrl.newBuilder().addPathSegments("api/exports").build(), EventParser::kept)
 
     /** Enregistrements de la caméra entre deux heures. Les plus récents datent d'une vingtaine de secondes. */
     fun recordings(camera: String, from: Double, to: Double): List<Recording> = read(
@@ -190,6 +213,7 @@ class FrigateClient(val baseUrl: HttpUrl, private val http: OkHttpClient) {
     companion object {
         const val EVENTS_PAGE = 50
         private const val CLIP_MARGIN = 5
+        private const val NAME_MAX = 100
         /** Sans « after », Frigate se limite aux dernières 24 heures ; 0 équivaut à son absence. */
         private const val ALWAYS = 1.0
 

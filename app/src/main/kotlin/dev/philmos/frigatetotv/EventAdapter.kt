@@ -73,6 +73,7 @@ class EventAdapter(
             title.text = titleOf(event)
             time.text = EventTime.day(event.start)
             duration.text = EventTime.duration(event) ?: activity.getString(R.string.event_running)
+            duration.visibility = if (duration.text.isEmpty()) View.GONE else View.VISIBLE
             unseen.visibility = if (event.unseen) View.VISIBLE else View.GONE
             itemView.contentDescription = "${title.text}, ${time.text}"
             image.setImageBitmap(activity.app.images.last(event))
