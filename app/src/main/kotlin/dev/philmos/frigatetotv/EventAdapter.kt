@@ -8,6 +8,7 @@ import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.DiffUtil
+import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import dev.philmos.frigatetotv.core.Event
@@ -16,7 +17,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import java.util.Calendar
 
-/** Une bande horizontale d'événements : ceux d'une caméra, ou les dernières alertes de toutes. */
+/** Des événements ou des alertes, en bande horizontale ou en grille. */
 class EventAdapter(
     private val activity: ComponentActivity,
     private val titleOf: (Event) -> String,
@@ -44,7 +45,9 @@ class EventAdapter(
     override fun getItemId(position: Int): Long = ids.getOrPut(getItem(position).id) { ids.size.toLong() }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
-        Holder(LayoutInflater.from(parent.context).inflate(R.layout.item_event, parent, false))
+        Holder(LayoutInflater.from(parent.context).inflate(R.layout.item_event, parent, false).also {
+            if ((parent as RecyclerView).layoutManager is GridLayoutManager) it.layoutParams.width = ViewGroup.LayoutParams.MATCH_PARENT
+        })
 
     override fun onBindViewHolder(holder: Holder, position: Int) = holder.bind(getItem(position))
     override fun onViewRecycled(holder: Holder) = holder.stop()
@@ -54,6 +57,7 @@ class EventAdapter(
         private val title: TextView = view.findViewById(R.id.title)
         private val time: TextView = view.findViewById(R.id.time)
         private val duration: TextView = view.findViewById(R.id.duration)
+        private val unseen: View = view.findViewById(R.id.unseen)
         private lateinit var event: Event
         private var loading: Job? = null
 
@@ -69,6 +73,7 @@ class EventAdapter(
             title.text = titleOf(event)
             time.text = EventTime.day(event.start)
             duration.text = EventTime.duration(event) ?: activity.getString(R.string.event_running)
+            unseen.visibility = if (event.unseen) View.VISIBLE else View.GONE
             itemView.contentDescription = "${title.text}, ${time.text}"
             image.setImageBitmap(activity.app.images.last(event))
             loading?.cancel()

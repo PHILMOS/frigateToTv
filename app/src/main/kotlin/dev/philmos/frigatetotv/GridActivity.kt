@@ -78,6 +78,7 @@ class GridActivity : AlertActivity() {
 
         multi = findViewById(R.id.multi)
         multi.setOnClickListener { startActivity(Intent(this, MultiActivity::class.java)) }
+        findViewById<View>(R.id.open_events).setOnClickListener { startActivity(Intent(this, EventsActivity::class.java)) }
         findViewById<View>(R.id.settings).setOnClickListener { startActivity(Intent(this, SettingsActivity::class.java)) }
         val update = findViewById<View>(R.id.update)
         update.setOnClickListener { startActivity(Intent(this, UpdateActivity::class.java)) }
@@ -122,14 +123,16 @@ class GridActivity : AlertActivity() {
     private fun openAlert(intent: Intent) {
         val data = intent.data?.takeIf { it.scheme == ALERT_SCHEME && it.isHierarchical } ?: return
         val client = app.client() ?: return
+        val id = data.getQueryParameter("id").orEmpty()
         val alert = Event(
-            id = "",
+            id = id,
             camera = data.getQueryParameter("camera") ?: return,
             title = data.getQueryParameter("title").orEmpty(),
             start = data.getQueryParameter("start")?.toDoubleOrNull() ?: return,
             end = data.getQueryParameter("end")?.toDoubleOrNull(),
             hasClip = true,
             thumbnail = data.getQueryParameter("image").orEmpty(),
+            unseen = id.isNotEmpty(),
         )
         startActivity(ClipActivity.intent(this, client, alert, data.getQueryParameter("name").orEmpty()))
     }
@@ -166,7 +169,7 @@ class GridActivity : AlertActivity() {
         while (app.allCameras.isEmpty()) delay(200)
         while (true) {
             try {
-                val shown = app.cameras.takeIf { it.size < app.allCameras.size }
+                val shown = app.shownCameras
                 val since = System.currentTimeMillis() / 1000.0 - ACTIVITY_DAYS * 86_400
                 val (activity, alerts) = runInterruptible(Dispatchers.IO) {
                     client.activity(since, shown) to client.lastAlerts(ALERTS, shown)
@@ -181,8 +184,10 @@ class GridActivity : AlertActivity() {
     private fun showAlerts(activity: Activity, alerts: List<Event>) {
         val total = resources.getQuantityString(R.plurals.activity_count, activity.total, activity.total)
         val urgent = resources.getQuantityString(R.plurals.alert_count, activity.alerts, activity.alerts)
-        activityCount.text = getString(R.string.activity_summary, total, ACTIVITY_DAYS, urgent)
-        alertAdapter.show(alerts)
+        val unseen = activity.unseen.count { !app.isSeen(it) }
+        activityCount.text = getString(R.string.activity_summary, total, ACTIVITY_DAYS, urgent) +
+            if (unseen > 0) resources.getQuantityString(R.plurals.unseen_count, unseen, unseen) else ""
+        alertAdapter.show(app.withSeen(alerts))
         lifecycleScope.launch { app.homeChannel.publish(alerts) }
         alertList.visibility = if (alerts.isEmpty()) View.GONE else View.VISIBLE
         // La plus récente reste en vue, sauf si on est en train de parcourir la bande.
@@ -220,6 +225,7 @@ class GridActivity : AlertActivity() {
         fun alertIntent(context: Context, alert: Event, cameraName: String): Intent =
             Intent(context, GridActivity::class.java).setAction(Intent.ACTION_VIEW).setData(
                 Uri.Builder().scheme(ALERT_SCHEME).authority("alert")
+                    .appendQueryParameter("id", alert.id)
                     .appendQueryParameter("camera", alert.camera)
                     .appendQueryParameter("name", cameraName)
                     .appendQueryParameter("title", alert.title)

@@ -36,6 +36,7 @@ async def config(_):
             "enabled": True,
             "ui": {"order": i, "dashboard": True},
             "detect": {"width": 1280, "height": 720},
+            "objects": {"track": LABELS},
             "live": {"streams": {"Principal": c, "Secondaire": c + "_sub"} if c in STREAMS else {c: c}},
         }
         for i, c in enumerate(IDS)
@@ -63,6 +64,7 @@ async def latest(request):
 START = time.time()
 CLIP = tempfile.TemporaryDirectory()
 LABELS = ["person", "car", "cat", "dog", "package"]
+SEEN = set()
 
 
 def event(cam, i):
@@ -71,23 +73,38 @@ def event(cam, i):
             "start_time": start, "end_time": start + 12, "has_clip": i % 5 != 4, "has_snapshot": True}
 
 
+def wanted(request, e):
+    """Applique les filtres communs aux événements et aux alertes."""
+    q = request.query
+    cams, labels = q.get("cameras", "all"), q.get("labels", "all")
+    return (float(q.get("after", 0)) < e["start_time"] < float(q.get("before", time.time()))
+            and (cams == "all" or e["camera"] in cams.split(","))
+            and (labels == "all" or e["label"] in labels.split(",")))
+
+
+async def viewed(request):
+    SEEN.update((await request.json())["ids"])
+    return web.json_response({"success": True})
+
+
 async def events(request):
-    before = float(request.query.get("before", time.time()))
-    cams = [c for c in request.query.get("cameras", "all").split(",") if c in IDS]
-    found = [e for c in cams for e in (event(c, i) for i in range(120)) if e["start_time"] < before]
+    found = [e for c in IDS for e in (event(c, i) for i in range(120)) if wanted(request, e)]
+    found.sort(key=lambda e: -e["start_time"])
     return web.json_response(found[:int(request.query.get("limit", 100))])
 
 
 async def review(request):
-    after = float(request.query.get("after", time.time() - 86400))
     found = []
     for cam in IDS:
         for i in range(120):
             e = event(cam, i)
             severity = "detection" if i % 4 else "alert"
-            if e["start_time"] > after and request.query.get("severity", severity) == severity:
+            if request.query.get("reviewed") == "0" and e["id"] in SEEN:
+                continue
+            if wanted(request, e) and request.query.get("severity", severity) == severity:
                 found.append({"id": e["id"], "camera": cam, "start_time": e["start_time"], "end_time": e["end_time"],
-                              "severity": severity, "thumb_path": f"/media/frigate/clips/review/thumb-{cam}-{e['id']}.webp",
+                              "severity": severity, "has_been_reviewed": e["id"] in SEEN,
+                              "thumb_path": f"/media/frigate/clips/review/thumb-{cam}-{e['id']}.webp",
                               "data": {"objects": [e["label"]], "audio": []}})
     found.sort(key=lambda r: -r["start_time"])
     return web.json_response(found[:int(request.query.get("limit", len(found)))])
@@ -179,6 +196,7 @@ app.add_routes([
     web.get("/api/events", events),
     web.get("/api/events/{name}/{file}", event_image),
     web.get("/api/review", review),
+    web.post("/api/reviews/viewed", viewed),
     web.get("/api/{camera}/recordings", recordings),
     web.get("/clips/review/{name}", event_image),
     web.get("/vod/{camera}/start/{start}/end/{end}/{file}", vod),

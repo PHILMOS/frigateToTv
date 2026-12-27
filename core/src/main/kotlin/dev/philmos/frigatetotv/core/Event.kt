@@ -4,7 +4,6 @@ import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 import java.text.SimpleDateFormat
-import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
@@ -27,10 +26,13 @@ data class Event(
     val picture: String? = null,
     /** Noms des objets et des sons d'une alerte, tels que Frigate les donne. */
     val labels: List<String> = emptyList(),
+    val isAlert: Boolean = false,
+    /** Alerte que personne n'a encore consultée. */
+    val unseen: Boolean = false,
 )
 
 /** Activités d'une période : alertes et détections, telles que Frigate les regroupe. */
-data class Activity(val total: Int, val alerts: Int)
+data class Activity(val total: Int, val alerts: Int, /** Alertes non vues. */ val unseen: List<String> = emptyList())
 
 object EventParser {
     /** Lit la réponse de `/api/events`. */
@@ -49,7 +51,7 @@ object EventParser {
         )
     }
 
-    /** Lit la réponse de `/api/review`, où une alerte peut réunir plusieurs objets et sons. */
+    /** Lit la réponse de `/api/review`, où une alerte ou une détection peut réunir plusieurs objets et sons. */
     @Throws(JSONException::class)
     fun alerts(json: String): List<Event> = objects(json).map { alert ->
         val data = alert.optJSONObject("data")
@@ -64,13 +66,15 @@ object EventParser {
             hasClip = true,
             thumbnail = alert.getString("thumb_path").removePrefix("/media/frigate/"),
             labels = labels,
+            isAlert = alert.isAlert(),
+            unseen = alert.unseen(),
         )
     }
 
     @Throws(JSONException::class)
     fun activity(json: String): Activity {
         val all = objects(json)
-        return Activity(all.size, all.count { it.optString("severity") == "alert" })
+        return Activity(all.size, all.count { it.isAlert() }, all.filter { it.unseen() }.map { it.getString("id") })
     }
 
     private fun objects(json: String): List<JSONObject> {
@@ -78,6 +82,8 @@ object EventParser {
         return (0 until array.length()).map(array::getJSONObject)
     }
 
+    private fun JSONObject.isAlert() = optString("severity") == "alert"
+    private fun JSONObject.unseen() = isAlert() && !optBoolean("has_been_reviewed", true)
     private fun JSONObject.end() = if (isNull("end_time")) null else getDouble("end_time")
 
     /** « Voiture » pour `car`. */
@@ -117,18 +123,18 @@ object EventParser {
 
 object EventTime {
     /** « Aujourd'hui 14:32 », « Hier 08:05 », sinon « lun. 21 déc. 08:05 ». */
-    fun day(seconds: Double, now: Long = System.currentTimeMillis(), zone: TimeZone = TimeZone.getDefault()): String {
-        fun format(pattern: String, date: Date) =
-            SimpleDateFormat(pattern, Locale.FRENCH).also { it.timeZone = zone }.format(date)
+    fun day(seconds: Double, now: Long = System.currentTimeMillis(), zone: TimeZone = TimeZone.getDefault()): String =
+        date(seconds, now, zone) + " " + format("HH:mm", seconds, zone)
 
-        val date = Date((seconds * 1000).toLong())
-        val yesterday = Calendar.getInstance(zone).apply { timeInMillis = now; add(Calendar.DAY_OF_YEAR, -1) }.time
-        return when (format("yyyyMMdd", date)) {
-            format("yyyyMMdd", Date(now)) -> "Aujourd'hui " + format("HH:mm", date)
-            format("yyyyMMdd", yesterday) -> "Hier " + format("HH:mm", date)
-            else -> format("EEE d MMM HH:mm", date)
-        }
+    /** « Aujourd'hui », « Hier », sinon « lun. 21 déc. ». */
+    fun date(seconds: Double, now: Long = System.currentTimeMillis(), zone: TimeZone = TimeZone.getDefault()): String = when (seconds) {
+        in Day.ago(0, now / 1000.0, zone) -> "Aujourd'hui"
+        in Day.ago(1, now / 1000.0, zone) -> "Hier"
+        else -> format("EEE d MMM", seconds, zone)
     }
+
+    private fun format(pattern: String, seconds: Double, zone: TimeZone) =
+        SimpleDateFormat(pattern, Locale.FRENCH).also { it.timeZone = zone }.format(Date((seconds * 1000).toLong()))
 
     /** Comme [day], avec les secondes. */
     fun precise(seconds: Double, now: Long = System.currentTimeMillis(), zone: TimeZone = TimeZone.getDefault()) =

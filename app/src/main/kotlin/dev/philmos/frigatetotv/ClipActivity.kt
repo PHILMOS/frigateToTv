@@ -63,6 +63,7 @@ class ClipActivity : AlertActivity() {
         progress = findViewById(R.id.progress)
         findViewById<TextView>(R.id.name).text = intent.getStringExtra(EXTRA_TITLE)
         clip = intent.getStringExtra(EXTRA_CLIP)
+        if (savedInstanceState == null) intent.getStringExtra(EXTRA_UNSEEN)?.let(app::markSeen)
         position = savedInstanceState?.getLong(EXTRA_POSITION) ?: 0L
         lifecycleScope.launch {
             val bitmap = intent.getStringArrayExtra(EXTRA_IMAGES).orEmpty().firstNotNullOfOrNull { app.images.image(client, it) }
@@ -199,6 +200,8 @@ class ClipActivity : AlertActivity() {
         private const val EXTRA_DETAILS = "details"
         private const val EXTRA_CLIP = "clip"
         private const val EXTRA_IMAGES = "images"
+        /** L'alerte à marquer comme vue. */
+        private const val EXTRA_UNSEEN = "unseen"
         private const val EXTRA_POSITION = "position"
         private const val STEP_MS = 5_000L
         private const val TICK_MS = 250L
@@ -209,6 +212,7 @@ class ClipActivity : AlertActivity() {
                 .putExtra(EXTRA_TITLE, "$cameraName · ${event.title}")
                 .putExtra(EXTRA_DETAILS, EventTime.day(event.start))
                 .putExtra(EXTRA_CLIP, if (event.hasClip) client.clipUrl(event) else null)
+                .putExtra(EXTRA_UNSEEN, event.id.takeIf { event.unseen })
                 .putExtra(EXTRA_IMAGES, listOfNotNull(event.picture, event.thumbnail).toTypedArray())
     }
 }

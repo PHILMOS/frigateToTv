@@ -43,6 +43,26 @@
     </plurals>
     <string name="activity_summary">%1$s en %2$d jours, dont %3$s</string>
 
+    <plurals name="unseen_count">
+        <item quantity="one">" (%1$d nouvelle)"</item>
+        <item quantity="many">" (%1$d nouvelles)"</item>
+        <item quantity="other">" (%1$d nouvelles)"</item>
+    </plurals>
+    <string name="unseen">Nouveau</string>
+
+    <string name="events_title">Événements</string>
+    <string name="filter_events">Tous les événements</string>
+    <string name="filter_alerts">Alertes</string>
+    <string name="filter_unseen">Alertes non vues</string>
+    <string name="filter_cameras">Toutes les caméras</string>
+    <string name="filter_objects">Tous les objets</string>
+    <string name="filter_days">Tous les jours</string>
+    <string name="filter_none">Rien ne correspond à ces choix.</string>
+    <string name="mark_seen">Tout marquer comme vu</string>
+    <string name="mark_seen_help">Les alertes non vues qui correspondent à ces choix seront marquées comme vues, ici et dans Frigate.</string>
+    <string name="mark_seen_failed">Frigate n\'a pas pu tout marquer comme vu.</string>
+    <string name="cancel">Annuler</string>
+
     <string name="events_loading">Chargement des événements…</string>
     <string name="events_none">Aucun événement enregistré pour cette caméra.</string>
     <string name="events_failed">Événements indisponibles.</string>
@@ -95,7 +115,9 @@
     <string name="action_quality">Qualité : %1$s</string>
 
     <string name="replay_title">%1$s, en différé</string>
-    <string name="replay_help">◀ ▶ 30 s   ·   OK pause   ·   ▲ son</string>
+    <string name="replay_help">◀ ▶ 30 s   ·   ▼ ▲ alerte précédente, suivante   ·   OK pause</string>
+    <string name="replay_no_previous">Aucune alerte plus ancienne</string>
+    <string name="replay_no_next">Aucune alerte plus récente</string>
     <string name="replay_none">Rien d\'enregistré à cette heure</string>
 
     <string name="multi_button">Multi-vue</string>
