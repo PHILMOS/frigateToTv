@@ -35,6 +35,7 @@ class GridActivity : AlertActivity() {
     private lateinit var multi: View
     private lateinit var activityCount: TextView
     private lateinit var alertList: RecyclerView
+    private lateinit var alertToggle: TextView
     private lateinit var alertAdapter: EventAdapter
     /** Vrai jusqu'à ce que l'écran choisi pour le démarrage soit ouvert. */
     private var starting = false
@@ -76,6 +77,12 @@ class GridActivity : AlertActivity() {
         alertList.layoutManager = LinearLayoutManager(this, RecyclerView.HORIZONTAL, false)
         alertList.itemAnimator = null
         alertList.adapter = alertAdapter
+
+        alertToggle = findViewById(R.id.toggle_alerts)
+        alertToggle.setOnClickListener {
+            app.alertsInGrid = !app.alertsInGrid
+            showAlertList()
+        }
 
         multi = findViewById(R.id.multi)
         multi.setOnClickListener { startActivity(Intent(this, MultiActivity::class.java)) }
@@ -217,9 +224,17 @@ class GridActivity : AlertActivity() {
             if (unseen > 0) resources.getQuantityString(R.plurals.unseen_count, unseen, unseen) else ""
         alertAdapter.show(app.withSeen(alerts))
         lifecycleScope.launch { app.homeChannel.publish(alerts) }
-        alertList.visibility = if (alerts.isEmpty()) View.GONE else View.VISIBLE
+        alertToggle.visibility = if (alerts.isEmpty()) View.GONE else View.VISIBLE
+        showAlertList()
         // La plus récente reste en vue, sauf si on est en train de parcourir la bande.
         if (!alertList.hasFocus()) alertList.post { alertList.scrollToPosition(0) }
+    }
+
+    private fun showAlertList() {
+        val shown = app.alertsInGrid
+        alertList.visibility = if (shown && alertToggle.visibility == View.VISIBLE) View.VISIBLE else View.GONE
+        alertToggle.setText(if (shown) R.string.alerts_hide else R.string.alerts_show)
+        alertToggle.contentDescription = getString(if (shown) R.string.alerts_hide_description else R.string.alerts_show_description)
     }
 
     private fun cameraName(event: Event) = app.cameras.find { it.id == event.camera }?.name ?: event.camera

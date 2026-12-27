@@ -44,7 +44,7 @@ télévision, puis lancez `adb connect ADRESSE_DE_LA_TV` et `adb install Frigate
 | Adresse | OK | Se connecter |
 | Mosaïque | Flèches | Choisir une caméra, défiler |
 | Mosaïque | OK | Ouvrir la caméra en plein écran |
-| Mosaïque | Haut depuis la première ligne | Dernières alertes, puis boutons « Événements », « Multi-vue » et « Réglages » |
+| Mosaïque | Haut depuis la première ligne | Dernières alertes, puis boutons « Alertes » (affiche ou masque leur bande), « Événements », « Multi-vue » et « Réglages » |
 | Alertes | OK | Lire l'enregistrement |
 | Bandeau d'une nouvelle alerte | OK, retour | Ouvrir la caméra, fermer le bandeau |
 | Plein écran | Gauche, droite | Caméra précédente, suivante |

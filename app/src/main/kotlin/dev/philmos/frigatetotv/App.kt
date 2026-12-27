@@ -92,6 +92,11 @@ class App : Application() {
         get() = prefs.getBoolean("home_screen", true)
         set(value) = prefs.edit().putBoolean("home_screen", value).apply()
 
+    /** Montrer la bande des dernières alertes au-dessus de la mosaïque. */
+    var alertsInGrid: Boolean
+        get() = prefs.getBoolean("alerts_in_grid", true)
+        set(value) = prefs.edit().putBoolean("alerts_in_grid", value).apply()
+
     /** Nombre de caméras en direct à la fois dans [MultiActivity]. */
     var multiCount: Int
         get() = prefs.getInt("multi", 4)

@@ -48,6 +48,10 @@
         <item quantity="many">" (%1$d nouvelles)"</item>
         <item quantity="other">" (%1$d nouvelles)"</item>
     </plurals>
+    <string name="alerts_hide">▲ Alertes</string>
+    <string name="alerts_show">▼ Alertes</string>
+    <string name="alerts_hide_description">Masquer les alertes</string>
+    <string name="alerts_show_description">Afficher les alertes</string>
     <string name="unseen">Nouveau</string>
 
     <string name="events_title">Événements</string>
