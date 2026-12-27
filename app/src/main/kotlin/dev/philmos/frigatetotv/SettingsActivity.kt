@@ -5,6 +5,7 @@ import android.content.Intent
 import androidx.lifecycle.lifecycleScope
 import dev.philmos.frigatetotv.core.CameraChoice
 import dev.philmos.frigatetotv.core.GridColumns
+import dev.philmos.frigatetotv.core.Language
 import kotlinx.coroutines.launch
 
 class SettingsActivity : SettingsPage(R.string.settings_title) {
@@ -12,6 +13,7 @@ class SettingsActivity : SettingsPage(R.string.settings_title) {
     private lateinit var multi: Row
     private lateinit var start: Row
     private lateinit var tour: Row
+    private lateinit var language: Row
     private lateinit var server: Row
     private lateinit var alerts: Row
     private lateinit var cameras: Row
@@ -27,6 +29,7 @@ class SettingsActivity : SettingsPage(R.string.settings_title) {
             app.tourSeconds = choices[(choices.indexOf(app.tourSeconds) + 1) % choices.size]
         }
         start = Row(R.string.settings_start) { chooseStart() }
+        language = Row(R.string.settings_language) { chooseLanguage() }
         server = Row(R.string.settings_server) { startActivity(Intent(this, SetupActivity::class.java)) }
         version = Row(R.string.settings_version) { checkVersion() }
     }
@@ -37,6 +40,7 @@ class SettingsActivity : SettingsPage(R.string.settings_title) {
         multi.value(getString(R.string.multi_count, app.multiCount))
         tour.value(getString(R.string.tour_seconds, app.tourSeconds))
         start.value(starts().let { all -> (all.find { it.first == app.start } ?: all.first()).second })
+        language.value(nameOf(app.language))
         val choice = app.cameraChoice
         val states = app.allCameras.groupingBy { choice.of(it.id) }.eachCount()
         cameras.value(
@@ -69,6 +73,28 @@ class SettingsActivity : SettingsPage(R.string.settings_title) {
                 dialog.dismiss()
                 app.start = all[i].first
                 show()
+            }
+            .show()
+    }
+
+    private fun nameOf(language: Language?) = getString(
+        when (language) {
+            null -> R.string.language_tv
+            Language.FRENCH -> R.string.language_french
+            Language.ENGLISH -> R.string.language_english
+        }
+    )
+
+    private fun chooseLanguage() {
+        val all = listOf(null) + Language.entries
+        AlertDialog.Builder(this)
+            .setTitle(R.string.settings_language)
+            .setSingleChoiceItems(all.map(::nameOf).toTypedArray(), all.indexOf(app.language)) { dialog, i ->
+                dialog.dismiss()
+                if (app.language != all[i]) {
+                    app.language = all[i]
+                    recreate()
+                }
             }
             .show()
     }

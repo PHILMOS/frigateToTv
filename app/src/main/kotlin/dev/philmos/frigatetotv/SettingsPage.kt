@@ -16,7 +16,13 @@ abstract class SettingsPage(private val title: Int) : AlertActivity() {
         findViewById<TextView>(R.id.title).setText(title)
         list = findViewById(R.id.list)
         addRows()
-        list.getChildAt(0).requestFocus()
+        list.getChildAt(savedInstanceState?.getInt(STATE_ROW) ?: 0)?.requestFocus()
+    }
+
+    // Changer de langue refait la page : on reste sur la même ligne.
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt(STATE_ROW, list.indexOfChild(list.focusedChild).coerceAtLeast(0))
     }
 
     // Un réglage a pu changer dans une autre page, ou dans ceux de la télévision.
@@ -45,5 +51,9 @@ abstract class SettingsPage(private val title: Int) : AlertActivity() {
         fun value(text: String) {
             view.findViewById<TextView>(R.id.value).text = text
         }
+    }
+
+    private companion object {
+        const val STATE_ROW = "row"
     }
 }

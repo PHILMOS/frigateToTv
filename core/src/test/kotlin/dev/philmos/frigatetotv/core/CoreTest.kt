@@ -353,4 +353,23 @@ class CoreTest {
         assertEquals(6, GridColumns.resolve(6, 2))
         assertEquals(GridColumns.AUTO, GridColumns.next(6))
     }
+
+    @Test fun speaksEnglish() {
+        val utc = TimeZone.getTimeZone("UTC")
+        val now = 1_797_840_300_000 // 21 décembre 2026, 08:05
+        Language.current = Language.ENGLISH
+        try {
+            assertEquals("License plate", EventParser.objectName("license_plate"))
+            assertEquals("Alert", EventParser.alerts("""[{"id":"a","camera":"c","start_time":1,"thumb_path":"t"}]""").single().title)
+            assertEquals("Today 08:05", EventTime.day(now / 1000.0, now, utc))
+            assertEquals("Yesterday 08:05", EventTime.day(now / 1000.0 - 86_400, now, utc))
+            assertEquals("Mon 14 Dec 08:05", EventTime.day(now / 1000.0 - 7 * 86_400, now, utc))
+            assertEquals("2026-12-21 08:05", EventTime.stamp(now / 1000.0, utc))
+            assertEquals("12 min ago", EventTime.ago(now / 1000.0 - 725, now))
+            assertEquals("Better", AppVersion(1, "1", "Mieux", "Better").localNotes)
+            assertEquals("Mieux", AppVersion(1, "1", "Mieux").localNotes)
+        } finally {
+            Language.current = Language.FRENCH
+        }
+    }
 }

@@ -9,7 +9,10 @@ Projet indépendant, sans lien avec Frigate, Inc.
 
 [Visite guidée](#visite-guidée) · [Installer](#installer-lapk-sur-la-télévision) · [Télécommande](#utiliser-la-télécommande) · [En cas de problème](#en-cas-de-problème)
 
-![La mosaïque : les dernières alertes en haut, les caméras en dessous](docs/captures/mosaique.jpg)
+![La mosaïque : les dernières alertes en haut, les caméras en dessous](docs/captures/fr/mosaique.jpg)
+
+L'application existe en français et en anglais. Elle suit la langue de la télévision, et les réglages permettent d'en
+choisir une autre.
 
 *Les caméras de cette page sont fictives : ce sont des dessins, affichés par les vrais écrans de l'application.*
 
@@ -23,20 +26,20 @@ regardées portent la mention « Nouveau ». Le bouton « Alertes » masque ou a
 
 ### Une caméra en plein écran
 
-![La caméra Jardin en direct, avec ses boutons et ses événements récents](docs/captures/camera.jpg)
+![La caméra Jardin en direct, avec ses boutons et ses événements récents](docs/captures/fr/camera.jpg)
 
 Gauche et droite passent d'une caméra à l'autre. OK ouvre les boutons : revoir, zoom, ronde et son. Bas mène
 aux événements récents de cette caméra, et OK lit leur enregistrement.
 
 ### Une alerte arrive
 
-![Un bandeau annonce une personne au portail](docs/captures/alerte.jpg)
+![Un bandeau annonce une personne au portail](docs/captures/fr/alerte.jpg)
 
 Quand l'application est ouverte, un bandeau annonce la nouvelle alerte. OK ouvre la caméra, Retour ferme le bandeau.
 
 ### Revoir ce qui s'est passé
 
-![La caméra Entrée en différé, avec la frise de la journée et les options](docs/captures/revoir.jpg)
+![La caméra Entrée en différé, avec la frise de la journée et les options](docs/captures/fr/revoir.jpg)
 
 « Revoir » remonte le temps dans les enregistrements. La frise montre les alertes de la journée : bas et haut
 passent de l'une à l'autre, gauche et droite se déplacent de 30 secondes. Maintenez OK pour changer la vitesse,
@@ -44,20 +47,20 @@ garder la vidéo dans Frigate, zoomer ou couper le son.
 
 ### Tous les événements
 
-![Les événements de toutes les caméras, avec les filtres](docs/captures/evenements.jpg)
+![Les événements de toutes les caméras, avec les filtres](docs/captures/fr/evenements.jpg)
 
 Les filtres choisissent la caméra, l'objet et le jour. Le premier passe des événements aux alertes, aux alertes
 non vues ou aux vidéos gardées.
 
 ### Plusieurs caméras ensemble
 
-![Quatre caméras en direct sur le même écran](docs/captures/multi-vue.jpg)
+![Quatre caméras en direct sur le même écran](docs/captures/fr/multi-vue.jpg)
 
 La multi-vue montre deux ou quatre caméras en direct. Les autres sont sur les pages suivantes.
 
 ### Choisir les caméras affichées
 
-![La liste des caméras, avec une caméra en premier et une caméra masquée](docs/captures/cameras.jpg)
+![La liste des caméras, avec une caméra en premier et une caméra masquée](docs/captures/fr/cameras.jpg)
 
 Dans les réglages, OK met une caméra en premier ou la masque sur cette télévision.
 
@@ -134,6 +137,8 @@ télévision, puis lancez `adb connect ADRESSE_DE_LA_TV` et `adb install Frigate
 - **Alertes en direct :** un bandeau s'affiche quand Frigate TV est ouvert. L'application interroge Frigate toutes les
   5 secondes. On peut écarter des caméras, des objets et des heures, et ajouter un signal sonore.
 - **Caméras affichées :** normale, en premier ou masquée. Rien ne change dans Frigate.
+- **Langue :** celle de la télévision, le français ou l'anglais. Sur une télévision dans une autre langue,
+  l'application est en anglais.
 
 Frigate TV n'utilise pas de service d'accessibilité : Google Play Protect bloque les applications téléchargées hors
 du Play Store qui en déclarent un. Il ne peut donc pas réagir à une touche de la télécommande, ni afficher quelque chose
@@ -202,6 +207,7 @@ redémarrez Frigate après les avoir changés.
 | La télévision refuse les applications inconnues | Dans ses paramètres, autorisez les sources inconnues pour l'application qui ouvre l'APK, ou pour Frigate TV si vous mettez à jour depuis ses réglages. |
 | « GitHub ne répond pas » | La mise à jour demande Internet. Vérifiez la connexion de la télévision, puis réessayez. |
 | « L'installation a échoué », ou un conflit avec la version installée | Réessayez, et libérez de la place sur la télévision s'il en manque. Si la version installée a été compilée avec une autre clé, désinstallez-la d'abord : l'adresse et les réglages seront à refaire. |
+| L'application n'est pas dans la bonne langue | Ouvrez Réglages, puis « Langue · Language ». En anglais, Réglages s'appelle *Settings*. |
 | Une nouvelle version n'est pas proposée | L'application cherche toutes les 6 heures. Ouvrez Réglages > Version pour chercher tout de suite. |
 
 ### Ce que l'application ne peut pas faire
