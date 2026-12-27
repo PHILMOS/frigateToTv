@@ -224,7 +224,7 @@ class RemoteControlTest {
         val clip = shadowOf(screen).nextStartedActivity
         assertTrue(clip.getStringExtra("clip")!!.contains("/vod/cam4/start/"))
         screen.press(KeyEvent.KEYCODE_DPAD_UP)
-        assertTrue(screen.window.decorView.findFocus()!!.id in listOf(R.id.update, R.id.open_events, R.id.multi, R.id.settings))
+        assertTrue(screen.window.decorView.findFocus()!!.id in listOf(R.id.update, R.id.toggle_alerts, R.id.open_events, R.id.multi, R.id.settings))
         screen.press(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN)
         assertNotNull(grid.focused())
         controller.close()
@@ -465,6 +465,29 @@ class RemoteControlTest {
         screen.press(KeyEvent.KEYCODE_DPAD_UP)
         waitFor("rien après") { "Aucune alerte plus récente" in screen.text(R.id.status) }
         controller.close()
+    }
+
+    @Test fun alertsCanBeHiddenFromTheGrid() {
+        val controller = openGrid()
+        val screen = controller.get()
+        val alerts = screen.list(R.id.alerts)
+        val button = screen.findViewById<TextView>(R.id.toggle_alerts)
+        waitFor("alertes") { alerts.childCount > 0 }
+        button.requestFocus()
+        screen.press(KeyEvent.KEYCODE_DPAD_CENTER)
+        assertEquals(View.GONE, alerts.visibility)
+        assertTrue("le bouton garde la télécommande", button.isFocused)
+        screen.capture("mosaique-sans-alertes")
+        screen.press(KeyEvent.KEYCODE_DPAD_DOWN)
+        assertNotNull("bas mène aux caméras", screen.list(R.id.grid).focused())
+        controller.close()
+
+        val again = openGrid()
+        waitFor("alertes lues") { again.get().list(R.id.alerts).adapter!!.itemCount == 10 }
+        assertEquals("choix gardé", View.GONE, again.get().list(R.id.alerts).visibility)
+        again.get().findViewById<View>(R.id.toggle_alerts).performClick()
+        assertEquals(View.VISIBLE, again.get().list(R.id.alerts).visibility)
+        again.close()
     }
 
     @Test fun openingAnAlertMarksItSeen() {
