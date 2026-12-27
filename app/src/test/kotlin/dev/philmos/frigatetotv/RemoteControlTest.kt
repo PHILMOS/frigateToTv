@@ -51,7 +51,7 @@ class RemoteControlTest {
     private val server = MockWebServer()
     private val paths = ConcurrentLinkedQueue<String>()
     private val app get() = RuntimeEnvironment.getApplication() as App
-    @Volatile private var newAlert = false
+    @Volatile private var newAlerts = 0
     private val seen = ConcurrentLinkedQueue<String>()
     private val kept = ConcurrentLinkedQueue<String>()
     private val now = System.currentTimeMillis() / 1000.0
@@ -103,7 +103,7 @@ class RemoteControlTest {
                         val all = (0 until 40).filter { !alerts || it % 3 == 0 }.filter { now - 100 - it * 9000 < before }
                             .filter { url.queryParameter("reviewed") != "0" || (it <= 8 && "r$it" !in seen) }
                             .take(if (alerts) minOf(10, url.queryParameter("limit")!!.toInt()) else 40)
-                        val latest = if (newAlert) listOf(-1) else emptyList()
+                        val latest = (-newAlerts..-1).toList()
                         MockResponse().setBody((latest + all).joinToString(",", "[", "]", transform = ::review))
                     }
                     path.endsWith("/recordings") -> {
@@ -267,7 +267,7 @@ class RemoteControlTest {
         val screen = controller.get()
         waitFor("première lecture") { paths.any { "limit=10" in it && "cameras=" in it } }
         settle()
-        newAlert = true
+        newAlerts = 1
         waitFor("bandeau", stepMs = 100) { screen.findViewById<View>(R.id.label) != null }
         assertEquals("Personne", screen.text(R.id.label))
         screen.capture("alerte")
@@ -278,6 +278,32 @@ class RemoteControlTest {
         val opened = shadowOf(screen).nextStartedActivity
         assertEquals("cam3", opened.getStringExtra(PlayerActivity.EXTRA_CAMERA))
         assertNull(screen.findViewById<View>(R.id.label))
+        controller.close()
+    }
+
+    @Test fun tourIsNotInterruptedByAlerts() {
+        app.tourSeconds = 300
+        val controller = openCamera("cam1")
+        val screen = controller.get()
+        fun reads() = paths.count { "limit=10" in it && "cameras=" in it }
+        fun toggleTour() = screen.press(
+            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_CENTER
+        )
+        waitFor("première lecture") { reads() > 0 }
+        settle()
+        toggleTour()
+        assertTrue("Ronde" in screen.text(R.id.status))
+        newAlerts = 1
+        val before = reads()
+        waitFor("trois lectures pendant la ronde", stepMs = 100) { reads() >= before + 3 }
+        settle()
+        assertNull("pas de bandeau pendant la ronde", screen.findViewById<View>(R.id.label))
+        toggleTour()
+        waitFor("lecture après la ronde", stepMs = 100) { reads() >= before + 5 }
+        settle()
+        assertNull("l'alerte passée n'est pas annoncée après coup", screen.findViewById<View>(R.id.label))
+        newAlerts = 2
+        waitFor("bandeau de retour", stepMs = 100) { screen.findViewById<View>(R.id.label) != null }
         controller.close()
     }
 
