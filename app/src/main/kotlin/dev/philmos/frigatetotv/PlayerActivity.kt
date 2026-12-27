@@ -19,11 +19,9 @@ import dev.philmos.frigatetotv.core.Camera
 import dev.philmos.frigatetotv.core.Event
 import dev.philmos.frigatetotv.core.FrigateClient
 import dev.philmos.frigatetotv.core.mergeEvents
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runInterruptible
 import java.io.IOException
 
 /**
@@ -222,7 +220,7 @@ class PlayerActivity : AlertActivity() {
         recentEvents = lifecycleScope.launch {
             while (true) {
                 try {
-                    val recent = runInterruptible(Dispatchers.IO) { client.events(camera) }
+                    val recent = reading { client.events(camera) }
                     val merged = mergeEvents(events, recent)
                     if (merged === recent) eventsComplete = recent.size < FrigateClient.EVENTS_PAGE
                     showEvents(merged)
@@ -250,7 +248,7 @@ class PlayerActivity : AlertActivity() {
         olderEvents = lifecycleScope.launch {
             try {
                 val before = events.last().start
-                val older = runInterruptible(Dispatchers.IO) { client.events(camera, before) }
+                val older = reading { client.events(camera, before) }
                 eventsComplete = older.size < FrigateClient.EVENTS_PAGE
                 showEvents((events + older).distinctBy { it.id })
             } catch (_: IOException) {

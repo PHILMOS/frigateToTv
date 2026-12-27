@@ -8,11 +8,9 @@ import dev.philmos.frigatetotv.core.AlertTracker
 import dev.philmos.frigatetotv.core.Camera
 import dev.philmos.frigatetotv.core.Event
 import dev.philmos.frigatetotv.core.FrigateClient
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runInterruptible
 import java.io.IOException
 import java.util.Calendar
 
@@ -66,12 +64,12 @@ class AlertCenter(private val app: App) {
     }
 
     private suspend fun check(client: FrigateClient) {
-        if (app.allCameras.isEmpty()) app.allCameras = runInterruptible(Dispatchers.IO) { client.cameras() }
+        if (app.allCameras.isEmpty()) app.allCameras = reading { client.cameras() }
         val cameras = app.cameras
         if (cameras.isEmpty()) return
         val filter = app.alertFilter
         val hour = Calendar.getInstance()[Calendar.HOUR_OF_DAY]
-        val alerts = runInterruptible(Dispatchers.IO) { client.lastAlerts(COUNT, cameras) }
+        val alerts = reading { client.lastAlerts(COUNT, cameras) }
         val alert = tracker.update(alerts, System.nanoTime() / 1_000_000) {
             filter.accepts(it, hour)
         } ?: return

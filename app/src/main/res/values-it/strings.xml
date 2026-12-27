@@ -12,6 +12,7 @@
     <string name="error_address">Questo indirizzo non è valido.</string>
     <string name="error_unreachable">Nessuna risposta da %1$s. Controlla l\'indirizzo e che la porta 5000 di Frigate sia aperta sulla rete locale.</string>
     <string name="error_login">Frigate richiede l\'accesso a questo indirizzo. Inserisci il nome utente e la password.</string>
+    <string name="error_server">%1$s risponde con un errore. Forse Frigate si sta avviando.</string>
     <string name="error_not_frigate">%1$s risponde, ma non è l\'API di Frigate.</string>
     <string name="error_retry">Nuovo tentativo automatico…</string>
 

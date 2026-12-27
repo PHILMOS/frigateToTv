@@ -14,10 +14,8 @@ import dev.philmos.frigatetotv.core.Event
 import dev.philmos.frigatetotv.core.EventParser
 import dev.philmos.frigatetotv.core.EventTime
 import dev.philmos.frigatetotv.core.FrigateClient
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runInterruptible
 import java.io.IOException
 
 /** Les événements, les alertes ou les vidéos gardées, à trier par caméra, par objet et par jour. */
@@ -132,7 +130,7 @@ class EventsActivity : AlertActivity() {
         loading?.cancel()
         loading = lifecycleScope.launch {
             try {
-                val page = runInterruptible(Dispatchers.IO) {
+                val page = reading {
                     when (kind) {
                         Kind.EVENTS -> client.events(cameras, label, day, before)
                         Kind.KEPT -> client.kept().filter { kept ->
@@ -184,7 +182,7 @@ class EventsActivity : AlertActivity() {
         loading?.cancel()
         loading = lifecycleScope.launch {
             val done = try {
-                runInterruptible(Dispatchers.IO) { client.markAllSeen(cameras, label, day) }
+                reading { client.markAllSeen(cameras, label, day) }
             } catch (_: IOException) {
                 false
             }

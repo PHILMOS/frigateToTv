@@ -38,7 +38,7 @@ class Updater(private val app: App, var client: UpdateClient) {
         val now = System.nanoTime() / 1_000_000
         if (!force && checkedAt != 0L && now - checkedAt < PERIOD_MS) return true
         return try {
-            val latest = runInterruptible(Dispatchers.IO) { client.latest() }
+            val latest = reading { client.latest() }
             this.latest = latest
             available.value = latest.takeIf { it.code > BuildConfig.VERSION_CODE }
             checkedAt = now

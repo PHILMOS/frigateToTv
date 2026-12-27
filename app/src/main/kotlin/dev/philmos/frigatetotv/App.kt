@@ -18,10 +18,8 @@ import dev.philmos.frigatetotv.core.PinCode
 import dev.philmos.frigatetotv.core.PinGuard
 import dev.philmos.frigatetotv.core.ServerAddress
 import dev.philmos.frigatetotv.core.UpdateClient
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runInterruptible
 import java.io.IOException
 
 /** Réglages et état partagés entre les écrans. */
@@ -210,7 +208,7 @@ class App : Application() {
         seen += alert
         scope.launch {
             try {
-                runInterruptible(Dispatchers.IO) { client.markSeen(listOf(alert)) }
+                reading { client.markSeen(listOf(alert)) }
             } catch (_: IOException) {
                 // Elle reste signalée : mieux vaut la revoir que la croire vue dans Frigate.
                 seen -= alert
@@ -243,5 +241,6 @@ fun Context.describe(error: FrigateException, url: okhttp3.HttpUrl): String = wh
     FrigateException.Reason.LOGIN_REFUSED -> getString(R.string.error_login_refused)
     FrigateException.Reason.UNTRUSTED -> getString(R.string.error_untrusted)
     FrigateException.Reason.NOT_SECURE -> getString(R.string.error_not_secure, url.toString().replaceFirst("https:", "http:"))
+    FrigateException.Reason.SERVER_ERROR -> getString(R.string.error_server, "${url.host}:${url.port}")
     FrigateException.Reason.NOT_FRIGATE -> getString(R.string.error_not_frigate, "${url.host}:${url.port}")
 }

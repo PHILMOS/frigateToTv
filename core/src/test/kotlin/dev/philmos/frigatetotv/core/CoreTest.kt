@@ -68,6 +68,8 @@ class CoreTest {
             return assertThrows(FrigateException::class.java) { client().cameras() }.reason
         }
         assertEquals(FrigateException.Reason.LOGIN_REQUIRED, reason(MockResponse().setResponseCode(401)))
+        assertEquals(FrigateException.Reason.SERVER_ERROR, reason(MockResponse().setResponseCode(502)))
+        assertEquals(FrigateException.Reason.NOT_FRIGATE, reason(MockResponse().setResponseCode(404)))
         assertEquals(FrigateException.Reason.NOT_FRIGATE, reason(MockResponse().setBody("<html>")))
         assertEquals(FrigateException.Reason.NOT_FRIGATE, reason(MockResponse().setBody("{}")))
         val c = client()

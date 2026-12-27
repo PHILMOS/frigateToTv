@@ -209,6 +209,7 @@ redémarrez Frigate après les avoir changés.
 | « Frigate a refusé la connexion » | Vérifiez le nom et le mot de passe en vous connectant à Frigate depuis un téléphone. Après plusieurs échecs, attendez une minute : Frigate peut bloquer les essais un moment. |
 | « Le certificat de Frigate est nouveau ou a changé » | C'est normal après une réinstallation ou une mise à jour de Frigate. Ouvrez Réglages > Serveur Frigate, choisissez « Se connecter » et acceptez le nouveau. Si vous n'avez rien changé dans Frigate, vérifiez d'abord quel appareil a cette adresse. |
 | « Pas de connexion sécurisée à cette adresse » | TLS est désactivé dans Frigate : saisissez l'adresse avec `http://` devant, comme l'indique le message. Avant Android 10, la télévision ne peut pas ouvrir la connexion sécurisée de Frigate. |
+| « … répond par une erreur. Frigate est peut-être en train de démarrer » | Attendez une minute : l'application réessaie seule. Si le message reste, regardez les journaux de Frigate. |
 | « … répond, mais ce n'est pas l'API de Frigate » | Un autre appareil ou un autre service répond à cette adresse. Vérifiez l'adresse IP et le port. |
 | « Cette adresse n'est pas valide » | Saisissez seulement l'adresse, sans espace, par exemple `192.168.1.10`. |
 

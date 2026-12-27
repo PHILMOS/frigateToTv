@@ -9,6 +9,8 @@ import android.graphics.Color
 import android.view.KeyEvent
 import android.view.View
 import android.widget.TextView
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
 import androidx.recyclerview.widget.RecyclerView
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.philmos.frigatetotv.core.Camera
@@ -52,6 +54,9 @@ class RemoteControlTest {
     private val paths = ConcurrentLinkedQueue<String>()
     private val app get() = RuntimeEnvironment.getApplication() as App
     @Volatile private var newAlerts = 0
+    @Volatile private var lastRecordingAgo = 20
+    /** Retard de Frigate, pour changer d'avis avant sa réponse. */
+    @Volatile private var slowMs = 0L
     private val seen = ConcurrentLinkedQueue<String>()
     private val kept = ConcurrentLinkedQueue<String>()
     private val now = System.currentTimeMillis() / 1000.0
@@ -72,6 +77,7 @@ class RemoteControlTest {
                 val url = request.requestUrl!!
                 paths += request.path!!
                 val path = url.encodedPath
+                if (path.endsWith("/recordings") || path == "/api/events") Thread.sleep(slowMs)
                 return when {
                     path == "/current.json" -> MockResponse().setBody(
                         """{"versionCode":${BuildConfig.VERSION_CODE},"versionName":"9.0","notes":"Current.","history":[$HISTORY]}""")
@@ -110,7 +116,7 @@ class RemoteControlTest {
                         val from = url.queryParameter("after")!!.toDouble()
                         val to = url.queryParameter("before")!!.toDouble()
                         // Une interruption d'une heure, il y a deux heures.
-                        val parts = generateSequence(now - 20) { it - 10 }.takeWhile { it > from }
+                        val parts = generateSequence(now - lastRecordingAgo) { it - 10 }.takeWhile { it > from }
                             .filter { it - 10 < to && (it > now - 7200 || it < now - 10_800) }.toList().reversed()
                         MockResponse().setBody(parts.joinToString(",", "[", "]") { """{"start_time":${it - 10},"end_time":$it}""" })
                     }
@@ -869,5 +875,90 @@ class RemoteControlTest {
         assertEquals("Caméra 2 · Chat", clip.getStringExtra("title"))
         assertTrue(clip.getStringExtra("clip")!!.contains("/vod/cam2/start/"))
         controller.close()
+    }
+
+    /** La fin d'une vidéo, qui n'est pas lue ici. */
+    private fun ended(replay: ReplayActivity) {
+        val listener = ReplayActivity::class.java.getDeclaredField("listener").apply { isAccessible = true }
+        (listener.get(replay) as Player.Listener).onPlaybackStateChanged(Player.STATE_ENDED)
+    }
+
+    private fun openReplay(): Pair<org.robolectric.android.controller.ActivityController<ReplayActivity>, ReplayActivity> {
+        val controller = Robolectric.buildActivity(ReplayActivity::class.java, ReplayActivity.intent(app, app.cameras[0])).setup().visible()
+        val timeline = ReplayActivity::class.java.getDeclaredField("timeline").apply { isAccessible = true }
+        waitFor("enregistrement") { timeline.get(controller.get()) != null }
+        return controller to controller.get()
+    }
+
+    @Test fun replayReturnsToLiveAfterTheLastRecording() {
+        // Une caméra qui n'enregistre que les mouvements : le dernier date de dix minutes.
+        lastRecordingAgo = 600
+        val (controller, screen) = openReplay()
+        waitFor("dernier enregistrement") { "il y a 10 min" in screen.text(R.id.status) }
+        ended(screen)
+        waitFor("retour au direct") { screen.isFinishing }
+        controller.close()
+
+        val (again, other) = openReplay()
+        other.press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        waitFor("retour au direct avec la touche droite") { other.isFinishing }
+        again.close()
+    }
+
+    @Test fun replayContinuesAfterALongGap() {
+        val (controller, screen) = openReplay()
+        // Avant l'interruption d'une heure, il y a deux heures.
+        repeat(38) { screen.dispatchKeyEvent(KeyEvent(0, 0, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_LEFT, it)) }
+        fun end() = paths.lastOrNull { it.startsWith("/vod/cam1/") }?.substringAfter("/end/")?.substringBefore("/")?.toDouble() ?: now
+        waitFor("tranche d'avant l'interruption", stepMs = 100) { end() < now - 10_000 }
+        ended(screen)
+        waitFor("tranche d'après l'interruption", stepMs = 100) { end() > now - 7200 }
+        assertFalse(screen.isFinishing)
+        controller.close()
+    }
+
+    @Test fun aRequestLeftBehindIsNotAFailure() {
+        slowMs = 400
+        val camera = openCamera("cam1")
+        settle()
+        camera.get().dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT))
+        val messages = HashSet<String>()
+        waitFor("réponse") { messages += camera.get().text(R.id.events_message); messages.any { it.startsWith("Aucun") } }
+        assertEquals(setOf("Chargement des événements…", "Aucun événement enregistré pour cette caméra."), messages)
+        camera.close()
+    }
+
+    @Test fun anAlertLeftRunningOnTheHomeScreenKeepsItsEnd() {
+        val alert = Event("r0", "cam1", "Personne", now - 100, null, true, "", isAlert = true)
+        val controller = Robolectric.buildActivity(GridActivity::class.java, GridActivity.alertIntent(app, alert, "Caméra 1")).setup().visible()
+        var opened: Intent? = null
+        waitFor("vidéo de l'alerte") { shadowOf(controller.get()).nextStartedActivity?.also { opened = it } != null }
+        val end = opened!!.getStringExtra("clip")!!.substringAfter("/end/").substringBefore("/").toDouble()
+        assertEquals("fin de l'alerte, avec sa marge", now - 75, end, 0.1)
+        controller.close()
+    }
+
+    @Test fun aVideoEndedBehindTheOptionsClosesWithThem() {
+        val event = Event("a", "cam1", "Chat", now - 60, now - 50, true, "a.jpg")
+        val clip = Robolectric.buildActivity(ClipActivity::class.java, ClipActivity.intent(app, app.client()!!, event, "Caméra 1"))
+            .setup().visible().also { it.windowFocusChanged(true) }
+        val screen = clip.get()
+        screen.holdOk()
+        // Un lecteur arrivé à la fin, puisque la vidéo n'est pas décodée ici.
+        val field = ClipActivity::class.java.getDeclaredField("player").apply { isAccessible = true }
+        (field.get(screen) as ExoPlayer).release()
+        field.set(screen, java.lang.reflect.Proxy.newProxyInstance(javaClass.classLoader, arrayOf(ExoPlayer::class.java)) { _, method, _ ->
+            when (method.returnType) {
+                Int::class.java -> Player.STATE_ENDED
+                Long::class.java -> 10_000L
+                Boolean::class.java -> false
+                else -> null
+            }
+        })
+        settle()
+        assertFalse("les options restent", screen.isFinishing)
+        screen.press(KeyEvent.KEYCODE_BACK)
+        assertTrue(screen.isFinishing)
+        clip.close()
     }
 }

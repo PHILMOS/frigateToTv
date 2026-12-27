@@ -12,6 +12,7 @@
     <string name="error_address">Diese Adresse ist ungültig.</string>
     <string name="error_unreachable">Unter %1$s antwortet nichts. Prüfen Sie die Adresse und ob Port 5000 von Frigate im lokalen Netzwerk offen ist.</string>
     <string name="error_login">Frigate verlangt unter dieser Adresse eine Anmeldung. Geben Sie Ihren Benutzernamen und Ihr Passwort ein.</string>
+    <string name="error_server">%1$s antwortet mit einem Fehler. Frigate startet vielleicht gerade.</string>
     <string name="error_not_frigate">%1$s antwortet, aber es ist nicht die Frigate-API.</string>
     <string name="error_retry">Neuer Versuch läuft automatisch…</string>
 
