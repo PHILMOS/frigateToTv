@@ -91,7 +91,7 @@ montrer une image. Saisissez-le avec les flèches et OK, ou avec les touches de 
 - Montre deux ou quatre caméras en direct ensemble.
 - Montre les dernières alertes sur l'écran d'accueil d'Android TV (pas sur celui de Google TV).
 - Peut demander un code PIN à l'ouverture.
-- Se met à jour depuis l'application.
+- Se met à jour depuis l'application, et liste les nouveautés, en anglais, de chaque version que vous avez manquée.
 - Montre des images fixes si le direct n'est pas disponible, et se reconnecte seule.
 
 La mosaïque utilise des images, pas de la vidéo : une télévision ne sait décoder que quelques vidéos à la
@@ -278,7 +278,8 @@ L'APK est dans `app/build/outputs/apk/release/`. Sans `keystore.properties`, il 
 débogage de votre ordinateur. Android refuse une mise à jour signée avec une autre clé que la version installée.
 
 Pour publier une version, augmentez `versionCode` et `versionName`, puis remplacez `tv.apk` et `version.json` sur
-la branche `apk` : c'est là que l'application cherche ses mises à jour.
+la branche `apk` : c'est là que l'application cherche ses mises à jour. Dans `version.json`, écrivez `notes` en anglais et
+placez la version précédente en haut de `history` : l'application les montre avant la mise à jour.
 
 `tools/mock_frigate.py` simule un serveur Frigate pour essayer l'application sans caméras.
 

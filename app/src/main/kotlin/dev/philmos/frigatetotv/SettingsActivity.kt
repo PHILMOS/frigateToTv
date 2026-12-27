@@ -114,11 +114,12 @@ class SettingsActivity : SettingsPage(R.string.settings_title) {
             version.value(getString(R.string.version_checking))
             val reached = app.updater.check(force = true)
             show()
-            when {
-                !reached -> version.value(getString(R.string.update_unreachable))
-                app.updater.available.value == null -> version.value(getString(R.string.version_latest, BuildConfig.VERSION_NAME))
-                else -> startActivity(Intent(this@SettingsActivity, UpdateActivity::class.java))
+            if (!reached) {
+                version.value(getString(R.string.update_unreachable))
+                return@launch
             }
+            if (app.updater.available.value == null) version.value(getString(R.string.version_latest, BuildConfig.VERSION_NAME))
+            startActivity(Intent(this@SettingsActivity, UpdateActivity::class.java))
         }
     }
 }

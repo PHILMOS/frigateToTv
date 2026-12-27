@@ -27,6 +27,10 @@ class Updater(private val app: App, var client: UpdateClient) {
 
     /** La version proposée, ou null si l'application est à jour. */
     val available = MutableStateFlow<AppVersion?>(null)
+
+    /** La dernière version publiée, même si c'est celle-ci. */
+    var latest: AppVersion? = null
+        private set
     private var checkedAt = 0L
 
     /** Ne redemande à GitHub que toutes les six heures, sauf avec [force]. Renvoie faux en cas d'échec. */
@@ -35,6 +39,7 @@ class Updater(private val app: App, var client: UpdateClient) {
         if (!force && checkedAt != 0L && now - checkedAt < PERIOD_MS) return true
         return try {
             val latest = runInterruptible(Dispatchers.IO) { client.latest() }
+            this.latest = latest
             available.value = latest.takeIf { it.code > BuildConfig.VERSION_CODE }
             checkedAt = now
             true
