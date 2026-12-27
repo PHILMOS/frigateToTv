@@ -20,10 +20,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
 import java.io.IOException
 
-/** Tous les événements ou les alertes, à trier par caméra, par objet et par jour. */
+/** Les événements, les alertes ou les vidéos gardées, à trier par caméra, par objet et par jour. */
 class EventsActivity : AlertActivity() {
     private enum class Kind(val title: Int) {
-        EVENTS(R.string.filter_events), ALERTS(R.string.filter_alerts), UNSEEN(R.string.filter_unseen)
+        EVENTS(R.string.filter_events), ALERTS(R.string.filter_alerts), UNSEEN(R.string.filter_unseen), KEPT(R.string.filter_kept)
     }
 
     private lateinit var kindButton: TextView
@@ -77,7 +77,7 @@ class EventsActivity : AlertActivity() {
         }
         markSeen.setOnClickListener { askMarkSeen() }
 
-        adapter = EventAdapter(this, { "${cameraName(it)} · ${it.title}" }, ::onFocused) {
+        adapter = EventAdapter(this, { if (it.video != null) it.title else "${cameraName(it)} · ${it.title}" }, ::onFocused) {
             startActivity(ClipActivity.intent(this, client, it, cameraName(it)))
         }
         list.layoutManager = GridLayoutManager(this, COLUMNS)
@@ -116,6 +116,8 @@ class EventsActivity : AlertActivity() {
         cameraButton.text = nameOf(camera)
         objectButton.text = nameOf(label)
         dayButton.text = nameOf(day)
+        // Frigate ne dit pas quel objet montre une vidéo gardée.
+        objectButton.visibility = if (kind == Kind.KEPT) View.GONE else View.VISIBLE
         show(emptyList())
         complete = false
         message.setText(R.string.events_loading)
@@ -131,11 +133,17 @@ class EventsActivity : AlertActivity() {
         loading = lifecycleScope.launch {
             try {
                 val page = runInterruptible(Dispatchers.IO) {
-                    if (kind == Kind.EVENTS) client.events(cameras, label, day, before)
-                    else client.alerts(cameras, label, day, before, unseenOnly = kind == Kind.UNSEEN)
+                    when (kind) {
+                        Kind.EVENTS -> client.events(cameras, label, day, before)
+                        Kind.KEPT -> client.kept().filter { kept ->
+                            (cameras == null || cameras.any { it.id == kept.camera }) && (day == null || kept.start in day)
+                        }
+                        else -> client.alerts(cameras, label, day, before, unseenOnly = kind == Kind.UNSEEN)
+                    }
                 }
-                complete = page.size < FrigateClient.EVENTS_PAGE
-                message.setText(R.string.filter_none)
+                // Les vidéos gardées arrivent toutes d'un coup.
+                complete = kind == Kind.KEPT || page.size < FrigateClient.EVENTS_PAGE
+                message.setText(if (kind == Kind.KEPT) R.string.filter_kept_none else R.string.filter_none)
                 show((events + page).distinctBy { it.id })
             } catch (_: IOException) {
                 message.setText(R.string.events_failed)

@@ -46,6 +46,7 @@ class RemoteControlTest {
     private val app get() = RuntimeEnvironment.getApplication() as App
     @Volatile private var newAlert = false
     private val seen = ConcurrentLinkedQueue<String>()
+    private val kept = ConcurrentLinkedQueue<String>()
     private val now = System.currentTimeMillis() / 1000.0
 
     private fun event(camera: String, i: Int) =
@@ -75,6 +76,13 @@ class RemoteControlTest {
                         val range = if (camera == "cam2") IntRange.EMPTY else first until if (first == 0) 50 else 60
                         MockResponse().setBody(range.joinToString(",", "[", "]") { event(camera, it) })
                     }
+                    path.startsWith("/api/export/") -> {
+                        kept += "${request.method} $path ${request.body.readUtf8()}"
+                        MockResponse().setBody("{}")
+                    }
+                    path == "/api/exports" -> MockResponse().setBody(
+                        """[{"id":"cam1_a","camera":"cam1","name":"Caméra 1 · Chat · 27/12/2026 10:00","date":${now - 65},"in_progress":false,
+                            "video_path":"/media/frigate/exports/cam1_a.mp4","thumb_path":"/media/frigate/clips/export/cam1_a.webp"}]""")
                     path == "/api/reviews/viewed" -> {
                         val ids = org.json.JSONObject(request.body.readUtf8()).getJSONArray("ids")
                         repeat(ids.length()) { seen += ids.getString(it) }
@@ -380,23 +388,76 @@ class RemoteControlTest {
         controller.close()
     }
 
-    @Test fun holdingOkZoomsTheReplay() {
+    private fun Activity.holdOk() {
+        repeat(5) { dispatchKeyEvent(KeyEvent(0, 0, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_CENTER, it)) }
+        dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DPAD_CENTER))
+        settle()
+    }
+
+    private fun lastDialog() = org.robolectric.shadows.ShadowDialog.getLatestDialog() as android.app.AlertDialog
+
+    @Test fun holdingOkOpensTheReplayOptions() {
         val controller = Robolectric.buildActivity(ReplayActivity::class.java, ReplayActivity.intent(app, app.cameras[0])).setup().visible()
+        controller.windowFocusChanged(true)
         val screen = controller.get()
         val video = screen.findViewById<View>(R.id.video)
         fun paused() = "❚❚" in screen.text(R.id.status)
+        fun focus() = screen.window.decorView.findFocus()?.id
         settle()
         screen.press(KeyEvent.KEYCODE_DPAD_CENTER)
         assertTrue("appui court", paused())
-        repeat(5) { screen.dispatchKeyEvent(KeyEvent(0, 0, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_CENTER, it)) }
-        screen.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DPAD_CENTER))
-        settle()
-        assertEquals(3840, video.layoutParams.width)
+        screen.holdOk()
         assertTrue("reste en pause", paused())
+        assertEquals(R.id.option_speed, focus())
+        screen.press(KeyEvent.KEYCODE_DPAD_CENTER)
+        assertEquals("Vitesse × 2", screen.text(R.id.option_speed))
+        assertTrue(paused() && "× 2" in screen.text(R.id.status))
+        screen.capture("options-revoir")
+        screen.press(KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_DPAD_CENTER)
+        assertEquals("Vitesse × ½", screen.text(R.id.option_speed))
+        screen.press(KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_CENTER)
+        shadowOf(lastDialog()).clickOnItem(lastDialog().listView.count - 2)
+        waitFor("vidéo gardée") { "Frigate garde" in screen.text(R.id.status) }
+        val (from, to) = Regex("start/([\\d.]+)/end/([\\d.]+)").find(kept.single())!!.destructured
+        assertTrue("5 minutes, sans dépasser le présent", to.toDouble() - from.toDouble() in 150.0..301.0)
+        assertTrue(kept.single(), "POST /api/export/cam1/" in kept.single() && "Caméra 1 · " in kept.single())
+        screen.holdOk()
+        screen.press(KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_CENTER)
+        assertEquals(3840, video.layoutParams.width)
         assertEquals(View.GONE, screen.findViewById<View>(R.id.info).visibility)
         screen.press(KeyEvent.KEYCODE_BACK)
         assertEquals(1920, video.layoutParams.width)
+        screen.holdOk()
+        screen.press(KeyEvent.KEYCODE_BACK)
+        assertEquals(View.GONE, screen.findViewById<View>(R.id.options).visibility)
         assertFalse(screen.isFinishing)
+        controller.close()
+    }
+
+    @Test fun anEventCanBeKeptAndSeenAgain() {
+        val event = Event("a", "cam1", "Chat", now - 60, now - 50, true, "a.jpg")
+        val clip = Robolectric.buildActivity(ClipActivity::class.java, ClipActivity.intent(app, app.client()!!, event, "Caméra 1"))
+            .setup().visible().also { it.windowFocusChanged(true) }
+        clip.get().holdOk()
+        clip.get().capture("options-alerte")
+        clip.get().press(KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_CENTER)
+        waitFor("vidéo gardée") { "Frigate garde" in clip.get().text(R.id.status) }
+        assertTrue(kept.single(), "Caméra 1 · Chat · " in kept.single())
+        clip.close()
+
+        val controller = Robolectric.buildActivity(EventsActivity::class.java).setup().visible().also { it.windowFocusChanged(true) }
+        val screen = controller.get()
+        screen.findViewById<View>(R.id.filter_kind).performClick()
+        shadowOf(lastDialog()).clickOnItem(3)
+        waitFor("vidéo") { screen.list(R.id.events).childCount == 1 }
+        assertEquals(View.GONE, screen.findViewById<View>(R.id.filter_object).visibility)
+        screen.capture("videos-gardees")
+        screen.list(R.id.events).getChildAt(0).performClick()
+        val opened = shadowOf(screen).nextStartedActivity
+        assertTrue(opened.getStringExtra("clip")!!.endsWith("/exports/cam1_a.mp4"))
+        val again = Robolectric.buildActivity(ClipActivity::class.java, opened).setup().visible()
+        assertEquals("déjà gardée", View.GONE, again.get().findViewById<View>(R.id.option_keep).visibility)
+        again.close()
         controller.close()
     }
 

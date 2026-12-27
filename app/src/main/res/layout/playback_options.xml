@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/options"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="12dp"
+    android:orientation="horizontal"
+    android:paddingHorizontal="40dp"
+    android:visibility="gone">
+
+    <TextView
+        android:id="@+id/option_speed"
+        style="@style/HeaderButton"
+        android:layout_marginEnd="12dp" />
+
+    <TextView
+        android:id="@+id/option_keep"
+        style="@style/HeaderButton"
+        android:layout_marginEnd="12dp"
+        android:text="@string/option_keep" />
+
+    <TextView
+        android:id="@+id/option_zoom"
+        style="@style/HeaderButton"
+        android:layout_marginEnd="12dp"
+        android:text="@string/action_zoom" />
+
+    <TextView
+        android:id="@+id/option_sound"
+        style="@style/HeaderButton" />
+</LinearLayout>

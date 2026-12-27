@@ -1,5 +1,6 @@
 package dev.philmos.frigatetotv
 
+import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -29,8 +30,9 @@ import kotlinx.coroutines.runInterruptible
 import java.io.IOException
 
 /**
- * Remonte le temps sur une caméra. Une frise montre les alertes de la journée, et haut et bas passent de l'une à l'autre. Les enregistrements sont lus par tranches d'une demi-heure autour de
- * l'heure demandée, et l'écran se ferme en revenant au présent.
+ * Remonte le temps sur une caméra. Une frise montre les alertes de la journée, et haut et bas passent de l'une
+ * à l'autre. Les enregistrements sont lus par tranches d'une demi-heure autour de l'heure demandée, et l'écran
+ * se ferme en revenant au présent.
  */
 @OptIn(UnstableApi::class)
 class ReplayActivity : AlertActivity() {
@@ -43,9 +45,7 @@ class ReplayActivity : AlertActivity() {
     private lateinit var camera: Camera
 
     private lateinit var zoom: ZoomControl
-    /** OK est enfoncé, et [held] s'il l'est depuis assez longtemps pour avoir ouvert le zoom. */
-    private var pressed = false
-    private var held = false
+    private lateinit var options: PlaybackOptions
     private var player: ExoPlayer? = null
     private var timeline: Timeline? = null
     /** Heure demandée mais pas encore à l'écran. */
@@ -82,6 +82,7 @@ class ReplayActivity : AlertActivity() {
         status = findViewById(R.id.status)
         dayView = findViewById(R.id.day)
         zoom = ZoomControl(this, root, video)
+        options = PlaybackOptions(this, zoom, { pause(!paused); showInfo() }, ::chooseWhatToKeep, ::say, ::showInfo)
         findViewById<TextView>(R.id.name).text = getString(R.string.replay_title, camera.name)
         time = savedInstanceState?.getDouble(STATE_TIME) ?: (now() - STEP_S)
     }
@@ -96,10 +97,10 @@ class ReplayActivity : AlertActivity() {
         if (isFinishing) return
         player = ExoPlayer.Builder(this).build().also {
             it.setVideoSurfaceView(video)
-            it.volume = if (app.sound) 1f else 0f
             it.playWhenReady = !paused
             it.addListener(listener)
         }
+        options.player = player
         goTo(time, forward = false, wait = 0)
         ticker = lifecycleScope.launch {
             while (true) {
@@ -115,6 +116,7 @@ class ReplayActivity : AlertActivity() {
         jumping?.cancel()
         marking?.cancel()
         ticker?.cancel()
+        options.player = null
         player?.release()
         player = null
         timeline = null
@@ -198,22 +200,12 @@ class ReplayActivity : AlertActivity() {
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
-        if (zoom.onKey(event)) return true
+        options.onKeyDown(event)?.let { return it }
         val first = event.repeatCount == 0
         note = null
         when (keyCode) {
             KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_MEDIA_REWIND -> move(-step(event.repeatCount))
             KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> move(step(event.repeatCount))
-            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> {
-                // Un appui court met en pause, et on ne sait qu'il est court qu'au relâchement.
-                if (first) {
-                    pressed = true
-                    held = false
-                } else if (pressed && !held) {
-                    startZoom()
-                }
-                return true
-            }
             KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> if (first) pause(!paused)
             KeyEvent.KEYCODE_MEDIA_PLAY -> pause(false)
             KeyEvent.KEYCODE_MEDIA_PAUSE -> pause(true)
@@ -225,21 +217,7 @@ class ReplayActivity : AlertActivity() {
         return true
     }
 
-    override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
-        if (keyCode != KeyEvent.KEYCODE_DPAD_CENTER && keyCode != KeyEvent.KEYCODE_ENTER) return super.onKeyUp(keyCode, event)
-        if (pressed && !held && !event.isCanceled) {
-            pause(!paused)
-            showInfo()
-        }
-        pressed = false
-        return true
-    }
-
-    private fun startZoom() {
-        held = true
-        zoom.start()
-        updateInfo()
-    }
+    override fun onKeyUp(keyCode: Int, event: KeyEvent) = options.onKeyUp(event) || super.onKeyUp(keyCode, event)
 
     /** Une touche maintenue va de plus en plus vite : 30 secondes, 5 minutes, puis 20 minutes à la fois. */
     private fun step(repeat: Int) = when {
@@ -297,6 +275,31 @@ class ReplayActivity : AlertActivity() {
         }
     }
 
+    /** Propose ce qui se passe à cette heure, ou une durée autour. */
+    private fun chooseWhatToKeep() {
+        val shown = target ?: time
+        val current = dayView.activityAt(shown)
+        val choices = listOfNotNull(
+            current?.let { getString(R.string.keep_event, it.title) to client.clipRange(it) },
+            *KEEP_MINUTES.map {
+                resources.getQuantityString(R.plurals.keep_minutes, it, it) to (shown - it * 30 to minOf(now(), shown + it * 30))
+            }.toTypedArray(),
+        )
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.keep_title, EventTime.precise(shown)))
+            .setItems(choices.map { it.first }.toTypedArray()) { _, i ->
+                val (from, to) = choices[i].second
+                val name = listOfNotNull(camera.name, current?.title?.takeIf { i == 0 }, EventTime.stamp(from))
+                options.keep(camera.id, from, to, name.joinToString(" · "))
+            }
+            .show()
+    }
+
+    private fun say(message: Int?) {
+        note = message
+        showInfo()
+    }
+
     private fun pause(value: Boolean) {
         paused = value
         player?.playWhenReady = !value
@@ -315,6 +318,7 @@ class ReplayActivity : AlertActivity() {
         dayView.time = shown
         status.text = listOfNotNull(
             (if (paused) "❚❚ " else "") + EventTime.precise(shown),
+            options.speedName,
             EventTime.ago(shown),
             dayView.activityAt(shown)?.title,
             when {
@@ -324,13 +328,15 @@ class ReplayActivity : AlertActivity() {
                 else -> null
             },
         ).joinToString("   ·   ")
-        val stay = paused || problem != null || target != null || player.playbackState != Player.STATE_READY
+        val stay = paused || options.open || problem != null || target != null || player.playbackState != Player.STATE_READY
         info.visibility = if (zoom.active) View.GONE else if (stay || System.nanoTime() / 1_000_000 < hideAt) View.VISIBLE else View.GONE
     }
 
     private fun now() = System.currentTimeMillis() / 1000.0
 
     companion object {
+        /** Durées proposées pour garder un enregistrement. */
+        private val KEEP_MINUTES = listOf(1, 5, 30)
         private const val STATE_TIME = "time"
         private const val STEP_S = 30.0
         private const val BEFORE_S = 600

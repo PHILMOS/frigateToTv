@@ -15,6 +15,8 @@ sur une télévision du réseau local. Pas de limite sur le nombre de caméras.
 - Annonce une nouvelle alerte par un bandeau, quand l'application est ouverte.
 - Permet de mettre des caméras en premier, ou de les masquer sur cette télévision.
 - Remonte le temps sur une caméra, dans les enregistrements de Frigate, avec une frise des alertes de la journée.
+- Lit les enregistrements au ralenti ou jusqu'à 8 fois plus vite.
+- Garde une vidéo dans la page « Exporter » de Frigate, à l'abri de l'effacement automatique, et la relit.
 - Agrandit une partie de l'image, en direct ou dans les enregistrements.
 - Fait défiler les caméras en plein écran, avec une durée au choix.
 - S'ouvre sur la mosaïque, la multi-vue, la ronde ou une caméra.
@@ -59,7 +61,7 @@ télévision, puis lancez `adb connect ADRESSE_DE_LA_TV` et `adb install Frigate
 | Revoir | Bas, haut | Alerte précédente, suivante |
 | Multi-vue | Flèches, OK | Choisir une caméra ou une autre page, l'ouvrir en plein écran |
 | Enregistrement, revoir | OK | Pause |
-| Revoir | OK maintenu | Zoom |
+| Enregistrement, revoir | OK maintenu, ou menu | Options : vitesse, garder, zoom, son |
 | Zoom | Flèches, OK, retour | Déplacer l'image, changer l'agrandissement (2 à 4 fois), quitter |
 | Enregistrement | Haut | Son |
 

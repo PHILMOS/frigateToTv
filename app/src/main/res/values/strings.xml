@@ -58,6 +58,8 @@
     <string name="filter_events">Tous les événements</string>
     <string name="filter_alerts">Alertes</string>
     <string name="filter_unseen">Alertes non vues</string>
+    <string name="filter_kept">Vidéos gardées</string>
+    <string name="filter_kept_none">Aucune vidéo gardée ne correspond à ces choix.</string>
     <string name="filter_cameras">Toutes les caméras</string>
     <string name="filter_objects">Tous les objets</string>
     <string name="filter_days">Tous les jours</string>
@@ -75,7 +77,7 @@
     <string name="clip_loading">Chargement…</string>
     <string name="clip_none">Image seule, sans enregistrement vidéo</string>
     <string name="clip_failed">Enregistrement indisponible</string>
-    <string name="clip_help">◀ ▶ 5 secondes   ·   OK pause   ·   ▲ son</string>
+    <string name="clip_help">◀ ▶ 5 secondes   ·   ▲ son   ·   OK pause, maintenu : options</string>
 
     <string name="settings_title">Réglages</string>
     <string name="settings_alerts">Alertes en direct</string>
@@ -125,11 +127,23 @@
     <string name="action_tour_stop">Arrêter la ronde</string>
     <string name="action_quality">Qualité : %1$s</string>
 
+    <string name="option_speed">Vitesse %1$s</string>
+    <string name="option_keep">Garder</string>
+    <string name="keep_title">Garder autour de %1$s</string>
+    <string name="keep_event">Seulement : %1$s</string>
+    <plurals name="keep_minutes">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="many">%1$d minutes</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
+    <string name="keep_asking">Demande à Frigate…</string>
+    <string name="keep_done">Frigate garde cette vidéo : voir Événements, Vidéos gardées</string>
+    <string name="keep_failed">Frigate n\'a pas pu garder cette vidéo</string>
     <string name="zoom_hint">Zoom × %1$d   ·   Flèches déplacer   ·   OK agrandir   ·   Retour quitter</string>
     <string name="tour_status">Ronde, %1$d s par caméra</string>
 
     <string name="replay_title">%1$s, en différé</string>
-    <string name="replay_help">◀ ▶ 30 s   ·   ▼ ▲ alertes   ·   OK pause, maintenu : zoom</string>
+    <string name="replay_help">◀ ▶ 30 s   ·   ▼ ▲ alertes   ·   OK pause, maintenu : options</string>
     <string name="replay_no_previous">Aucune alerte plus ancienne</string>
     <string name="replay_no_next">Aucune alerte plus récente</string>
     <string name="replay_none">Rien d\'enregistré à cette heure</string>
