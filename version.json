@@ -1,6 +1,10 @@
 {
-  "versionCode": 12,
-  "versionName": "1.11",
-  "notes": "Connexion facultative à Frigate avec un nom d'utilisateur et un mot de passe : Réglages, Serveur Frigate.",
-  "notesEn": "Optional sign-in to Frigate with a user name and a password: Settings, Frigate server."
+  "versionCode": 13,
+  "versionName": "1.12",
+  "notes": "L'application parle aussi allemand, espagnol, italien et néerlandais : Réglages, Langue.",
+  "notesEn": "The app now also speaks German, Spanish, Italian and Dutch: Settings, Language.",
+  "notesDe": "Die App gibt es jetzt auch auf Deutsch, Spanisch, Italienisch und Niederländisch: Einstellungen, Sprache.",
+  "notesEs": "La aplicación ya está también en alemán, español, italiano y neerlandés: Ajustes, Idioma.",
+  "notesIt": "L'app è ora disponibile anche in tedesco, spagnolo, italiano e olandese: Impostazioni, Lingua.",
+  "notesNl": "De app is er nu ook in het Duits, Spaans, Italiaans en Nederlands: Instellingen, Taal."
 }
