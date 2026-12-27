@@ -7,9 +7,7 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.media3.common.Player
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runInterruptible
 import java.io.IOException
 
 /**
@@ -144,7 +142,7 @@ class PlaybackOptions(
         // La vidéo peut finir, et l'écran se fermer, avant la réponse de Frigate.
         activity.app.scope.launch {
             val answer = try {
-                runInterruptible(Dispatchers.IO) { client.keep(camera, from, to, name) }
+                reading { client.keep(camera, from, to, name) }
                 R.string.keep_done
             } catch (_: IOException) {
                 R.string.keep_failed

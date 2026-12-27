@@ -21,12 +21,11 @@ import dev.philmos.frigatetotv.core.Camera
 import dev.philmos.frigatetotv.core.Day
 import dev.philmos.frigatetotv.core.EventTime
 import dev.philmos.frigatetotv.core.FrigateClient
+import dev.philmos.frigatetotv.core.Recording
 import dev.philmos.frigatetotv.core.Timeline
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runInterruptible
 import java.io.IOException
 
 /**
@@ -136,12 +135,15 @@ class ReplayActivity : AlertActivity() {
         override fun onPlaybackStateChanged(state: Int) {
             val end = timeline?.end ?: return
             // La tranche est finie : la suivante, ou le direct si l'on a rattrapé le présent.
-            if (state == Player.STATE_ENDED) if (now() - end < LIVE_S) finish() else goTo(end + 0.1, forward = true, wait = 0)
+            if (state == Player.STATE_ENDED) if (now() - end < LIVE_S) finish() else goTo(end + 0.1, forward = true, wait = 0, toLive = true)
         }
     }
 
-    /** Va à une heure donnée. [wait] laisse le temps d'appuyer plusieurs fois avant de charger. */
-    private fun goTo(wanted: Double, forward: Boolean, wait: Long = 350) {
+    /**
+     * Va à une heure donnée. [wait] laisse le temps d'appuyer plusieurs fois avant de charger. Avec [toLive], s'il n'y
+     * a plus rien d'enregistré après cette heure, l'écran se ferme pour revenir au direct.
+     */
+    private fun goTo(wanted: Double, forward: Boolean, wait: Long = 350, toLive: Boolean = false) {
         jumping?.cancel()
         target = wanted
         showInfo()
@@ -159,9 +161,9 @@ class ReplayActivity : AlertActivity() {
                 }
             }
             try {
-                val found = find(wanted, forward)
+                val found = if (toLive) findNext(wanted) else find(wanted, forward)
                 if (found == null) {
-                    fail(R.string.replay_none)
+                    if (toLive) finish() else fail(R.string.replay_none)
                     return@launch
                 }
                 val (chunk, start) = found
@@ -188,16 +190,30 @@ class ReplayActivity : AlertActivity() {
 
     /** La tranche à lire et l'heure de départ, en franchissant s'il le faut une interruption. */
     private suspend fun find(wanted: Double, forward: Boolean): Pair<Timeline, Double>? {
-        suspend fun read(from: Double, to: Double) =
-            runInterruptible(Dispatchers.IO) { client.recordings(camera.id, from, minOf(to, now())) }
-
         val near = read(wanted - BEFORE_S, wanted + AFTER_S)
         Timeline.snap(near, wanted, forward)?.let { return Timeline(near) to it }
         val far = read(wanted - FAR_S, wanted + FAR_S)
         val start = Timeline.snap(far, wanted, forward) ?: Timeline.snap(far, wanted, !forward) ?: return null
-        val around = far.filter { it.end > start - BEFORE_S && it.start < start + AFTER_S }
-        return Timeline(around) to start
+        return around(far, start) to start
     }
+
+    /** Comme [find], mais seulement vers l'avant : sans mouvement, une caméra peut n'avoir rien enregistré pendant des jours. */
+    private suspend fun findNext(wanted: Double): Pair<Timeline, Double>? {
+        val near = read(wanted - BEFORE_S, wanted + AFTER_S)
+        Timeline.snap(near, wanted, forward = true)?.let { return Timeline(near) to it }
+        var from = wanted
+        while (from < now()) {
+            val far = read(from, from + FAR_S)
+            Timeline.snap(far, wanted, forward = true)?.let { return around(far, it) to it }
+            from += FAR_S
+        }
+        return null
+    }
+
+    private suspend fun read(from: Double, to: Double) = reading { client.recordings(camera.id, from, minOf(to, now())) }
+
+    private fun around(recordings: List<Recording>, start: Double) =
+        Timeline(recordings.filter { it.end > start - BEFORE_S && it.start < start + AFTER_S })
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         options.onKeyDown(event)?.let { return it }
@@ -228,7 +244,8 @@ class ReplayActivity : AlertActivity() {
 
     private fun move(seconds: Double) {
         val wanted = (target ?: time) + seconds
-        if (seconds > 0 && wanted > now() - LIVE_S / 2) finish() else goTo(wanted, forward = seconds > 0)
+        if (seconds > 0 && wanted > now() - LIVE_S / 2) finish()
+        else goTo(wanted, forward = seconds > 0, toLive = seconds > 0)
     }
 
     /** Va à l'alerte voisine. Au-delà de la journée affichée, il faut la demander à Frigate. */
@@ -243,7 +260,7 @@ class ReplayActivity : AlertActivity() {
         }
         jumping = lifecycleScope.launch {
             try {
-                val found = runInterruptible(Dispatchers.IO) {
+                val found = reading {
                     if (forward) AlertJump.next(client.activities(camera, from, now()), from)
                     else client.alerts(listOf(camera), before = AlertJump.previousLimit(from), limit = 1).firstOrNull()
                 }
@@ -268,7 +285,7 @@ class ReplayActivity : AlertActivity() {
             // En remontant vite plusieurs jours, seul celui où l'on s'arrête est lu.
             delay(MARKS_WAIT_MS)
             try {
-                dayView.show(day, runInterruptible(Dispatchers.IO) { client.activities(camera, day.start, day.end) })
+                dayView.show(day, reading { client.activities(camera, day.start, day.end) })
             } catch (_: IOException) {
                 // La lecture marche sans la frise : nouvel essai au prochain changement de jour ou dans une minute.
             }

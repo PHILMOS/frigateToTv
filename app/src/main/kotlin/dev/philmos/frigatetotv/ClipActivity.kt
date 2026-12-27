@@ -190,6 +190,8 @@ class ClipActivity : AlertActivity() {
     }
 
     private fun showInfo() {
+        // La vidéo a fini pendant que les options étaient ouvertes.
+        if (!options.open && player?.playbackState == Player.STATE_ENDED) finish()
         hideAt = System.nanoTime() / 1_000_000 + INFO_MS
         updateInfo()
     }

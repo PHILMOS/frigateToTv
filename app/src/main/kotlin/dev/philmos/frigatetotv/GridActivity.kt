@@ -20,10 +20,8 @@ import dev.philmos.frigatetotv.core.Event
 import dev.philmos.frigatetotv.core.FrigateClient
 import dev.philmos.frigatetotv.core.FrigateException
 import dev.philmos.frigatetotv.core.GridColumns
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runInterruptible
 import java.io.IOException
 
 /** Mosaïque de toutes les caméras, sous une barre avec le nombre d'activités et les dernières alertes. */
@@ -168,7 +166,20 @@ class GridActivity : AlertActivity() {
             thumbnail = data.getQueryParameter("image").orEmpty(),
             unseen = id.isNotEmpty(),
         )
-        startActivity(ClipActivity.intent(this, client, alert, data.getQueryParameter("name").orEmpty()))
+        lifecycleScope.launch {
+            startActivity(ClipActivity.intent(this@GridActivity, client, ended(client, alert), data.getQueryParameter("name").orEmpty()))
+        }
+    }
+
+    /** L'accueil a pu garder une alerte en cours, finie depuis : sans sa fin, la vidéo irait jusqu'à maintenant. */
+    private suspend fun ended(client: FrigateClient, alert: Event): Event {
+        if (alert.end != null) return alert
+        return try {
+            val latest = reading { client.alerts(null, before = alert.start + 1, limit = SAME_TIME) }
+            alert.copy(end = latest.find { it.id == alert.id }?.end)
+        } catch (_: IOException) {
+            alert
+        }
     }
 
     private fun openSetup() = setup.launch(Intent(this, SetupActivity::class.java))
@@ -177,7 +188,7 @@ class GridActivity : AlertActivity() {
     private suspend fun keepCamerasFresh(client: FrigateClient) {
         while (true) {
             try {
-                val latest = runInterruptible(Dispatchers.IO) { client.cameras() }
+                val latest = reading { client.cameras() }
                 message.visibility = View.GONE
                 // La surveillance des alertes a pu lire la liste avant : seul compte ce qui est à l'écran.
                 val stale = latest != app.allCameras || adapter.cameras != app.cameras
@@ -206,7 +217,7 @@ class GridActivity : AlertActivity() {
             try {
                 val shown = app.shownCameras
                 val since = System.currentTimeMillis() / 1000.0 - ACTIVITY_DAYS * 86_400
-                val (activity, alerts) = runInterruptible(Dispatchers.IO) {
+                val (activity, alerts) = reading {
                     client.activity(since, shown) to client.lastAlerts(ALERTS, shown)
                 }
                 showAlerts(activity, alerts)
@@ -283,6 +294,8 @@ class GridActivity : AlertActivity() {
         private const val UPDATE_MS = 3_600_000L
         private const val ALERTS_MS = 30_000L
         private const val ALERTS = 10
+        /** Plusieurs caméras peuvent donner une alerte au même instant. */
+        private const val SAME_TIME = 20
         private const val ACTIVITY_DAYS = 2
     }
 }

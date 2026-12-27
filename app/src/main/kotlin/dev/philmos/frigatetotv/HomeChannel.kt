@@ -65,7 +65,7 @@ class HomeChannel(private val app: App) {
     suspend fun refresh() {
         val client = app.client() ?: return
         try {
-            val alerts = runInterruptible(Dispatchers.IO) {
+            val alerts = reading {
                 if (app.allCameras.isEmpty()) app.allCameras = client.cameras()
                 client.lastAlerts(COUNT, app.cameras.takeIf { it.isNotEmpty() })
             }

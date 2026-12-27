@@ -14,7 +14,7 @@ import java.util.concurrent.TimeUnit
 import javax.net.ssl.SSLException
 
 class FrigateException(val reason: Reason, cause: Throwable? = null) : IOException(reason.name, cause) {
-    enum class Reason { UNREACHABLE, LOGIN_REQUIRED, LOGIN_REFUSED, UNTRUSTED, NOT_SECURE, NOT_FRIGATE }
+    enum class Reason { UNREACHABLE, LOGIN_REQUIRED, LOGIN_REFUSED, UNTRUSTED, NOT_SECURE, SERVER_ERROR, NOT_FRIGATE }
 
     /** Empreinte du certificat à accepter, avec [Reason.UNTRUSTED]. */
     val fingerprint get() = generateSequence(cause) { it.cause }.filterIsInstance<UntrustedCertificateException>().firstOrNull()?.fingerprint
@@ -42,6 +42,7 @@ class FrigateClient(val baseUrl: HttpUrl, val http: OkHttpClient) {
                             if (http.authenticator is FrigateLogin) FrigateException.Reason.LOGIN_REFUSED
                             else FrigateException.Reason.LOGIN_REQUIRED
                         )
+                    response.code >= 500 -> throw FrigateException(FrigateException.Reason.SERVER_ERROR)
                     !response.isSuccessful -> throw FrigateException(FrigateException.Reason.NOT_FRIGATE)
                     else -> response.body!!.string()
                 }

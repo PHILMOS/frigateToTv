@@ -12,6 +12,7 @@
     <string name="error_address">Dit adres is niet geldig.</string>
     <string name="error_unreachable">Er antwoordt niets op %1$s. Controleer het adres en of poort 5000 van Frigate openstaat op het lokale netwerk.</string>
     <string name="error_login">Frigate vraagt op dit adres om in te loggen. Voer je gebruikersnaam en wachtwoord in.</string>
+    <string name="error_server">%1$s antwoordt met een fout. Misschien is Frigate aan het opstarten.</string>
     <string name="error_not_frigate">%1$s antwoordt, maar het is niet de API van Frigate.</string>
     <string name="error_retry">Er wordt automatisch opnieuw geprobeerd…</string>
 

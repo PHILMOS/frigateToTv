@@ -6,8 +6,6 @@ import android.util.LruCache
 import dev.philmos.frigatetotv.core.Camera
 import dev.philmos.frigatetotv.core.Event
 import dev.philmos.frigatetotv.core.FrigateClient
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import java.io.IOException
@@ -36,7 +34,7 @@ class ImageCache {
     /** Image quelconque de Frigate, non gardée, ou null si elle n'a pas pu être obtenue. */
     suspend fun image(client: FrigateClient, path: String): Bitmap? = slots.withPermit {
         try {
-            runInterruptible(Dispatchers.IO) {
+            reading {
                 val bytes = client.image(path)
                 BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
             }
@@ -48,7 +46,7 @@ class ImageCache {
     /** Renvoie null si l'image n'a pas pu être obtenue. */
     suspend fun load(client: FrigateClient, camera: Camera, height: Int): Picture? = slots.withPermit {
         try {
-            runInterruptible(Dispatchers.IO) {
+            reading {
                 val snapshot = client.snapshot(camera, height)
                 BitmapFactory.decodeByteArray(snapshot.jpeg, 0, snapshot.jpeg.size)
                     ?.let { Picture(it, snapshot.offline) }

@@ -10,10 +10,8 @@ import androidx.lifecycle.lifecycleScope
 import dev.philmos.frigatetotv.core.Credentials
 import dev.philmos.frigatetotv.core.FrigateException
 import dev.philmos.frigatetotv.core.ServerAddress
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runInterruptible
 import okhttp3.HttpUrl
 
 class SetupActivity : LocalizedActivity() {
@@ -68,7 +66,7 @@ class SetupActivity : LocalizedActivity() {
         attempt?.cancel()
         attempt = lifecycleScope.launch {
             try {
-                val cameras = runInterruptible(Dispatchers.IO) { app.client(url, credentials, certificate).cameras() }
+                val cameras = reading { app.client(url, credentials, certificate).cameras() }
                 app.connected(address, credentials, certificate)
                 app.images.clear()
                 app.allCameras = cameras

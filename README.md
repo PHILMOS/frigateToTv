@@ -208,6 +208,7 @@ restart Frigate after changing them.
 | *Frigate refused the login* | Check the user name and the password by signing in to Frigate from a phone. After several failures, wait a minute: Frigate may block attempts for a while. |
 | *The certificate of Frigate is new or has changed* | This is normal after reinstalling or updating Frigate. Open *Settings > Frigate server*, choose *Connect* and accept the new one. If you have changed nothing in Frigate, check first which device has this address. |
 | *No secure connection at this address* | TLS is off in Frigate: enter the address with `http://` in front, as the message shows. Before Android 10, the TV cannot open Frigate's secure connection. |
+| *… answers with an error. Frigate may be starting up* | Wait a minute: the app tries again by itself. If the message stays, look at the Frigate logs. |
 | *… answers, but it is not the Frigate API* | Another device or service answers at this address. Check the IP address and the port. |
 | *This address is not valid* | Enter only the address, without spaces, for example `192.168.1.10`. |
 
