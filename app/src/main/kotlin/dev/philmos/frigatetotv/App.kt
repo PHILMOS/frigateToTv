@@ -99,7 +99,7 @@ class App : Application() {
         languageChanged()
     }
 
-    /** Langue choisie, ou null pour suivre la télévision : en français si elle l'est, sinon en anglais. */
+    /** Langue choisie, ou null pour suivre la télévision : en anglais si l'application n'a pas sa langue. */
     var language: Language?
         get() = Language.entries.find { it.name == prefs.getString("language", null) }
         set(value) {
@@ -109,7 +109,7 @@ class App : Application() {
         }
 
     private fun languageChanged() {
-        Language.current = if (localized().getString(R.string.language_code) == "fr") Language.FRENCH else Language.ENGLISH
+        Language.current = Language.of(localized().getString(R.string.language_code))
     }
 
     val account by lazy { Account(this) }

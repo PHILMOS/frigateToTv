@@ -9,9 +9,13 @@ import org.json.JSONObject
 import java.io.IOException
 import java.io.InputStream
 
-/** [notes] est en français, et [notesEn] en anglais si la version en a. */
-data class AppVersion(val code: Int, val name: String, val notes: String, val notesEn: String = "") {
-    val localNotes get() = if (Language.current == Language.ENGLISH) notesEn.ifEmpty { notes } else notes
+/** [notes] est en français, et [translations] dans les autres langues que donne la version. */
+data class AppVersion(val code: Int, val name: String, val notes: String, val translations: Map<Language, String> = emptyMap()) {
+    /** À défaut de la langue de l'application, l'anglais, puis le français. */
+    val localNotes get() = when (Language.current) {
+        Language.FRENCH -> notes
+        else -> translations[Language.current] ?: translations[Language.ENGLISH] ?: notes
+    }
 }
 
 /** Lit la dernière version publiée sur la branche `apk` du dépôt. Appels bloquants. */
@@ -23,7 +27,11 @@ class UpdateClient(
     fun latest(): AppVersion = open(version) { body, _ ->
         try {
             val json = JSONObject(body.readBytes().decodeToString())
-            AppVersion(json.getInt("versionCode"), json.getString("versionName"), json.optString("notes"), json.optString("notesEn"))
+            // « notesEn », « notesDe »…
+            val translations = Language.entries.mapNotNull { language ->
+                json.text("notes" + language.code.replaceFirstChar { it.uppercase() })?.let { language to it }
+            }.toMap()
+            AppVersion(json.getInt("versionCode"), json.getString("versionName"), json.optString("notes"), translations)
         } catch (e: JSONException) {
             throw IOException(e)
         }

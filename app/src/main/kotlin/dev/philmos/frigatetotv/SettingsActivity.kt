@@ -80,13 +80,7 @@ class SettingsActivity : SettingsPage(R.string.settings_title) {
             .show()
     }
 
-    private fun nameOf(language: Language?) = getString(
-        when (language) {
-            null -> R.string.language_tv
-            Language.FRENCH -> R.string.language_french
-            Language.ENGLISH -> R.string.language_english
-        }
-    )
+    private fun nameOf(language: Language?) = language?.ownName ?: getString(R.string.language_tv)
 
     private fun chooseLanguage() {
         val all = listOf(null) + Language.entries

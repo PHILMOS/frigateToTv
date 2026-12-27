@@ -1,0 +1,196 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Frigate TV</string>
+    <string name="language_code">de</string>
+
+    <string name="setup_title">Adresse von Frigate</string>
+    <string name="setup_help">Geben Sie die IP-Adresse des Frigate-Servers ein, zum Beispiel 192.168.1.10. Wenn Frigate ein Passwort verlangt, geben Sie auch Ihren Benutzernamen und Ihr Passwort ein: Die App verwendet dann Port 8971.</string>
+    <string name="setup_hint">192.168.1.10</string>
+    <string name="setup_connect">Verbinden</string>
+    <string name="setup_connecting">Verbindung zu %1$s…</string>
+
+    <string name="error_address">Diese Adresse ist ungültig.</string>
+    <string name="error_unreachable">Unter %1$s antwortet nichts. Prüfen Sie die Adresse und ob Port 5000 von Frigate im lokalen Netzwerk offen ist.</string>
+    <string name="error_login">Frigate verlangt unter dieser Adresse eine Anmeldung. Geben Sie Ihren Benutzernamen und Ihr Passwort ein.</string>
+    <string name="error_not_frigate">%1$s antwortet, aber es ist nicht die Frigate-API.</string>
+    <string name="error_retry">Neuer Versuch läuft automatisch…</string>
+
+    <string name="cameras_loading">Kameras werden geladen…</string>
+    <string name="cameras_none">Frigate hat keine aktive Kamera.</string>
+    <plurals name="cameras_count">
+        <item quantity="one">%1$d Kamera</item>
+        <item quantity="other">%1$d Kameras</item>
+    </plurals>
+    <string name="cameras_all_hidden">Alle Kameras sind ausgeblendet</string>
+    <string name="offline">Offline</string>
+
+    <string name="mode_live">Live</string>
+    <string name="mode_connecting">Verbindung zum Livebild…</string>
+    <string name="mode_images">Einzelbilder, Livebild nicht verfügbar</string>
+    <string name="mode_no_stream">Einzelbilder, Kamera fehlt in go2rtc</string>
+    <string name="sound_on">Ton an</string>
+    <string name="sound_off">Ton aus</string>
+
+    <plurals name="activity_count">
+        <item quantity="one">%1$d Aktivität</item>
+        <item quantity="other">%1$d Aktivitäten</item>
+    </plurals>
+    <plurals name="alert_count">
+        <item quantity="one">%1$d Alarm</item>
+        <item quantity="other">%1$d Alarme</item>
+    </plurals>
+    <string name="activity_summary">%1$s in %2$d Tagen, davon %3$s</string>
+
+    <plurals name="unseen_count">
+        <item quantity="one">" (%1$d neu)"</item>
+        <item quantity="other">" (%1$d neu)"</item>
+    </plurals>
+    <string name="alerts_hide">▲ Alarme</string>
+    <string name="alerts_show">▼ Alarme</string>
+    <string name="alerts_hide_description">Alarme ausblenden</string>
+    <string name="alerts_show_description">Alarme einblenden</string>
+    <string name="unseen">Neu</string>
+
+    <string name="events_title">Ereignisse</string>
+    <string name="filter_events">Alle Ereignisse</string>
+    <string name="filter_alerts">Alarme</string>
+    <string name="filter_unseen">Ungesehene Alarme</string>
+    <string name="filter_kept">Behaltene Videos</string>
+    <string name="filter_kept_none">Kein behaltenes Video passt zu dieser Auswahl.</string>
+    <string name="filter_cameras">Alle Kameras</string>
+    <string name="filter_objects">Alle Objekte</string>
+    <string name="filter_days">Alle Tage</string>
+    <string name="filter_none">Nichts passt zu dieser Auswahl.</string>
+    <string name="mark_seen">Alle als gesehen markieren</string>
+    <string name="mark_seen_help">Ungesehene Alarme, die zu dieser Auswahl passen, werden hier und in Frigate als gesehen markiert.</string>
+    <string name="mark_seen_failed">Frigate konnte nicht alles als gesehen markieren.</string>
+    <string name="cancel">Abbrechen</string>
+
+    <string name="events_loading">Ereignisse werden geladen…</string>
+    <string name="events_none">Kein Ereignis für diese Kamera aufgezeichnet.</string>
+    <string name="events_failed">Ereignisse nicht verfügbar.</string>
+    <string name="event_running">Läuft</string>
+
+    <string name="clip_loading">Wird geladen…</string>
+    <string name="clip_none">Nur Bild, keine Videoaufnahme</string>
+    <string name="clip_failed">Aufnahme nicht verfügbar</string>
+    <string name="clip_help">◀ ▶ 5 Sekunden   ·   ▲ Ton   ·   OK Pause, halten: Optionen</string>
+
+    <string name="settings_title">Einstellungen</string>
+    <string name="settings_alerts">Live-Alarme</string>
+    <string name="settings_cameras">Angezeigte Kameras</string>
+    <string name="settings_server">Frigate-Server</string>
+    <string name="settings_version">Version</string>
+    <string name="settings_language">Sprache · Language</string>
+    <string name="language_tv">Wie der Fernseher</string>
+
+    <string name="alerts_off">Aus</string>
+    <string name="alerts_in_app">Ein</string>
+    <string name="alert_help">OK öffnen   ·   Zurück schließen</string>
+
+    <string name="cameras_summary">%1$d angezeigt, %2$d zuerst, %3$d ausgeblendet</string>
+    <string name="camera_choice_help">OK ändert, wie eine Kamera angezeigt wird. Eine ausgeblendete Kamera sendet hier keine Alarme mehr, und in Frigate ändert sich nichts.</string>
+    <string name="camera_normal">Angezeigt</string>
+    <string name="camera_first">★ Zuerst</string>
+    <string name="camera_hidden">Ausgeblendet</string>
+
+    <string name="version_available">%1$s, Version %2$s verfügbar</string>
+    <string name="version_latest">%1$s, aktuell</string>
+    <string name="version_checking">Wird geprüft…</string>
+    <string name="update_button">Aktualisieren</string>
+    <string name="update_title">Version %1$s verfügbar</string>
+    <string name="update_none">Frigate TV ist aktuell</string>
+    <string name="update_help">Ihre Einstellungen bleiben erhalten. Falls der Fernseher fragt, erlauben Sie Frigate TV, Apps zu installieren.</string>
+    <string name="update_downloading">Wird heruntergeladen: %1$d %%</string>
+    <string name="update_confirm">Bestätigen Sie die Installation und öffnen Sie Frigate TV dann erneut.</string>
+    <string name="update_unreachable">GitHub antwortet nicht. Prüfen Sie die Internetverbindung des Fernsehers.</string>
+    <string name="update_failed">Installation fehlgeschlagen. %1$s</string>
+
+    <string name="yes">Ja</string>
+    <string name="no">Nein</string>
+    <string name="done">Fertig</string>
+    <string name="columns_auto">Automatisch</string>
+    <string name="settings_columns">Spalten der Übersicht</string>
+    <string name="settings_start">Beim Start</string>
+    <string name="start_grid">Kameraübersicht</string>
+    <string name="settings_tour">Zeit pro Kamera beim Rundgang</string>
+    <string name="tour_seconds">%1$d Sekunden</string>
+    <string name="settings_multi">Kameras gleichzeitig live</string>
+
+    <string name="player_help">◀ ▶ Kamera   ·   OK Optionen   ·   ▼ Ereignisse</string>
+    <string name="player_help_actions">OK auswählen   ·   ▼ Ereignisse   ·   Zurück schließen</string>
+    <string name="player_help_events">◀ ▶ Ereignis   ·   OK abspielen   ·   Zurück schließen</string>
+    <string name="action_replay">Rückblick</string>
+    <string name="action_zoom">Zoom</string>
+    <string name="action_tour">Rundgang</string>
+    <string name="action_tour_stop">Rundgang beenden</string>
+    <string name="action_quality">Qualität: %1$s</string>
+
+    <string name="option_speed">Tempo %1$s</string>
+    <string name="option_keep">Behalten</string>
+    <string name="keep_title">Behalten rund um %1$s</string>
+    <string name="keep_event">Nur: %1$s</string>
+    <plurals name="keep_minutes">
+        <item quantity="one">%1$d Minute</item>
+        <item quantity="other">%1$d Minuten</item>
+    </plurals>
+    <string name="keep_asking">Anfrage an Frigate…</string>
+    <string name="keep_done">Frigate behält dieses Video: siehe Ereignisse, Behaltene Videos</string>
+    <string name="keep_failed">Frigate konnte dieses Video nicht behalten</string>
+    <string name="zoom_hint">Zoom × %1$d   ·   Pfeile verschieben   ·   OK vergrößern   ·   Zurück beenden</string>
+    <string name="tour_status">Rundgang, %1$d s pro Kamera</string>
+
+    <string name="replay_title">%1$s, Rückblick</string>
+    <string name="replay_help">◀ ▶ 30 s   ·   ▼ ▲ Alarme   ·   OK Pause, halten: Optionen</string>
+    <string name="replay_no_previous">Kein älterer Alarm</string>
+    <string name="replay_no_next">Kein neuerer Alarm</string>
+    <string name="replay_none">Zu dieser Zeit nichts aufgezeichnet</string>
+
+    <string name="multi_button">Multiview</string>
+    <string name="multi_page">Seite %1$d von %2$d</string>
+    <string name="multi_count">%1$d Kameras</string>
+
+    <string name="alerts_where">Meldungen in Frigate TV</string>
+    <string name="alerts_cameras">Kameras</string>
+    <string name="alerts_objects">Objekte und Geräusche</string>
+    <string name="alerts_quiet">Ruhezeiten</string>
+    <string name="alerts_sound">Signalton</string>
+    <string name="alerts_home">Alarme auf dem TV-Startbildschirm</string>
+    <string name="choice_all">Alle</string>
+    <string name="choice_none">Keine</string>
+    <string name="choice_some">%1$d von %2$d</string>
+    <string name="quiet_none">Keine</string>
+    <string name="quiet_range">Von %1$d bis %2$d Uhr</string>
+    <string name="quiet_start">Beginn der Ruhezeit</string>
+    <string name="quiet_end">Ende der Ruhezeit</string>
+    <string name="hour">%1$d Uhr</string>
+    <string name="home_channel">Frigate-Alarme</string>
+    <string name="settings_pin">PIN-Code</string>
+    <string name="pin_off">Keiner</string>
+    <string name="pin_on">Wird beim Öffnen der App abgefragt</string>
+    <string name="pin_change">Code ändern</string>
+    <string name="pin_remove">Code entfernen</string>
+    <string name="pin_enter">PIN-Code eingeben</string>
+    <string name="pin_current">Aktueller PIN-Code</string>
+    <string name="pin_new">Neuer PIN-Code</string>
+    <string name="pin_repeat">Denselben Code noch einmal eingeben</string>
+    <string name="pin_help">4 Ziffern, die bei jedem Öffnen der App abgefragt werden. Wenn Sie den Code vergessen, löschen Sie die Daten der App in den Einstellungen des Fernsehers.</string>
+    <string name="pin_different">Die beiden Codes sind verschieden. Versuchen Sie es noch einmal.</string>
+    <string name="pin_wrong">Falscher Code</string>
+    <plurals name="pin_wait">
+        <item quantity="one">Zu viele falsche Codes. Versuchen Sie es in %1$d Sekunde erneut.</item>
+        <item quantity="other">Zu viele falsche Codes. Versuchen Sie es in %1$d Sekunden erneut.</item>
+    </plurals>
+    <string name="pin_erase">Löschen</string>
+    <string name="alerts_home_pin">Durch den PIN-Code ausgeblendet</string>
+    <string name="setup_user">Benutzername (optional)</string>
+    <string name="setup_password">Passwort</string>
+    <string name="error_login_refused">Frigate hat die Anmeldung abgelehnt. Prüfen Sie den Benutzernamen und das Passwort.</string>
+    <string name="error_untrusted">Das Zertifikat von Frigate ist neu oder hat sich geändert. Öffnen Sie Einstellungen, Frigate-Server, um es zu akzeptieren.</string>
+    <string name="error_not_secure">Keine sichere Verbindung unter dieser Adresse. Wenn Frigate kein TLS verwendet, geben Sie %1$s ein</string>
+    <string name="certificate_new">Zertifikat von Frigate akzeptieren?</string>
+    <string name="certificate_new_help">Frigate erstellt sein Zertifikat selbst, daher kennt der Fernseher es noch nicht. Das ist beim ersten Mal in Ihrem eigenen Netzwerk normal. Ihr Passwort wird nur gesendet, wenn Sie akzeptieren.\n\nSHA-256-Fingerabdruck:\n%1$s</string>
+    <string name="certificate_changed">Das Zertifikat von Frigate hat sich geändert</string>
+    <string name="certificate_changed_help">Das ist normal, wenn Sie Frigate gerade aktualisiert oder neu installiert haben. Andernfalls antwortet vielleicht ein anderes Gerät an seiner Stelle: Brechen Sie ab. Ihr Passwort wird nur gesendet, wenn Sie akzeptieren.\n\nSHA-256-Fingerabdruck:\n%1$s</string>
+    <string name="certificate_accept">Akzeptieren</string>
+</resources>

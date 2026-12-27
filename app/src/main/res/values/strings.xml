@@ -82,11 +82,9 @@
     <string name="settings_cameras">Cameras shown</string>
     <string name="settings_server">Frigate server</string>
     <string name="settings_version">Version</string>
-    <!-- Les deux langues, pour s'y retrouver si l'on ne lit pas celle de l'écran. -->
+    <!-- Aussi en anglais dans les autres langues, pour s'y retrouver si l'on ne lit pas celle de l'écran. -->
     <string name="settings_language">Language · Langue</string>
     <string name="language_tv">Same as the TV</string>
-    <string name="language_french" translatable="false">Français</string>
-    <string name="language_english" translatable="false">English</string>
 
     <string name="alerts_off">Off</string>
     <string name="alerts_in_app">On</string>

@@ -11,7 +11,7 @@ Projet indépendant, sans lien avec Frigate, Inc.
 
 ![La mosaïque : les dernières alertes en haut, les caméras en dessous](docs/captures/fr/mosaique.jpg)
 
-L'application existe en français et en anglais. Elle suit la langue de la télévision, et les réglages permettent d'en
+L'application existe en français, en anglais, en allemand, en espagnol, en italien et en néerlandais. Elle suit la langue de la télévision, et les réglages permettent d'en
 choisir une autre.
 
 *Les caméras de cette page sont fictives : ce sont des dessins, affichés par les vrais écrans de l'application.*
@@ -158,7 +158,7 @@ l'application utilise alors le port 8971. Voir [Frigate avec un mot de passe](#f
   montrer une image. Les alertes disparaissent de l'accueil de la télévision, que tout le monde peut voir. Le code ne
   protège que cette application : si le port 5000 est publié, Frigate reste ouvert sur votre réseau.
 - **Serveur Frigate :** l'adresse et, si Frigate les demande, le nom d'utilisateur et le mot de passe.
-- **Langue :** celle de la télévision, le français ou l'anglais. Sur une télévision dans une autre langue,
+- **Langue :** celle de la télévision, ou l'une des six langues de l'application. Sur une télévision dans une autre langue,
   l'application est en anglais.
 
 Frigate TV n'utilise pas de service d'accessibilité : Google Play Protect bloque les applications téléchargées hors
@@ -247,7 +247,8 @@ redémarrez Frigate après les avoir changés.
 | La télévision refuse les applications inconnues | Dans ses paramètres, autorisez les sources inconnues pour l'application qui ouvre l'APK, ou pour Frigate TV si vous mettez à jour depuis ses réglages. |
 | « GitHub ne répond pas » | La mise à jour demande Internet. Vérifiez la connexion de la télévision, puis réessayez. |
 | « L'installation a échoué », ou un conflit avec la version installée | Réessayez, et libérez de la place sur la télévision s'il en manque. Si la version installée a été compilée avec une autre clé, désinstallez-la d'abord : l'adresse et les réglages seront à refaire. |
-| L'application n'est pas dans la bonne langue | Ouvrez Réglages, puis « Langue · Language ». En anglais, Réglages s'appelle *Settings*. |
+| L'application n'est pas dans la bonne langue | Ouvrez Réglages, le dernier bouton en haut à droite de la mosaïque, puis la ligne qui contient *Language*. Réglages s'appelle *Settings* en anglais, *Einstellungen* en allemand, *Ajustes* en espagnol, *Impostazioni* en italien et *Instellingen* en néerlandais. |
+| Une traduction sonne mal | L'allemand, l'espagnol, l'italien et le néerlandais n'ont pas encore été relus par des personnes dont c'est la langue. [Ouvrez un ticket](https://github.com/PHILMOS/frigateToTv/issues) avec l'écran et le texte que vous proposez. |
 | Une nouvelle version n'est pas proposée | L'application cherche toutes les 6 heures. Ouvrez Réglages > Version pour chercher tout de suite. |
 
 ### Ce que l'application ne peut pas faire

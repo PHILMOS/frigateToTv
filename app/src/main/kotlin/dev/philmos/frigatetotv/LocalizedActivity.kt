@@ -6,7 +6,6 @@ import android.content.res.Configuration
 import android.view.View
 import androidx.activity.ComponentActivity
 import dev.philmos.frigatetotv.core.Language
-import java.util.Locale
 
 /**
  * Un écran dans la langue choisie, refait s'il y revient après un changement de langue. Si un code PIN est
@@ -42,7 +41,7 @@ abstract class LocalizedActivity : ComponentActivity() {
 /** Ne change que la langue, et laisse le reste à la télévision. */
 private fun configurationIn(language: Language) = Configuration().apply {
     fontScale = 0f
-    setLocale(if (language == Language.FRENCH) Locale.FRENCH else Locale.ENGLISH)
+    setLocale(language.locale)
 }
 
 /** Les textes dans la langue choisie, hors d'un écran. */
