@@ -1,0 +1,196 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Frigate TV</string>
+    <string name="language_code">nl</string>
+
+    <string name="setup_title">Adres van Frigate</string>
+    <string name="setup_help">Voer het IP-adres van de Frigate-server in, bijvoorbeeld 192.168.1.10. Vraagt Frigate om een wachtwoord, voer dan ook je gebruikersnaam en wachtwoord in: de app gebruikt dan poort 8971.</string>
+    <string name="setup_hint">192.168.1.10</string>
+    <string name="setup_connect">Verbinden</string>
+    <string name="setup_connecting">Verbinden met %1$s…</string>
+
+    <string name="error_address">Dit adres is niet geldig.</string>
+    <string name="error_unreachable">Er antwoordt niets op %1$s. Controleer het adres en of poort 5000 van Frigate openstaat op het lokale netwerk.</string>
+    <string name="error_login">Frigate vraagt op dit adres om in te loggen. Voer je gebruikersnaam en wachtwoord in.</string>
+    <string name="error_not_frigate">%1$s antwoordt, maar het is niet de API van Frigate.</string>
+    <string name="error_retry">Er wordt automatisch opnieuw geprobeerd…</string>
+
+    <string name="cameras_loading">Camera\'s laden…</string>
+    <string name="cameras_none">Frigate heeft geen actieve camera.</string>
+    <plurals name="cameras_count">
+        <item quantity="one">%1$d camera</item>
+        <item quantity="other">%1$d camera\'s</item>
+    </plurals>
+    <string name="cameras_all_hidden">Alle camera\'s zijn verborgen</string>
+    <string name="offline">Offline</string>
+
+    <string name="mode_live">Live</string>
+    <string name="mode_connecting">Verbinden met livebeeld…</string>
+    <string name="mode_images">Losse beelden, livebeeld niet beschikbaar</string>
+    <string name="mode_no_stream">Losse beelden, camera ontbreekt in go2rtc</string>
+    <string name="sound_on">Geluid aan</string>
+    <string name="sound_off">Geluid uit</string>
+
+    <plurals name="activity_count">
+        <item quantity="one">%1$d activiteit</item>
+        <item quantity="other">%1$d activiteiten</item>
+    </plurals>
+    <plurals name="alert_count">
+        <item quantity="one">%1$d melding</item>
+        <item quantity="other">%1$d meldingen</item>
+    </plurals>
+    <string name="activity_summary">%1$s in %2$d dagen, waarvan %3$s</string>
+
+    <plurals name="unseen_count">
+        <item quantity="one">" (%1$d nieuw)"</item>
+        <item quantity="other">" (%1$d nieuw)"</item>
+    </plurals>
+    <string name="alerts_hide">▲ Meldingen</string>
+    <string name="alerts_show">▼ Meldingen</string>
+    <string name="alerts_hide_description">Meldingen verbergen</string>
+    <string name="alerts_show_description">Meldingen tonen</string>
+    <string name="unseen">Nieuw</string>
+
+    <string name="events_title">Gebeurtenissen</string>
+    <string name="filter_events">Alle gebeurtenissen</string>
+    <string name="filter_alerts">Meldingen</string>
+    <string name="filter_unseen">Ongeziene meldingen</string>
+    <string name="filter_kept">Bewaarde video\'s</string>
+    <string name="filter_kept_none">Geen bewaarde video past bij deze keuzes.</string>
+    <string name="filter_cameras">Alle camera\'s</string>
+    <string name="filter_objects">Alle objecten</string>
+    <string name="filter_days">Alle dagen</string>
+    <string name="filter_none">Niets past bij deze keuzes.</string>
+    <string name="mark_seen">Alles als gezien markeren</string>
+    <string name="mark_seen_help">Ongeziene meldingen die bij deze keuzes passen, worden hier en in Frigate als gezien gemarkeerd.</string>
+    <string name="mark_seen_failed">Frigate kon niet alles als gezien markeren.</string>
+    <string name="cancel">Annuleren</string>
+
+    <string name="events_loading">Gebeurtenissen laden…</string>
+    <string name="events_none">Geen gebeurtenis opgenomen voor deze camera.</string>
+    <string name="events_failed">Gebeurtenissen niet beschikbaar.</string>
+    <string name="event_running">Bezig</string>
+
+    <string name="clip_loading">Laden…</string>
+    <string name="clip_none">Alleen beeld, geen video-opname</string>
+    <string name="clip_failed">Opname niet beschikbaar</string>
+    <string name="clip_help">◀ ▶ 5 seconden   ·   ▲ geluid   ·   OK pauze, vasthouden: opties</string>
+
+    <string name="settings_title">Instellingen</string>
+    <string name="settings_alerts">Livemeldingen</string>
+    <string name="settings_cameras">Getoonde camera\'s</string>
+    <string name="settings_server">Frigate-server</string>
+    <string name="settings_version">Versie</string>
+    <string name="settings_language">Taal · Language</string>
+    <string name="language_tv">Zoals de tv</string>
+
+    <string name="alerts_off">Uit</string>
+    <string name="alerts_in_app">Aan</string>
+    <string name="alert_help">OK openen   ·   Terug sluiten</string>
+
+    <string name="cameras_summary">%1$d getoond, %2$d eerst, %3$d verborgen</string>
+    <string name="camera_choice_help">OK verandert hoe een camera wordt getoond. Een verborgen camera stuurt hier geen meldingen meer, en in Frigate verandert niets.</string>
+    <string name="camera_normal">Getoond</string>
+    <string name="camera_first">★ Eerst</string>
+    <string name="camera_hidden">Verborgen</string>
+
+    <string name="version_available">%1$s, versie %2$s beschikbaar</string>
+    <string name="version_latest">%1$s, bijgewerkt</string>
+    <string name="version_checking">Controleren…</string>
+    <string name="update_button">Bijwerken</string>
+    <string name="update_title">Versie %1$s beschikbaar</string>
+    <string name="update_none">Frigate TV is bijgewerkt</string>
+    <string name="update_help">Je instellingen blijven bewaard. Als de tv erom vraagt, sta Frigate TV dan toe om apps te installeren.</string>
+    <string name="update_downloading">Downloaden: %1$d%%</string>
+    <string name="update_confirm">Bevestig de installatie en open Frigate TV daarna opnieuw.</string>
+    <string name="update_unreachable">GitHub antwoordt niet. Controleer de internetverbinding van de tv.</string>
+    <string name="update_failed">Installatie mislukt. %1$s</string>
+
+    <string name="yes">Ja</string>
+    <string name="no">Nee</string>
+    <string name="done">Klaar</string>
+    <string name="columns_auto">Automatisch</string>
+    <string name="settings_columns">Kolommen van het raster</string>
+    <string name="settings_start">Bij het opstarten</string>
+    <string name="start_grid">Cameraraster</string>
+    <string name="settings_tour">Tijd per camera tijdens de ronde</string>
+    <string name="tour_seconds">%1$d seconden</string>
+    <string name="settings_multi">Camera\'s tegelijk live</string>
+
+    <string name="player_help">◀ ▶ camera   ·   OK opties   ·   ▼ gebeurtenissen</string>
+    <string name="player_help_actions">OK kiezen   ·   ▼ gebeurtenissen   ·   Terug sluiten</string>
+    <string name="player_help_events">◀ ▶ gebeurtenis   ·   OK afspelen   ·   Terug sluiten</string>
+    <string name="action_replay">Terugkijken</string>
+    <string name="action_zoom">Zoom</string>
+    <string name="action_tour">Ronde</string>
+    <string name="action_tour_stop">Ronde stoppen</string>
+    <string name="action_quality">Kwaliteit: %1$s</string>
+
+    <string name="option_speed">Snelheid %1$s</string>
+    <string name="option_keep">Bewaren</string>
+    <string name="keep_title">Bewaren rond %1$s</string>
+    <string name="keep_event">Alleen: %1$s</string>
+    <plurals name="keep_minutes">
+        <item quantity="one">%1$d minuut</item>
+        <item quantity="other">%1$d minuten</item>
+    </plurals>
+    <string name="keep_asking">Aanvraag bij Frigate…</string>
+    <string name="keep_done">Frigate bewaart deze video: zie Gebeurtenissen, Bewaarde video\'s</string>
+    <string name="keep_failed">Frigate kon deze video niet bewaren</string>
+    <string name="zoom_hint">Zoom × %1$d   ·   Pijlen verplaatsen   ·   OK vergroten   ·   Terug verlaten</string>
+    <string name="tour_status">Ronde, %1$d s per camera</string>
+
+    <string name="replay_title">%1$s, terugkijken</string>
+    <string name="replay_help">◀ ▶ 30 s   ·   ▼ ▲ meldingen   ·   OK pauze, vasthouden: opties</string>
+    <string name="replay_no_previous">Geen oudere melding</string>
+    <string name="replay_no_next">Geen nieuwere melding</string>
+    <string name="replay_none">Niets opgenomen op dit tijdstip</string>
+
+    <string name="multi_button">Multiview</string>
+    <string name="multi_page">Pagina %1$d van %2$d</string>
+    <string name="multi_count">%1$d camera\'s</string>
+
+    <string name="alerts_where">Aankondigen in Frigate TV</string>
+    <string name="alerts_cameras">Camera\'s</string>
+    <string name="alerts_objects">Objecten en geluiden</string>
+    <string name="alerts_quiet">Stille uren</string>
+    <string name="alerts_sound">Geluidssignaal</string>
+    <string name="alerts_home">Meldingen op het startscherm van de tv</string>
+    <string name="choice_all">Alles</string>
+    <string name="choice_none">Niets</string>
+    <string name="choice_some">%1$d van %2$d</string>
+    <string name="quiet_none">Geen</string>
+    <string name="quiet_range">Van %1$d:00 tot %2$d:00</string>
+    <string name="quiet_start">Begin van de stille uren</string>
+    <string name="quiet_end">Einde van de stille uren</string>
+    <string name="hour">%1$d:00</string>
+    <string name="home_channel">Frigate-meldingen</string>
+    <string name="settings_pin">Pincode</string>
+    <string name="pin_off">Geen</string>
+    <string name="pin_on">Gevraagd bij het openen van de app</string>
+    <string name="pin_change">Code wijzigen</string>
+    <string name="pin_remove">Code verwijderen</string>
+    <string name="pin_enter">Voer de pincode in</string>
+    <string name="pin_current">Huidige pincode</string>
+    <string name="pin_new">Nieuwe pincode</string>
+    <string name="pin_repeat">Voer dezelfde code nog een keer in</string>
+    <string name="pin_help">4 cijfers, gevraagd bij elke opening van de app. Ben je de code vergeten, wis dan de gegevens van de app in de instellingen van de tv.</string>
+    <string name="pin_different">De twee codes zijn verschillend. Probeer het opnieuw.</string>
+    <string name="pin_wrong">Verkeerde code</string>
+    <plurals name="pin_wait">
+        <item quantity="one">Te veel verkeerde codes. Probeer het over %1$d seconde opnieuw.</item>
+        <item quantity="other">Te veel verkeerde codes. Probeer het over %1$d seconden opnieuw.</item>
+    </plurals>
+    <string name="pin_erase">Wissen</string>
+    <string name="alerts_home_pin">Verborgen door de pincode</string>
+    <string name="setup_user">Gebruikersnaam (optioneel)</string>
+    <string name="setup_password">Wachtwoord</string>
+    <string name="error_login_refused">Frigate heeft het inloggen geweigerd. Controleer de gebruikersnaam en het wachtwoord.</string>
+    <string name="error_untrusted">Het certificaat van Frigate is nieuw of veranderd. Open Instellingen, Frigate-server, om het te accepteren.</string>
+    <string name="error_not_secure">Geen beveiligde verbinding op dit adres. Gebruikt Frigate geen TLS, voer dan %1$s in</string>
+    <string name="certificate_new">Certificaat van Frigate accepteren?</string>
+    <string name="certificate_new_help">Frigate maakt zijn eigen certificaat, dus de tv kent het nog niet. Dat is de eerste keer normaal, op je eigen netwerk. Je wachtwoord wordt alleen verstuurd als je accepteert.\n\nSHA-256-vingerafdruk:\n%1$s</string>
+    <string name="certificate_changed">Het certificaat van Frigate is veranderd</string>
+    <string name="certificate_changed_help">Dat is normaal als je Frigate net hebt bijgewerkt of opnieuw geïnstalleerd. Anders antwoordt er misschien een ander apparaat in zijn plaats: annuleer. Je wachtwoord wordt alleen verstuurd als je accepteert.\n\nSHA-256-vingerafdruk:\n%1$s</string>
+    <string name="certificate_accept">Accepteren</string>
+</resources>

@@ -62,7 +62,7 @@ object EventParser {
         Event(
             id = alert.getString("id"),
             camera = alert.getString("camera"),
-            title = labels.map(::objectName).distinct().joinToString(", ").ifEmpty { if (french) "Alerte" else "Alert" },
+            title = labels.map(::objectName).distinct().joinToString(", ").ifEmpty { words.alert },
             start = alert.getDouble("start_time"),
             end = alert.end(),
             hasClip = true,
@@ -107,39 +107,8 @@ object EventParser {
     private fun JSONObject.unseen() = isAlert() && !optBoolean("has_been_reviewed", true)
     private fun JSONObject.end() = if (isNull("end_time")) null else getDouble("end_time")
 
-    /** « Voiture » pour `car`. En anglais, les noms de Frigate conviennent déjà. */
-    fun objectName(id: String) = LABELS[id].takeIf { french } ?: prettyName(id)
-
-    private val LABELS = mapOf(
-        "person" to "Personne",
-        "face" to "Visage",
-        "bicycle" to "Vélo",
-        "car" to "Voiture",
-        "motorcycle" to "Moto",
-        "bus" to "Bus",
-        "truck" to "Camion",
-        "train" to "Train",
-        "boat" to "Bateau",
-        "license_plate" to "Plaque",
-        "package" to "Colis",
-        "bird" to "Oiseau",
-        "cat" to "Chat",
-        "dog" to "Chien",
-        "horse" to "Cheval",
-        "sheep" to "Mouton",
-        "cow" to "Vache",
-        "bear" to "Ours",
-        "deer" to "Cerf",
-        "fox" to "Renard",
-        "rabbit" to "Lapin",
-        "squirrel" to "Écureuil",
-        "raccoon" to "Raton laveur",
-        "bark" to "Aboiement",
-        "speech" to "Voix",
-        "scream" to "Cri",
-        "yell" to "Cri",
-        "fire_alarm" to "Alarme incendie",
-    )
+    /** « Voiture » pour `car`. */
+    fun objectName(id: String) = words.labels[id] ?: prettyName(id)
 }
 
 /** Les exemples sont en français ; en anglais : « Today 14:32 », « Mon 21 Dec 08:05 », « 12 min ago ». */
@@ -150,17 +119,17 @@ object EventTime {
 
     /** « Aujourd'hui », « Hier », sinon « lun. 21 déc. ». */
     fun date(seconds: Double, now: Long = System.currentTimeMillis(), zone: TimeZone = TimeZone.getDefault()): String = when (seconds) {
-        in Day.ago(0, now / 1000.0, zone) -> if (french) "Aujourd'hui" else "Today"
-        in Day.ago(1, now / 1000.0, zone) -> if (french) "Hier" else "Yesterday"
-        else -> format("EEE d MMM", seconds, zone)
+        in Day.ago(0, now / 1000.0, zone) -> words.today
+        in Day.ago(1, now / 1000.0, zone) -> words.yesterday
+        else -> format(words.date, seconds, zone)
     }
 
-    /** « 21/12/2026 08:05 », pour un nom qui reste juste avec le temps. En anglais, l'ordre jour-mois serait ambigu. */
+    /** « 21/12/2026 08:05 », pour un nom qui reste juste avec le temps. */
     fun stamp(seconds: Double, zone: TimeZone = TimeZone.getDefault()): String =
-        format(if (french) "dd/MM/yyyy HH:mm" else "yyyy-MM-dd HH:mm", seconds, zone)
+        format("${words.fullDate} HH:mm", seconds, zone)
 
     private fun format(pattern: String, seconds: Double, zone: TimeZone) =
-        SimpleDateFormat(pattern, if (french) Locale.FRENCH else Locale.ENGLISH).also { it.timeZone = zone }.format(Date((seconds * 1000).toLong()))
+        SimpleDateFormat(pattern, Language.current.locale).also { it.timeZone = zone }.format(Date((seconds * 1000).toLong()))
 
     /** Comme [day], avec les secondes. */
     fun precise(seconds: Double, now: Long = System.currentTimeMillis(), zone: TimeZone = TimeZone.getDefault()) =
@@ -172,9 +141,9 @@ object EventTime {
         val text = when {
             gap < 60 -> "$gap s"
             gap < 3600 -> "${gap / 60} min"
-            else -> String.format(Locale.ROOT, "%d h %02d", gap / 3600, gap / 60 % 60)
+            else -> String.format(Locale.ROOT, "%d %s %02d", gap / 3600, words.hour, gap / 60 % 60)
         }
-        return if (french) "il y a $text" else "$text ago"
+        return words.ago.format(text)
     }
 
     /** « 8 s », « 2 min 05 », null si l'événement est en cours, ou vide si elle n'est pas connue. */
@@ -195,7 +164,7 @@ fun mergeEvents(known: List<Event>, recent: List<Event>): List<Event> {
     return recent + known.filter { it.id !in ids && it.start < recent.last().start }
 }
 
-private val french get() = Language.current == Language.FRENCH
+private val words get() = Language.current.words
 
 internal fun prettyName(id: String) = id.replace('_', ' ').trim().replaceFirstChar { it.uppercase() }
 

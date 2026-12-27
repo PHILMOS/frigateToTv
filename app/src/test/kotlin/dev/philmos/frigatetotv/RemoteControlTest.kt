@@ -13,6 +13,7 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.philmos.frigatetotv.core.Camera
 import dev.philmos.frigatetotv.core.Event
+import dev.philmos.frigatetotv.core.Language
 import dev.philmos.frigatetotv.core.FrigateClient
 import dev.philmos.frigatetotv.core.UpdateClient
 import okhttp3.mockwebserver.Dispatcher
@@ -335,11 +336,34 @@ class RemoteControlTest {
         settings.close()
     }
 
-    @Test @Config(qualifiers = "de-w960dp-h540dp-land-television-xhdpi") fun otherLanguagesAreShownInEnglish() {
+    @Test @Config(qualifiers = "pt-w960dp-h540dp-land-television-xhdpi") fun otherLanguagesAreShownInEnglish() {
         val settings = Robolectric.buildActivity(SettingsActivity::class.java).setup().visible()
         assertEquals("Settings", settings.get().text(R.id.title))
-        assertEquals(dev.philmos.frigatetotv.core.Language.ENGLISH, dev.philmos.frigatetotv.core.Language.current)
+        assertEquals(Language.ENGLISH, Language.current)
         settings.close()
+    }
+
+    /** Une phrase oubliée s'afficherait en anglais, et un `%1$s` oublié arrêterait l'application. */
+    @Test fun everyTextIsTranslated() {
+        val parts = Regex("%\\d\\\$[sd]|%%")
+        val texts = R.string::class.java.fields.filter { it.name != "app_name" }.associate { it.name to it.getInt(null) }
+        assertTrue(texts.size > 100)
+        fun read(language: Language): Map<String, String> {
+            app.language = language
+            return texts.mapValues { app.localized().resources.getText(it.value).toString() }
+        }
+        val english = read(Language.ENGLISH)
+        Language.entries.forEach { language ->
+            val translated = read(language)
+            assertEquals(language.code, translated["language_code"])
+            assertEquals(language, Language.current)
+            english.forEach { (name, text) ->
+                assertEquals("$language $name", parts.findAll(text).map { it.value }.toSet(), parts.findAll(translated.getValue(name)).map { it.value }.toSet())
+            }
+            if (language != Language.ENGLISH) {
+                assertTrue("$language", english.count { translated[it.key] == it.value } < 15)
+            }
+        }
     }
 
     private fun Activity.type(code: String) = press(*code.map { KeyEvent.KEYCODE_0 + it.digitToInt() }.toIntArray())
@@ -387,7 +411,7 @@ class RemoteControlTest {
         // Passer d'un écran à l'autre, ou changer de langue, ne redemande rien.
         val settings = Robolectric.buildActivity(SettingsActivity::class.java).setup().visible().also { it.windowFocusChanged(true) }
         grid.pause().stop()
-        app.language = dev.philmos.frigatetotv.core.Language.ENGLISH
+        app.language = Language.ENGLISH
         settings.recreate()
         assertFalse(app.locked)
         assertFalse(settings.get().hidden())

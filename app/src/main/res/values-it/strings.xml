@@ -1,0 +1,202 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Frigate TV</string>
+    <string name="language_code">it</string>
+
+    <string name="setup_title">Indirizzo di Frigate</string>
+    <string name="setup_help">Inserisci l\'indirizzo IP del server Frigate, per esempio 192.168.1.10. Se Frigate chiede una password, inserisci anche il nome utente e la password: l\'app userà allora la porta 8971.</string>
+    <string name="setup_hint">192.168.1.10</string>
+    <string name="setup_connect">Connetti</string>
+    <string name="setup_connecting">Connessione a %1$s…</string>
+
+    <string name="error_address">Questo indirizzo non è valido.</string>
+    <string name="error_unreachable">Nessuna risposta da %1$s. Controlla l\'indirizzo e che la porta 5000 di Frigate sia aperta sulla rete locale.</string>
+    <string name="error_login">Frigate richiede l\'accesso a questo indirizzo. Inserisci il nome utente e la password.</string>
+    <string name="error_not_frigate">%1$s risponde, ma non è l\'API di Frigate.</string>
+    <string name="error_retry">Nuovo tentativo automatico…</string>
+
+    <string name="cameras_loading">Caricamento delle telecamere…</string>
+    <string name="cameras_none">Frigate non ha nessuna telecamera attiva.</string>
+    <plurals name="cameras_count">
+        <item quantity="one">%1$d telecamera</item>
+        <item quantity="many">%1$d telecamere</item>
+        <item quantity="other">%1$d telecamere</item>
+    </plurals>
+    <string name="cameras_all_hidden">Tutte le telecamere sono nascoste</string>
+    <string name="offline">Non in linea</string>
+
+    <string name="mode_live">In diretta</string>
+    <string name="mode_connecting">Connessione alla diretta…</string>
+    <string name="mode_images">Immagini, diretta non disponibile</string>
+    <string name="mode_no_stream">Immagini, telecamera assente da go2rtc</string>
+    <string name="sound_on">Audio attivo</string>
+    <string name="sound_off">Audio disattivato</string>
+
+    <plurals name="activity_count">
+        <item quantity="one">%1$d attività</item>
+        <item quantity="many">%1$d attività</item>
+        <item quantity="other">%1$d attività</item>
+    </plurals>
+    <plurals name="alert_count">
+        <item quantity="one">%1$d avviso</item>
+        <item quantity="many">%1$d avvisi</item>
+        <item quantity="other">%1$d avvisi</item>
+    </plurals>
+    <string name="activity_summary">%1$s in %2$d giorni, di cui %3$s</string>
+
+    <plurals name="unseen_count">
+        <item quantity="one">" (%1$d nuovo)"</item>
+        <item quantity="many">" (%1$d nuovi)"</item>
+        <item quantity="other">" (%1$d nuovi)"</item>
+    </plurals>
+    <string name="alerts_hide">▲ Avvisi</string>
+    <string name="alerts_show">▼ Avvisi</string>
+    <string name="alerts_hide_description">Nascondi gli avvisi</string>
+    <string name="alerts_show_description">Mostra gli avvisi</string>
+    <string name="unseen">Nuovo</string>
+
+    <string name="events_title">Eventi</string>
+    <string name="filter_events">Tutti gli eventi</string>
+    <string name="filter_alerts">Avvisi</string>
+    <string name="filter_unseen">Avvisi non visti</string>
+    <string name="filter_kept">Video conservati</string>
+    <string name="filter_kept_none">Nessun video conservato corrisponde a queste scelte.</string>
+    <string name="filter_cameras">Tutte le telecamere</string>
+    <string name="filter_objects">Tutti gli oggetti</string>
+    <string name="filter_days">Tutti i giorni</string>
+    <string name="filter_none">Nulla corrisponde a queste scelte.</string>
+    <string name="mark_seen">Segna tutto come visto</string>
+    <string name="mark_seen_help">Gli avvisi non visti che corrispondono a queste scelte saranno segnati come visti, qui e in Frigate.</string>
+    <string name="mark_seen_failed">Frigate non ha potuto segnare tutto come visto.</string>
+    <string name="cancel">Annulla</string>
+
+    <string name="events_loading">Caricamento degli eventi…</string>
+    <string name="events_none">Nessun evento registrato per questa telecamera.</string>
+    <string name="events_failed">Eventi non disponibili.</string>
+    <string name="event_running">In corso</string>
+
+    <string name="clip_loading">Caricamento…</string>
+    <string name="clip_none">Solo immagine, nessuna registrazione video</string>
+    <string name="clip_failed">Registrazione non disponibile</string>
+    <string name="clip_help">◀ ▶ 5 secondi   ·   ▲ audio   ·   OK pausa, tieni premuto: opzioni</string>
+
+    <string name="settings_title">Impostazioni</string>
+    <string name="settings_alerts">Avvisi in diretta</string>
+    <string name="settings_cameras">Telecamere mostrate</string>
+    <string name="settings_server">Server Frigate</string>
+    <string name="settings_version">Versione</string>
+    <string name="settings_language">Lingua · Language</string>
+    <string name="language_tv">Quella del televisore</string>
+
+    <string name="alerts_off">Disattivati</string>
+    <string name="alerts_in_app">Attivati</string>
+    <string name="alert_help">OK apri   ·   Indietro chiudi</string>
+
+    <string name="cameras_summary">%1$d mostrate, %2$d per prime, %3$d nascoste</string>
+    <string name="camera_choice_help">OK cambia il modo in cui una telecamera viene mostrata. Una telecamera nascosta non invia più avvisi qui, e nulla cambia in Frigate.</string>
+    <string name="camera_normal">Mostrata</string>
+    <string name="camera_first">★ Per prima</string>
+    <string name="camera_hidden">Nascosta</string>
+
+    <string name="version_available">%1$s, versione %2$s disponibile</string>
+    <string name="version_latest">%1$s, aggiornata</string>
+    <string name="version_checking">Ricerca…</string>
+    <string name="update_button">Aggiorna</string>
+    <string name="update_title">Versione %1$s disponibile</string>
+    <string name="update_none">Frigate TV è aggiornata</string>
+    <string name="update_help">Le impostazioni vengono conservate. Se il televisore lo chiede, consenti a Frigate TV di installare app.</string>
+    <string name="update_downloading">Download: %1$d%%</string>
+    <string name="update_confirm">Conferma l\'installazione, poi riapri Frigate TV.</string>
+    <string name="update_unreachable">GitHub non risponde. Controlla la connessione a Internet del televisore.</string>
+    <string name="update_failed">Installazione non riuscita. %1$s</string>
+
+    <string name="yes">Sì</string>
+    <string name="no">No</string>
+    <string name="done">Fine</string>
+    <string name="columns_auto">Automatico</string>
+    <string name="settings_columns">Colonne della griglia</string>
+    <string name="settings_start">All\'avvio</string>
+    <string name="start_grid">Griglia delle telecamere</string>
+    <string name="settings_tour">Tempo per telecamera durante la ronda</string>
+    <string name="tour_seconds">%1$d secondi</string>
+    <string name="settings_multi">Telecamere in diretta insieme</string>
+
+    <string name="player_help">◀ ▶ telecamera   ·   OK opzioni   ·   ▼ eventi</string>
+    <string name="player_help_actions">OK scegli   ·   ▼ eventi   ·   Indietro chiudi</string>
+    <string name="player_help_events">◀ ▶ evento   ·   OK riproduci   ·   Indietro chiudi</string>
+    <string name="action_replay">Rivedi</string>
+    <string name="action_zoom">Zoom</string>
+    <string name="action_tour">Ronda</string>
+    <string name="action_tour_stop">Ferma la ronda</string>
+    <string name="action_quality">Qualità: %1$s</string>
+
+    <string name="option_speed">Velocità %1$s</string>
+    <string name="option_keep">Conserva</string>
+    <string name="keep_title">Conserva intorno a %1$s</string>
+    <string name="keep_event">Solo: %1$s</string>
+    <plurals name="keep_minutes">
+        <item quantity="one">%1$d minuto</item>
+        <item quantity="many">%1$d minuti</item>
+        <item quantity="other">%1$d minuti</item>
+    </plurals>
+    <string name="keep_asking">Richiesta a Frigate…</string>
+    <string name="keep_done">Frigate sta conservando questo video: vedi Eventi, Video conservati</string>
+    <string name="keep_failed">Frigate non ha potuto conservare questo video</string>
+    <string name="zoom_hint">Zoom × %1$d   ·   Frecce sposta   ·   OK ingrandisci   ·   Indietro esci</string>
+    <string name="tour_status">Ronda, %1$d s per telecamera</string>
+
+    <string name="replay_title">%1$s, in differita</string>
+    <string name="replay_help">◀ ▶ 30 s   ·   ▼ ▲ avvisi   ·   OK pausa, tieni premuto: opzioni</string>
+    <string name="replay_no_previous">Nessun avviso precedente</string>
+    <string name="replay_no_next">Nessun avviso più recente</string>
+    <string name="replay_none">Nulla di registrato a quest\'ora</string>
+
+    <string name="multi_button">Multivista</string>
+    <string name="multi_page">Pagina %1$d di %2$d</string>
+    <string name="multi_count">%1$d telecamere</string>
+
+    <string name="alerts_where">Annunci in Frigate TV</string>
+    <string name="alerts_cameras">Telecamere</string>
+    <string name="alerts_objects">Oggetti e suoni</string>
+    <string name="alerts_quiet">Ore di silenzio</string>
+    <string name="alerts_sound">Segnale acustico</string>
+    <string name="alerts_home">Avvisi nella schermata Home della TV</string>
+    <string name="choice_all">Tutto</string>
+    <string name="choice_none">Niente</string>
+    <string name="choice_some">%1$d di %2$d</string>
+    <string name="quiet_none">Nessuna</string>
+    <string name="quiet_range">Dalle %1$d:00 alle %2$d:00</string>
+    <string name="quiet_start">Inizio del silenzio</string>
+    <string name="quiet_end">Fine del silenzio</string>
+    <string name="hour">%1$d:00</string>
+    <string name="home_channel">Avvisi di Frigate</string>
+    <string name="settings_pin">Codice PIN</string>
+    <string name="pin_off">Nessuno</string>
+    <string name="pin_on">Richiesto all\'apertura dell\'app</string>
+    <string name="pin_change">Cambia il codice</string>
+    <string name="pin_remove">Rimuovi il codice</string>
+    <string name="pin_enter">Inserisci il codice PIN</string>
+    <string name="pin_current">Codice PIN attuale</string>
+    <string name="pin_new">Nuovo codice PIN</string>
+    <string name="pin_repeat">Inserisci di nuovo lo stesso codice</string>
+    <string name="pin_help">4 cifre, richieste a ogni apertura dell\'app. Se lo dimentichi, cancella i dati dell\'app nelle impostazioni del televisore.</string>
+    <string name="pin_different">I due codici sono diversi. Riprova.</string>
+    <string name="pin_wrong">Codice errato</string>
+    <plurals name="pin_wait">
+        <item quantity="one">Troppi codici errati. Riprova tra %1$d secondo.</item>
+        <item quantity="many">Troppi codici errati. Riprova tra %1$d secondi.</item>
+        <item quantity="other">Troppi codici errati. Riprova tra %1$d secondi.</item>
+    </plurals>
+    <string name="pin_erase">Cancella</string>
+    <string name="alerts_home_pin">Nascosti dal codice PIN</string>
+    <string name="setup_user">Nome utente (facoltativo)</string>
+    <string name="setup_password">Password</string>
+    <string name="error_login_refused">Frigate ha rifiutato l\'accesso. Controlla il nome utente e la password.</string>
+    <string name="error_untrusted">Il certificato di Frigate è nuovo o è cambiato. Apri Impostazioni, Server Frigate, per accettarlo.</string>
+    <string name="error_not_secure">Nessuna connessione sicura a questo indirizzo. Se Frigate non usa TLS, inserisci %1$s</string>
+    <string name="certificate_new">Accettare il certificato di Frigate?</string>
+    <string name="certificate_new_help">Frigate crea da sé il proprio certificato, quindi il televisore non lo conosce ancora. È normale la prima volta, sulla tua rete. La password viene inviata solo se accetti.\n\nImpronta SHA-256:\n%1$s</string>
+    <string name="certificate_changed">Il certificato di Frigate è cambiato</string>
+    <string name="certificate_changed_help">È normale se hai appena aggiornato o reinstallato Frigate. Altrimenti, un altro dispositivo potrebbe rispondere al suo posto: annulla. La password viene inviata solo se accetti.\n\nImpronta SHA-256:\n%1$s</string>
+    <string name="certificate_accept">Accetta</string>
+</resources>

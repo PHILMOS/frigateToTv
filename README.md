@@ -11,7 +11,7 @@ Independent project, not affiliated with Frigate, Inc.
 
 ![The camera grid, with the latest alerts at the top and the cameras below](docs/captures/en/mosaique.jpg)
 
-The app is available in English and French. It follows the language of your TV, and you can choose another one in
+The app is available in English, French, German, Spanish, Italian and Dutch. It follows the language of your TV, and you can choose another one in
 the settings.
 
 *The cameras on this page are fictional: they are drawings, displayed by the app's real screens.*
@@ -158,7 +158,8 @@ then uses port 8971. See [Frigate with a password](#frigate-with-a-password).
   picture. The alerts disappear from the TV home screen, which anyone can see. The code only protects this app: if
   port 5000 is published, Frigate itself stays open on your network.
 - **Frigate server:** the address and, if Frigate asks for them, the user name and the password.
-- **Language:** the same as the TV, French or English. On a TV set to any other language, the app is in English.
+- **Language:** the same as the TV, or one of the six languages of the app. On a TV set to any other language, the app is
+  in English.
 
 The app does not use an accessibility service, because Google Play Protect blocks apps installed from outside the Play Store
 that declare one. So it cannot react to a remote control key, or show anything on top of other apps.
@@ -245,7 +246,8 @@ restart Frigate after changing them.
 | The TV refuses unknown apps | In its settings, allow unknown sources for the app that opens the APK, or for Frigate TV if you update from within the app. |
 | *GitHub does not respond* | Updating requires the Internet. Check the TV's connection, then try again. |
 | *Installation failed*, or a conflict with the installed version | Try again, and free some space on the TV if it is short. If the installed version was built with another key, uninstall it first: you will have to enter the address and the settings again. |
-| The app is in the wrong language | Open *Settings*, then *Language · Langue*. In French, *Settings* is called *Réglages*. |
+| The app is in the wrong language | Open *Settings*, the last button at the top right of the grid, then the row that contains *Language*. *Settings* is called *Réglages* in French, *Einstellungen* in German, *Ajustes* in Spanish, *Impostazioni* in Italian and *Instellingen* in Dutch. |
+| A translation sounds wrong | German, Spanish, Italian and Dutch have not been reviewed by native speakers yet. [Open an issue](https://github.com/PHILMOS/frigateToTv/issues) with the screen and the text you suggest. |
 | A new version is not offered | The app checks every 6 hours. Open *Settings > Version* to check right away. |
 
 ### What the app cannot do
