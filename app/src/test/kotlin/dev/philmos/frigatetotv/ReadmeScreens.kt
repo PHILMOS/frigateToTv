@@ -1,0 +1,237 @@
+package dev.philmos.frigatetotv
+
+import android.app.Activity
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.drawable.BitmapDrawable
+import android.view.KeyEvent
+import android.view.View
+import android.widget.TextView
+import androidx.recyclerview.widget.RecyclerView
+import androidx.test.platform.app.InstrumentationRegistry
+import dev.philmos.frigatetotv.core.FrigateClient
+import dev.philmos.frigatetotv.core.UpdateClient
+import okhttp3.mockwebserver.Dispatcher
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.RecordedRequest
+import okio.Buffer
+import org.junit.After
+import org.junit.Assert.fail
+import org.junit.Assume.assumeTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.android.controller.ActivityController
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+import java.time.Duration
+
+/**
+ * Refait les captures du README avec les caméras fictives de `tools/demo_scenes.py`. Ne fait rien sans les
+ * dossiers SCENES (images des caméras) et SCREENS (captures).
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [31], qualifiers = "fr-w960dp-h540dp-land-television-xhdpi")
+class ReadmeScreens {
+    private val server = MockWebServer()
+    private val app get() = RuntimeEnvironment.getApplication() as App
+    private val scenes = System.getenv("SCENES")?.let(::File)
+    private val screens = System.getenv("SCREENS")?.let(::File)
+    private val now = System.currentTimeMillis() / 1000.0
+    @Volatile private var visitor = false
+
+    private val names = mapOf(
+        "entree" to "Entrée", "allee" to "Allée", "jardin" to "Jardin", "terrasse" to "Terrasse", "garage" to "Garage",
+        "portail" to "Portail", "rue" to "Rue", "salon" to "Salon", "atelier" to "Atelier",
+    )
+
+    /** Ce que les caméras ont vu, du plus récent au plus ancien : le lieu, l'objet, et il y a combien de minutes. */
+    private val seen = listOf(
+        Triple("jardin", "cat", 4), Triple("entree", "package", 21), Triple("entree", "person", 23), Triple("allee", "car", 38),
+        Triple("rue", "car", 52), Triple("salon", "dog", 75), Triple("jardin", "person", 96), Triple("garage", "car", 121),
+        Triple("terrasse", "cat", 150), Triple("allee", "person", 188), Triple("jardin", "dog", 233), Triple("rue", "person", 290),
+        Triple("atelier", "person", 340), Triple("entree", "person", 395), Triple("jardin", "cat", 470), Triple("portail", "car", 610),
+        Triple("portail", "person", 655), Triple("terrasse", "person", 1130), Triple("garage", "person", 1300), Triple("salon", "person", 1420),
+    )
+
+    private fun event(i: Int): String {
+        val (camera, label, minutes) = seen[i]
+        val start = now - minutes * 60
+        return """{"id":"$camera-$label-$i","camera":"$camera","label":"$label","sub_label":null,"start_time":$start,
+            "end_time":${start + 14 + i * 7 % 40},"has_clip":true}"""
+    }
+
+    private fun review(camera: String, label: String, start: Double, i: Int) =
+        """{"id":"r$i","camera":"$camera","start_time":$start,"end_time":${start + 14 + i * 7 % 40},"severity":"alert",
+            "thumb_path":"/media/frigate/clips/review/thumb-$camera-$label-$i.webp","has_been_reviewed":${i > 2},"data":{"objects":["$label"]}}"""
+
+    @Before fun start() {
+        assumeTrue(scenes != null && screens != null)
+        InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val url = request.requestUrl!!
+                val path = url.encodedPath
+                val cameras = url.queryParameter("cameras")?.split(",") ?: names.keys.toList()
+                val before = url.queryParameter("before")?.toDouble() ?: now
+                val after = url.queryParameter("after")?.toDouble() ?: 0.0
+                fun shown(i: Int) = seen[i].first in cameras && now - seen[i].third * 60 in after..before
+                return when {
+                    path == "/version.json" -> MockResponse().setResponseCode(404)
+                    path == "/api/config" -> MockResponse().setBody(
+                        names.entries.withIndex().joinToString(",", "{\"cameras\":{", "}}") { (i, it) ->
+                            """"${it.key}":{"friendly_name":"${it.value}","ui":{"order":$i},"objects":{"track":["person","car","cat","dog","package"]}}"""
+                        })
+                    path == "/api/events" -> MockResponse().setBody(seen.indices.filter(::shown).joinToString(",", "[", "]", transform = ::event))
+                    path == "/api/review" -> {
+                        val found = seen.indices.filter(::shown).take(url.queryParameter("limit")?.toInt() ?: seen.size)
+                            .map { review(seen[it].first, seen[it].second, now - seen[it].third * 60, it) }
+                        val latest = if (visitor) listOf(review("portail", "person", now - 5, -1)) else emptyList()
+                        MockResponse().setBody((latest + found).joinToString(",", "[", "]"))
+                    }
+                    path == "/api/exports" -> MockResponse().setBody(
+                        listOf(2, 7, 10, 15).joinToString(",", "[", "]") {
+                            val (camera, label, minutes) = seen[it]
+                            """{"id":"$it","camera":"$camera","name":"${names[camera]} · ${LABELS[label]}","date":${(now - minutes * 60).toLong()},
+                                "in_progress":false,"video_path":"/media/frigate/exports/$it.mp4",
+                                "thumb_path":"/media/frigate/clips/export/$camera-$label.webp"}"""
+                        })
+                    path.endsWith("/recordings") -> MockResponse().setBody(
+                        generateSequence(now - 20) { it - 10 }.takeWhile { it > after }.filter { it - 10 < before }.toList().reversed()
+                            .joinToString(",", "[", "]") { """{"start_time":${it - 10},"end_time":$it}""" })
+                    path.startsWith("/vod") || path.startsWith("/live") -> MockResponse().setResponseCode(404)
+                    else -> MockResponse().setBody(Buffer().write(scene(path).readBytes()))
+                }
+            }
+        }
+        server.start()
+        app.updater.client = UpdateClient(FrigateClient.defaultHttp(), server.url("/version.json"), server.url("/tv.apk"))
+        app.address = server.url("/").toString()
+        app.allCameras = app.client()!!.cameras()
+    }
+
+    @After fun stop() = server.shutdown()
+
+    /** L'image d'un événement si le chemin nomme un objet, sinon celle de la caméra. */
+    private fun scene(path: String): File {
+        val camera = names.keys.first { it in path }
+        val label = LABELS.keys.find { "$camera-$it" in path } ?: NOW[camera]
+        return File(scenes, if (label == null) "$camera.jpg" else "$camera-$label.jpg")
+    }
+
+    private fun settle() = repeat(40) {
+        shadowOf(android.os.Looper.getMainLooper()).idleFor(Duration.ofMillis(10))
+        Thread.sleep(10)
+    }
+
+    private fun waitFor(what: String, stepMs: Long = 20, condition: () -> Boolean) {
+        repeat(200) {
+            shadowOf(android.os.Looper.getMainLooper()).idleFor(Duration.ofMillis(stepMs))
+            if (condition()) return
+            Thread.sleep(10)
+        }
+        fail("Attendu : $what")
+    }
+
+    private fun Activity.press(vararg keys: Int) = keys.forEach { key ->
+        val used = dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, key))
+        dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, key))
+        val direction = when (key) {
+            KeyEvent.KEYCODE_DPAD_RIGHT -> View.FOCUS_RIGHT
+            KeyEvent.KEYCODE_DPAD_UP -> View.FOCUS_UP
+            KeyEvent.KEYCODE_DPAD_DOWN -> View.FOCUS_DOWN
+            else -> 0
+        }
+        if (!used && direction != 0) window.decorView.findFocus()?.focusSearch(direction)?.requestFocus(direction)
+        settle()
+    }
+
+    private fun Activity.list(id: Int) = findViewById<RecyclerView>(id)
+
+    private fun <T : Activity> open(controller: ActivityController<T>): T {
+        controller.setup().visible().windowFocusChanged(true)
+        settle()
+        return controller.get()
+    }
+
+    private inline fun <reified T : Activity> open(intent: Intent = Intent(app, T::class.java)): T =
+        open(Robolectric.buildActivity(T::class.java, intent))
+
+    /** [before] retouche l'écran juste avant la capture, car il se met à jour tout seul. */
+    private fun Activity.capture(name: String, before: () -> Unit = {}) {
+        settle()
+        before()
+        val root = window.decorView
+        val bitmap = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
+        root.draw(Canvas(bitmap))
+        File(screens, "$name.jpg").outputStream().use {
+            Bitmap.createScaledBitmap(bitmap, 1280, 720, true).compress(Bitmap.CompressFormat.JPEG, 88, it)
+        }
+    }
+
+    /** La vidéo n'est pas décodée ici : la scène prend sa place, et l'état devient celui d'une lecture qui marche. */
+    private fun Activity.playing(scene: String, message: Int, state: String?) {
+        findViewById<View>(R.id.video).background = BitmapDrawable(resources, BitmapFactory.decodeFile(File(scenes, "$scene.jpg").path))
+        val status = findViewById<TextView>(R.id.status)
+        status.text = status.text.split(SEPARATOR).mapNotNull { if (it == getString(message)) state else it }.joinToString(SEPARATOR)
+    }
+
+    @Test fun grid() {
+        app.allCameras = emptyList()
+        val screen = open<GridActivity>()
+        waitFor("alertes") { screen.list(R.id.alerts).childCount > 3 }
+        settle()
+        screen.capture("mosaique")
+        visitor = true
+        waitFor("bandeau", stepMs = 100) { screen.findViewById<View>(R.id.label) != null }
+        screen.capture("alerte")
+    }
+
+    @Test fun camera() {
+        val screen = open<PlayerActivity>(Intent(app, PlayerActivity::class.java).putExtra(PlayerActivity.EXTRA_CAMERA, "jardin"))
+        waitFor("événements") { screen.list(R.id.events).childCount > 2 }
+        screen.press(KeyEvent.KEYCODE_DPAD_CENTER)
+        screen.capture("camera") { screen.playing("jardin-cat", R.string.mode_no_stream, app.getString(R.string.mode_live)) }
+    }
+
+    @Test fun replay() {
+        val screen = open<ReplayActivity>(ReplayActivity.intent(app, app.cameras.first { it.id == "entree" }))
+        waitFor("frise") { screen.findViewById<DayView>(R.id.day).activities.isNotEmpty() }
+        screen.press(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_MENU)
+        screen.capture("revoir") { screen.playing("entree-person", R.string.clip_loading, null) }
+    }
+
+    @Test fun multiView() {
+        open<MultiActivity>().capture("multi-vue")
+    }
+
+    @Test fun events() {
+        val screen = open<EventsActivity>()
+        waitFor("événements") { screen.list(R.id.events).childCount > 5 }
+        screen.press(KeyEvent.KEYCODE_DPAD_DOWN)
+        screen.capture("evenements")
+    }
+
+    @Test fun settings() {
+        val screen = open<CameraChoiceActivity>()
+        screen.press(KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN)
+        screen.press(KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_DPAD_CENTER)
+        screen.capture("cameras")
+    }
+
+    private companion object {
+        const val SEPARATOR = "   ·   "
+        val LABELS = mapOf("person" to "Personne", "car" to "Voiture", "cat" to "Chat", "dog" to "Chien", "package" to "Colis")
+        /** Ce que les caméras montrent en direct. Les autres sont vides. */
+        val NOW = mapOf("jardin" to "cat", "garage" to "car", "salon" to "dog", "portail" to "person")
+    }
+}

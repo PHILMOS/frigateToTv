@@ -3,6 +3,60 @@
 Application Android TV pour voir les caméras de [Frigate](https://github.com/blakeblackshear/frigate)
 sur une télévision du réseau local. Pas de limite sur le nombre de caméras.
 
+[Visite guidée](#visite-guidée) · [Installer](#installer-lapk-sur-la-télévision) · [Télécommande](#utiliser-la-télécommande) · [En cas de problème](#en-cas-de-problème)
+
+![La mosaïque : les dernières alertes en haut, les caméras en dessous](docs/captures/mosaique.jpg)
+
+*Les caméras de cette page sont fictives : ce sont des dessins, affichés par les vrais écrans de l'application.*
+
+## Visite guidée
+
+### La mosaïque
+
+C'est l'écran de départ, montré ci-dessus. Les flèches choisissent une caméra et OK l'ouvre en plein écran. En haut, l'application
+compte les activités des 2 derniers jours et montre les 10 dernières alertes. Celles que vous n'avez pas encore
+regardées portent la mention « Nouveau ». Le bouton « Alertes » masque ou affiche cette bande.
+
+### Une caméra en plein écran
+
+![La caméra Jardin en direct, avec ses boutons et ses événements récents](docs/captures/camera.jpg)
+
+Gauche et droite passent d'une caméra à l'autre. OK ouvre les boutons : revoir, zoom, ronde et son. Bas mène
+aux événements récents de cette caméra, et OK lit leur enregistrement.
+
+### Une alerte arrive
+
+![Un bandeau annonce une personne au portail](docs/captures/alerte.jpg)
+
+Quand l'application est ouverte, un bandeau annonce la nouvelle alerte. OK ouvre la caméra, Retour ferme le bandeau.
+
+### Revoir ce qui s'est passé
+
+![La caméra Entrée en différé, avec la frise de la journée et les options](docs/captures/revoir.jpg)
+
+« Revoir » remonte le temps dans les enregistrements. La frise montre les alertes de la journée : bas et haut
+passent de l'une à l'autre, gauche et droite se déplacent de 30 secondes. Maintenez OK pour changer la vitesse,
+garder la vidéo dans Frigate, zoomer ou couper le son.
+
+### Tous les événements
+
+![Les événements de toutes les caméras, avec les filtres](docs/captures/evenements.jpg)
+
+Les filtres choisissent la caméra, l'objet et le jour. Le premier passe des événements aux alertes, aux alertes
+non vues ou aux vidéos gardées.
+
+### Plusieurs caméras ensemble
+
+![Quatre caméras en direct sur le même écran](docs/captures/multi-vue.jpg)
+
+La multi-vue montre deux ou quatre caméras en direct. Les autres sont sur les pages suivantes.
+
+### Choisir les caméras affichées
+
+![La liste des caméras, avec une caméra en premier et une caméra masquée](docs/captures/cameras.jpg)
+
+Dans les réglages, OK met une caméra en premier ou la masque sur cette télévision.
+
 ## Ce qu'elle fait
 
 - Lit la liste des caméras dans Frigate, dans l'ordre choisi dans Frigate.
@@ -88,6 +142,72 @@ par-dessus les autres applications.
   « Activités » compte les alertes et les détections de la page *Review* de Frigate sur 48 heures.
 - Les caméras désactivées ou masquées du tableau de bord de Frigate n'apparaissent pas.
 
+## En cas de problème
+
+Cherchez le message affiché par la télévision. Les réglages de Frigate cités ici se font dans sa configuration ;
+redémarrez Frigate après les avoir changés.
+
+### Connexion à Frigate
+
+| Problème | Que faire |
+| --- | --- |
+| « Rien ne répond à… » | Vérifiez que Frigate est démarré, que la télévision est sur le même réseau que lui (pas sur un Wi-Fi invité), et que le port 5000 est publié dans `docker-compose.yml`. Depuis un téléphone sur le même Wi-Fi, ouvrez `http://ADRESSE:5000` : si rien ne s'affiche, le problème vient de Frigate ou du réseau. |
+| L'application marchait, et ne trouve plus Frigate | L'adresse IP du serveur a sans doute changé. Corrigez-la dans Réglages > Serveur Frigate, et réservez une adresse fixe au serveur dans votre box. |
+| « Frigate demande une connexion à cette adresse » | Vous utilisez le port 8971, protégé par un mot de passe. Utilisez le port 5000. |
+| « … répond, mais ce n'est pas l'API de Frigate » | Un autre appareil ou un autre service répond à cette adresse. Vérifiez l'adresse IP et le port. |
+| « Cette adresse n'est pas valide » | Saisissez seulement l'adresse, sans espace, par exemple `192.168.1.10`. |
+
+### Caméras et direct
+
+| Problème | Que faire |
+| --- | --- |
+| Une caméra manque | Regardez si elle est masquée dans Réglages > Caméras affichées. Sinon, vérifiez dans Frigate qu'elle est activée et présente sur son tableau de bord. |
+| « Hors ligne » sur une vignette | Frigate ne reçoit plus d'image de cette caméra. Vérifiez son alimentation, son réseau et son adresse dans Frigate. |
+| « Images, caméra absente de go2rtc » | Déclarez la caméra dans `go2rtc.streams`, avec le même nom que dans Frigate. Si les noms diffèrent, reliez-les avec `live.streams`. |
+| « Images, direct indisponible » | L'application réessaie seule. Si cela dure, ouvrez la caméra dans Frigate : si le direct n'y marche pas non plus, corrigez le flux dans go2rtc. S'il y marche, choisissez une autre qualité, ou réglez la caméra en H.264 sans mode « Smart » ni « + ». |
+| Le direct saccade ou met longtemps à démarrer | Choisissez une qualité plus légère dans les options, ou reliez la télévision par câble. Dans la caméra, réglez l'intervalle entre images clés (*I-frame*) sur le nombre d'images par seconde. |
+| Pas de son | Le son est coupé au départ : activez-le dans les options. S'il manque encore, la caméra n'envoie peut-être pas de son en AAC : ajoutez `#video=copy#audio=aac` à une source `ffmpeg:` dans go2rtc. |
+| En multi-vue, certaines caméras montrent des images fixes | La télévision ne peut pas lire autant de vidéos à la fois. Passez à deux caméras dans Réglages > Caméras en direct ensemble, et déclarez un flux léger dans `live.streams`. |
+
+### Événements, alertes et enregistrements
+
+| Problème | Que faire |
+| --- | --- |
+| « Image seule, sans enregistrement vidéo » | Frigate n'a pas gardé de vidéo pour cet événement. Activez `record` pour cette caméra. |
+| « Enregistrement indisponible » | L'événement est peut-être trop récent : réessayez une minute plus tard. S'il est ancien, Frigate l'a peut-être déjà effacé. Vérifiez aussi que la vidéo se lit dans Frigate. |
+| « Rien d'enregistré à cette heure » | Frigate n'enregistrait pas à ce moment-là, ou a effacé l'enregistrement. Pour tout revoir, réglez Frigate sur un enregistrement continu, et augmentez la durée de conservation si le disque le permet. |
+| « Événements indisponibles » | Vérifiez que Frigate est en version 0.14 ou plus récente, et qu'il répond. |
+| Aucun bandeau d'alerte | Le bandeau ne s'affiche que si Frigate TV est ouvert. Vérifiez dans Réglages > Alertes en direct les caméras, les objets et les heures de silence. Vérifiez aussi que Frigate a créé une *alerte* et non une simple *détection*. |
+| Une alerte vue sur la télévision reste « non vue » ailleurs | Depuis Frigate 0.16, chaque utilisateur a sa propre liste. La télévision, sans connexion, a la sienne. |
+| « Frigate n'a pas pu garder cette vidéo » | Il n'y a plus d'enregistrement à cette heure, ou Frigate ne répond pas. Vérifiez l'espace libre sur son disque. |
+| Une vidéo gardée reste « En cours » | Frigate la prépare. Attendez, puis rouvrez Événements > Vidéos gardées. |
+| La lecture saccade en × 4 ou × 8 | La télévision ne suit pas. Revenez à × 2, ou enregistrez dans Frigate un flux plus léger. |
+| Pas de son en accéléré | C'est voulu au-dessus de × 2. |
+
+### Installation et mise à jour
+
+| Problème | Que faire |
+| --- | --- |
+| Google Play Protect bloque l'installation | Les versions 1.2 et 1.3 déclaraient un accès que Google refuse. Installez la version 1.4 ou une plus récente, qui n'en a plus besoin. |
+| La télévision refuse les applications inconnues | Dans ses paramètres, autorisez les sources inconnues pour l'application qui ouvre l'APK, ou pour Frigate TV si vous mettez à jour depuis ses réglages. |
+| « GitHub ne répond pas » | La mise à jour demande Internet. Vérifiez la connexion de la télévision, puis réessayez. |
+| « L'installation a échoué », ou un conflit avec la version installée | Réessayez, et libérez de la place sur la télévision s'il en manque. Si la version installée a été compilée avec une autre clé, désinstallez-la d'abord : l'adresse et les réglages seront à refaire. |
+| Une nouvelle version n'est pas proposée | L'application cherche toutes les 6 heures. Ouvrez Réglages > Version pour chercher tout de suite. |
+
+### Ce que l'application ne peut pas faire
+
+| Limite | À la place |
+| --- | --- |
+| Pas d'alerte par-dessus une autre application | Activez Réglages > Alertes en direct > Alertes sur l'accueil de la TV, ou laissez Frigate TV ouvert. |
+| Pas de ligne d'alertes sur l'accueil de Google TV | Google TV n'affiche pas ces lignes : ouvrez l'application. Sur Android TV, vérifiez que la chaîne « Alertes Frigate » est activée dans la personnalisation de l'écran d'accueil. |
+| Pas de touche de télécommande dédiée | Une application comme *Button Mapper* peut associer une touche à Frigate TV. |
+
+### Le problème continue
+
+[Ouvrez une demande](https://github.com/PHILMOS/frigateToTv/issues) avec le message exact, la version de Frigate TV
+(Réglages > Version), la version de Frigate et le modèle de la télévision. Cette page est publique : n'y mettez ni mot de
+passe, ni image de vos caméras.
+
 ## Compiler
 
 Il faut un JDK 17 ou plus récent et le SDK Android 35.
@@ -103,3 +223,10 @@ Pour publier une version, augmentez `versionCode` et `versionName`, puis remplac
 la branche `apk` : c'est là que l'application cherche ses mises à jour.
 
 `tools/mock_frigate.py` simule un serveur Frigate pour essayer l'application sans caméras.
+
+Pour refaire les captures de cette page après un changement d'écran (il faut Python et Pillow) :
+
+```sh
+python3 tools/demo_scenes.py /tmp/scenes
+SCENES=/tmp/scenes SCREENS="$PWD/docs/captures" ./gradlew :app:testDebugUnitTest --tests '*ReadmeScreens'
+```
