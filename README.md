@@ -36,6 +36,7 @@ the cameras) and sound. Down leads to this camera's recent events, and OK plays 
 ![A banner announces a person at the gate](docs/captures/en/alerte.jpg)
 
 While the app is open, a banner announces each new alert. OK opens the camera, Back closes the banner.
+There is no banner and no sound during the camera tour.
 
 ### Replay what happened
 
@@ -231,7 +232,7 @@ restart Frigate after changing them.
 | *Nothing recorded at this time* | Frigate was not recording at that time, or has deleted the recording. To replay everything, set Frigate to continuous recording, and increase the retention period if your disk allows it. |
 | *Events unavailable* | Check that Frigate is version 0.14 or later, and that it responds. |
 | Forgotten PIN code | In the TV settings, clear the data of Frigate TV. You will have to enter the address and the settings again. |
-| No alert banner | The banner only appears while the app is open. In *Settings > Live alerts*, check the cameras, the objects and the quiet hours. Also check that Frigate created an *alert* and not just a *detection*. |
+| No alert banner | The banner only appears while the app is open, and not during the camera tour. In *Settings > Live alerts*, check the cameras, the objects and the quiet hours. Also check that Frigate created an *alert* and not just a *detection*. |
 | An alert watched on the TV stays unreviewed elsewhere | Since Frigate 0.16, each user has their own list. Without a password, the TV has its own. To share yours, sign the TV in with your own Frigate user. |
 | *Frigate could not keep this video* | There is no recording left at that time, or Frigate does not respond. Check the free space on its disk. |
 | A kept video stays *In progress* | Frigate is preparing it. Wait, then reopen *Events > Kept videos*. |

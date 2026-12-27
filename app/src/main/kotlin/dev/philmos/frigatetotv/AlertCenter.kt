@@ -20,8 +20,8 @@ enum class AlertMode { OFF, IN_APP }
 
 /** Un écran où afficher le bandeau. */
 interface AlertHost {
-    /** Caméra déjà en plein écran : ses alertes n'ont pas besoin d'être annoncées. */
-    val watchedCamera: String? get() = null
+    /** Faux si une alerte de cette caméra ne doit pas être annoncée ici, par exemple parce qu'on la regarde déjà. */
+    fun announces(camera: String) = true
 
     fun showAlert(camera: Camera, alert: Event, picture: Bitmap?)
 }
@@ -79,7 +79,7 @@ class AlertCenter(private val app: App) {
         // La vignette peut manquer au tout début d'une alerte.
         val picture = app.images.thumbnail(client, alert) ?: app.images.load(client, camera, PICTURE_HEIGHT)?.bitmap
         val host = screen ?: return
-        if (host.watchedCamera == camera.id) return
+        if (!host.announces(camera.id)) return
         host.showAlert(camera, alert, picture)
         if (app.alertSound) beep()
     }

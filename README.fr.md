@@ -36,6 +36,7 @@ aux événements récents de cette caméra, et OK lit leur enregistrement.
 ![Un bandeau annonce une personne au portail](docs/captures/fr/alerte.jpg)
 
 Quand l'application est ouverte, un bandeau annonce la nouvelle alerte. OK ouvre la caméra, Retour ferme le bandeau.
+Pendant la ronde des caméras, il n'y a ni bandeau ni son.
 
 ### Revoir ce qui s'est passé
 
@@ -232,7 +233,7 @@ redémarrez Frigate après les avoir changés.
 | « Rien d'enregistré à cette heure » | Frigate n'enregistrait pas à ce moment-là, ou a effacé l'enregistrement. Pour tout revoir, réglez Frigate sur un enregistrement continu, et augmentez la durée de conservation si le disque le permet. |
 | « Événements indisponibles » | Vérifiez que Frigate est en version 0.14 ou plus récente, et qu'il répond. |
 | Code PIN oublié | Dans les paramètres de la télévision, effacez les données de Frigate TV. L'adresse et les réglages seront à refaire. |
-| Aucun bandeau d'alerte | Le bandeau ne s'affiche que si Frigate TV est ouvert. Vérifiez dans Réglages > Alertes en direct les caméras, les objets et les heures de silence. Vérifiez aussi que Frigate a créé une *alerte* et non une simple *détection*. |
+| Aucun bandeau d'alerte | Le bandeau ne s'affiche que si Frigate TV est ouvert, et pas pendant la ronde des caméras. Vérifiez dans Réglages > Alertes en direct les caméras, les objets et les heures de silence. Vérifiez aussi que Frigate a créé une *alerte* et non une simple *détection*. |
 | Une alerte vue sur la télévision reste « non vue » ailleurs | Depuis Frigate 0.16, chaque utilisateur a sa propre liste. Sans mot de passe, la télévision a la sienne. Pour partager la vôtre, connectez-la avec votre utilisateur Frigate. |
 | « Frigate n'a pas pu garder cette vidéo » | Il n'y a plus d'enregistrement à cette heure, ou Frigate ne répond pas. Vérifiez l'espace libre sur son disque. |
 | Une vidéo gardée reste « En cours » | Frigate la prépare. Attendez, puis rouvrez Événements > Vidéos gardées. |

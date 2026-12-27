@@ -62,7 +62,7 @@ class ReplayActivity : AlertActivity() {
     /** Réponse à la dernière touche, par exemple qu'il n'y a pas d'autre alerte. */
     private var note: Int? = null
 
-    override val watchedCamera get() = camera.id
+    override fun announces(camera: String) = camera != this.camera.id
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

@@ -117,7 +117,8 @@ class PlayerActivity : AlertActivity() {
         setResult(RESULT_OK, Intent().putExtra(EXTRA_CAMERA, cameras[index].id))
     }
 
-    override val watchedCamera get() = cameras.getOrNull(index)?.id
+    /** La ronde se regarde sans être interrompue. */
+    override fun announces(camera: String) = !touring && camera != cameras.getOrNull(index)?.id
 
     /** Une alerte demande une autre caméra alors que le plein écran existe déjà. */
     override fun onNewIntent(intent: Intent) {
