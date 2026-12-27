@@ -3,16 +3,14 @@ package dev.philmos.frigatetotv
 import android.app.AlertDialog
 import dev.philmos.frigatetotv.core.EventParser
 
-/** « Partout » ne vaut que si [RemoteService] est autorisé. */
 fun AlertActivity.alertModeName(): String = getString(
     when (app.alertMode) {
         AlertMode.OFF -> R.string.alerts_off
         AlertMode.IN_APP -> R.string.alerts_in_app
-        AlertMode.EVERYWHERE -> if (app.alerts.service != null) R.string.alerts_everywhere else R.string.alerts_not_allowed
     }
 )
 
-/** Choisit quelles alertes s'affichent, où et quand. */
+/** Choisit quelles alertes s'affichent, et quand. */
 class AlertSettingsActivity : SettingsPage(R.string.settings_alerts) {
     private lateinit var mode: Row
     private lateinit var cameras: Row
@@ -59,7 +57,6 @@ class AlertSettingsActivity : SettingsPage(R.string.settings_alerts) {
 
     private fun nextMode() {
         app.alertMode = AlertMode.entries[(app.alertMode.ordinal + 1) % AlertMode.entries.size]
-        if (app.alertMode == AlertMode.EVERYWHERE && app.alerts.service == null) askAccessibility()
     }
 
     private fun chooseCameras() = choose(R.string.alerts_cameras, app.cameras.map { it.id to it.name }, app.alertFilter.mutedCameras) {

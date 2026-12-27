@@ -16,9 +16,9 @@ import kotlinx.coroutines.runInterruptible
 import java.io.IOException
 import java.util.Calendar
 
-enum class AlertMode { OFF, IN_APP, EVERYWHERE }
+enum class AlertMode { OFF, IN_APP }
 
-/** Un endroit où afficher le bandeau : un écran de l'application, ou [RemoteService] au-dessus des autres. */
+/** Un écran où afficher le bandeau. */
 interface AlertHost {
     /** Caméra déjà en plein écran : ses alertes n'ont pas besoin d'être annoncées. */
     val watchedCamera: String? get() = null
@@ -37,21 +37,11 @@ class AlertCenter(private val app: App) {
             update()
         }
 
-    var service: RemoteService? = null
-        set(value) {
-            field = value
-            update()
-        }
-
     fun reset() = tracker.reset()
 
     /** Lance ou arrête la surveillance selon les réglages et ce qui est affiché. */
     fun update() {
-        val wanted = when (app.alertMode) {
-            AlertMode.OFF -> false
-            AlertMode.IN_APP -> screen != null
-            AlertMode.EVERYWHERE -> screen != null || service != null
-        }
+        val wanted = app.alertMode == AlertMode.IN_APP && screen != null
         if (wanted && job == null) {
             job = app.scope.launch { watch() }
         } else if (!wanted) {
@@ -88,7 +78,7 @@ class AlertCenter(private val app: App) {
         val camera = cameras.find { it.id == alert.camera } ?: return
         // La vignette peut manquer au tout début d'une alerte.
         val picture = app.images.thumbnail(client, alert) ?: app.images.load(client, camera, PICTURE_HEIGHT)?.bitmap
-        val host = screen ?: service?.takeIf { app.alertMode == AlertMode.EVERYWHERE } ?: return
+        val host = screen ?: return
         if (host.watchedCamera == camera.id) return
         host.showAlert(camera, alert, picture)
         if (app.alertSound) beep()

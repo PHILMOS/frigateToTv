@@ -2,6 +2,7 @@ package dev.philmos.frigatetotv
 
 import android.app.Activity
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -13,7 +14,6 @@ import androidx.test.platform.app.InstrumentationRegistry
 import dev.philmos.frigatetotv.core.Camera
 import dev.philmos.frigatetotv.core.Event
 import dev.philmos.frigatetotv.core.FrigateClient
-import dev.philmos.frigatetotv.core.RemoteKey
 import dev.philmos.frigatetotv.core.UpdateClient
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
@@ -255,24 +255,14 @@ class RemoteControlTest {
         controller.close()
     }
 
-    @Test fun remoteKeyOpensTheApp() {
-        val service = Robolectric.setupService(RemoteService::class.java)
-        fun send(key: Int, scan: Int = 0) = listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP).map {
-            RemoteService::class.java.getDeclaredMethod("onKeyEvent", KeyEvent::class.java).apply { isAccessible = true }
-                .invoke(service, KeyEvent(0, 0, it, key, 0, 0, 0, scan)) as Boolean
-        }
-        var learnt: RemoteKey? = null
-        service.learn = { learnt = it }
-        assertEquals("OK ne peut pas être pris", listOf(false, false), send(KeyEvent.KEYCODE_DPAD_CENTER))
-        assertNull(learnt)
-        assertEquals(listOf(true, true), send(KeyEvent.KEYCODE_UNKNOWN, 240))
-        assertEquals(RemoteKey(0, 240), learnt)
-        service.learn = null
-        app.remoteKey = learnt
-        assertEquals(listOf(false, false), send(KeyEvent.KEYCODE_UNKNOWN, 241))
-        assertNull(shadowOf(app).nextStartedActivity)
-        assertEquals(listOf(true, true), send(KeyEvent.KEYCODE_UNKNOWN, 240))
-        assertEquals(GridActivity::class.java.name, shadowOf(app).nextStartedActivity.component!!.className)
+    /** Play Protect bloque l'installation d'un APK téléchargé qui déclare l'un de ces accès. */
+    @Test fun nothingThatPlayProtectBlocks() {
+        val flags = PackageManager.GET_PERMISSIONS or PackageManager.GET_SERVICES
+        val info = app.packageManager.getPackageInfo(app.packageName, flags)
+        val asked = info.requestedPermissions.orEmpty().toList() + info.services.orEmpty().mapNotNull { it.permission }
+        assertTrue("$asked", "android.permission.INTERNET" in asked)
+        val blocked = listOf("SMS", "ACCESSIBILITY", "NOTIFICATION_LISTENER")
+        assertEquals(emptyList<String>(), asked.filter { name -> blocked.any { it in name } })
     }
 
     @Test fun settings() {
@@ -284,8 +274,7 @@ class RemoteControlTest {
         val settings = Robolectric.buildActivity(AlertSettingsActivity::class.java).setup().visible().also { it.windowFocusChanged(true) }
         settings.get().capture("reglages-alertes")
         settings.get().press(KeyEvent.KEYCODE_DPAD_CENTER)
-        assertEquals(AlertMode.EVERYWHERE, app.alertMode)
-        assertTrue("explique l'autorisation", org.robolectric.shadows.ShadowDialog.getLatestDialog().isShowing)
+        assertEquals(AlertMode.OFF, app.alertMode)
         settings.close()
 
         val choice = Robolectric.buildActivity(CameraChoiceActivity::class.java).setup().visible().also { it.windowFocusChanged(true) }
@@ -328,7 +317,7 @@ class RemoteControlTest {
         screen.capture("options")
         screen.press(KeyEvent.KEYCODE_DPAD_CENTER)
         assertEquals(ReplayActivity::class.java.name, shadowOf(screen).nextStartedActivity.component!!.className)
-        screen.press(KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_CENTER)
+        screen.press(KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_CENTER)
         assertEquals(R.id.action_sound, focus())
         assertTrue(app.sound)
         assertEquals("Caméra 1", screen.text(R.id.name))
@@ -375,17 +364,6 @@ class RemoteControlTest {
         screen.press(KeyEvent.KEYCODE_DPAD_CENTER)
         assertEquals("cam6", shadowOf(screen).nextStartedActivity.getStringExtra(PlayerActivity.EXTRA_CAMERA))
         controller.close()
-    }
-
-    @Test fun miniWindowClosesWhenTheAppReturns() {
-        val service = Robolectric.buildService(RemoteService::class.java).create().get()
-        app.alerts.service = service
-        service.openMini(app.client()!!, app.cameras[1])
-        assertEquals("cam2", service.watchedCamera)
-        val controller = openCamera("cam1")
-        assertNull(service.watchedCamera)
-        controller.close()
-        app.alerts.service = null
     }
 
     @Test fun alertFromTheHomeScreen() {

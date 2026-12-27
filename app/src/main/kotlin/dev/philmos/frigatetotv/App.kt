@@ -8,7 +8,6 @@ import dev.philmos.frigatetotv.core.CameraChoice
 import dev.philmos.frigatetotv.core.FrigateClient
 import dev.philmos.frigatetotv.core.FrigateException
 import dev.philmos.frigatetotv.core.GridColumns
-import dev.philmos.frigatetotv.core.RemoteKey
 import dev.philmos.frigatetotv.core.ServerAddress
 import dev.philmos.frigatetotv.core.UpdateClient
 import kotlinx.coroutines.MainScope
@@ -86,14 +85,6 @@ class App : Application() {
     var multiCount: Int
         get() = prefs.getInt("multi", 4)
         set(value) = prefs.edit().putInt("multi", value).apply()
-
-    /** Touche qui ouvre l'application, si [RemoteService] est autorisé. */
-    var remoteKey: RemoteKey?
-        get() = RemoteKey.parse(prefs.getString("remote_key", null))
-        set(value) {
-            prefs.edit().putString("remote_key", value?.toString()).apply()
-            alerts.service?.updateKeys()
-        }
 
     var sound: Boolean
         get() = prefs.getBoolean("sound", false)

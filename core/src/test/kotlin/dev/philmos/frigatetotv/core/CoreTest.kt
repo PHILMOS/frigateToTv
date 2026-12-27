@@ -250,13 +250,6 @@ class CoreTest {
         assertEquals(CameraChoice(), choice.next("a").next("c").next("c"))
     }
 
-    @Test fun remoteKeysAreSaved() {
-        val key = RemoteKey(0, 240)
-        assertEquals(key, RemoteKey.parse(key.toString()))
-        assertNull(RemoteKey.parse(null))
-        assertNull(RemoteKey.parse("x"))
-    }
-
     @Test fun updates() {
         val updates = UpdateClient(http, server.url("/version.json"), server.url("/tv.apk"))
         server.enqueue(MockResponse().setBody("""{"versionCode":7,"versionName":"1.7","notes":"Mieux"}"""))

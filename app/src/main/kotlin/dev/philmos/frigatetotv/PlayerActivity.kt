@@ -96,7 +96,6 @@ class PlayerActivity : AlertActivity() {
         }
         soundAction.setOnClickListener { toggleSound() }
         qualityAction.setOnClickListener { nextStream() }
-        findViewById<View>(R.id.action_mini).setOnClickListener { openMini() }
         eventList = findViewById(R.id.events)
         eventMessage = findViewById(R.id.events_message)
         eventAdapter = EventAdapter(this, { it.title }, ::onEventFocused, ::openEvent)
@@ -332,19 +331,6 @@ class PlayerActivity : AlertActivity() {
         }
     }
 
-    /** Laisse la caméra dans un coin et rend l'écran à l'application précédente. */
-    private fun openMini() {
-        val service = app.alerts.service
-        if (service == null) {
-            askAccessibility()
-            return
-        }
-        live?.stop()
-        val camera = cameras[index]
-        moveTaskToBack(true)
-        service.openMini(client, camera)
-    }
-
     private fun toggleSound() {
         app.sound = !app.sound
         live?.sound = app.sound
@@ -384,7 +370,7 @@ class PlayerActivity : AlertActivity() {
     companion object {
         const val EXTRA_CAMERA = "camera"
 
-        /** Pour ouvrir une caméra depuis n'importe où, même par-dessus une autre application. */
+        /** Pour ouvrir une caméra depuis n'importe quel écran. */
         fun intent(context: Context, camera: String): Intent = Intent(context, PlayerActivity::class.java)
             .putExtra(EXTRA_CAMERA, camera)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)

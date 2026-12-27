@@ -16,7 +16,7 @@ import dev.philmos.frigatetotv.core.Event
 
 /**
  * Le bandeau d'une alerte : OK ouvre la caméra, retour le ferme, et les autres touches ne sont pas
- * touchées. Il ne prend jamais le focus. [attach] et [detach] le posent dans la bonne fenêtre.
+ * touchées. Il ne prend jamais le focus.
  */
 class AlertBanner(
     private val context: Context,
@@ -29,9 +29,6 @@ class AlertBanner(
     private var camera: Camera? = null
     private var shownAt = 0L
     private var heldKey: Int? = null
-
-    /** Vrai tant que le bandeau doit recevoir les touches. */
-    val needsKeys get() = camera != null || heldKey != null
 
     fun show(camera: Camera, alert: Event, picture: Bitmap?) {
         view.findViewById<ImageView>(R.id.image).setImageBitmap(picture)

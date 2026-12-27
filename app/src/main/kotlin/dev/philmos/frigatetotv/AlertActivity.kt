@@ -25,8 +25,6 @@ abstract class AlertActivity : ComponentActivity(), AlertHost {
     override fun onResume() {
         super.onResume()
         app.alerts.screen = this
-        // L'application reprend l'écran : la petite fenêtre n'a plus lieu d'être.
-        app.alerts.service?.closeMini()
     }
 
     override fun onPause() {
