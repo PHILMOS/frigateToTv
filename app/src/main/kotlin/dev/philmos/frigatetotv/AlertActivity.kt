@@ -6,12 +6,11 @@ import android.view.KeyEvent
 import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.FrameLayout
-import androidx.activity.ComponentActivity
 import dev.philmos.frigatetotv.core.Camera
 import dev.philmos.frigatetotv.core.Event
 
 /** Un écran sur lequel les alertes peuvent apparaître. */
-abstract class AlertActivity : ComponentActivity(), AlertHost {
+abstract class AlertActivity : LocalizedActivity(), AlertHost {
     private val banner by lazy {
         AlertBanner(
             this,

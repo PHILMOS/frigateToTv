@@ -9,7 +9,10 @@ import org.json.JSONObject
 import java.io.IOException
 import java.io.InputStream
 
-data class AppVersion(val code: Int, val name: String, val notes: String)
+/** [notes] est en français, et [notesEn] en anglais si la version en a. */
+data class AppVersion(val code: Int, val name: String, val notes: String, val notesEn: String = "") {
+    val localNotes get() = if (Language.current == Language.ENGLISH) notesEn.ifEmpty { notes } else notes
+}
 
 /** Lit la dernière version publiée sur la branche `apk` du dépôt. Appels bloquants. */
 class UpdateClient(
@@ -20,7 +23,7 @@ class UpdateClient(
     fun latest(): AppVersion = open(version) { body, _ ->
         try {
             val json = JSONObject(body.readBytes().decodeToString())
-            AppVersion(json.getInt("versionCode"), json.getString("versionName"), json.optString("notes"))
+            AppVersion(json.getInt("versionCode"), json.getString("versionName"), json.optString("notes"), json.optString("notesEn"))
         } catch (e: JSONException) {
             throw IOException(e)
         }

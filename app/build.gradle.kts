@@ -18,8 +18,8 @@ android {
         applicationId = "dev.philmos.frigatetotv"
         minSdk = 23
         targetSdk = 35
-        versionCode = 9
-        versionName = "1.8"
+        versionCode = 10
+        versionName = "1.9"
     }
 
     signingConfigs {
@@ -37,6 +37,11 @@ android {
         release {
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
+    }
+
+    // Sans les traductions des bibliothèques, une télévision en espagnol puis en français choisit le français.
+    androidResources {
+        localeFilters += listOf("en", "fr")
     }
 
     buildFeatures {

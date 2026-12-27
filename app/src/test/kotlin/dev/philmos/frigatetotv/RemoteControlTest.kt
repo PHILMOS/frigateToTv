@@ -303,6 +303,45 @@ class RemoteControlTest {
         assertEquals(listOf("cam3", "cam2"), app.cameras.map { it.id })
     }
 
+    @Test fun languageIsChosen() {
+        fun choose(controller: org.robolectric.android.controller.ActivityController<SettingsActivity>, choice: Int) {
+            val rows = controller.get().findViewById<android.view.ViewGroup>(R.id.list)
+            (0 until rows.childCount).map(rows::getChildAt)
+                .first { "Langu" in it.findViewById<TextView>(R.id.title).text }.also { it.requestFocus() }.performClick()
+            shadowOf(lastDialog()).clickOnItem(choice)
+            settle()
+        }
+        val grid = openGrid()
+        waitFor("alertes") { "40 activités" in grid.get().text(R.id.activity) }
+        val settings = Robolectric.buildActivity(SettingsActivity::class.java).setup().visible().also { it.windowFocusChanged(true) }
+        assertEquals("Réglages", settings.get().text(R.id.title))
+        choose(settings, 2)
+        assertEquals("Settings", settings.get().text(R.id.title))
+        assertEquals("Language · Langue", settings.get().window.decorView.findFocus()!!.findViewById<TextView>(R.id.title).text)
+        settings.get().capture("reglages-anglais")
+
+        // La mosaïque, restée ouverte derrière, change aussi en revenant.
+        grid.pause().stop().start().resume()
+        waitFor("mosaïque en anglais") { "40 activities in 2 days" in grid.get().text(R.id.activity) }
+        val alerts = grid.get().list(R.id.alerts)
+        waitFor("alertes en anglais") { alerts.childCount > 0 && "Person" in alerts.getChildAt(0).findViewById<TextView>(R.id.title).text }
+        val time = alerts.getChildAt(0).findViewById<TextView>(R.id.time).text
+        assertTrue("$time", time.startsWith("Today") || time.startsWith("Yesterday"))
+        assertEquals("Frigate alerts", app.localized().getString(R.string.home_channel))
+        grid.close()
+
+        choose(settings, 0)
+        assertEquals("celle de la télévision", "Réglages", settings.get().text(R.id.title))
+        settings.close()
+    }
+
+    @Test @Config(qualifiers = "de-w960dp-h540dp-land-television-xhdpi") fun otherLanguagesAreShownInEnglish() {
+        val settings = Robolectric.buildActivity(SettingsActivity::class.java).setup().visible()
+        assertEquals("Settings", settings.get().text(R.id.title))
+        assertEquals(dev.philmos.frigatetotv.core.Language.ENGLISH, dev.philmos.frigatetotv.core.Language.current)
+        settings.close()
+    }
+
     @Test fun updateIsOffered() {
         val controller = openGrid()
         val button = controller.get().findViewById<View>(R.id.update)

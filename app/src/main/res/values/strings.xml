@@ -1,170 +1,172 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Frigate TV</string>
+    <!-- Dit au code laquelle des traductions Android a choisie. -->
+    <string name="language_code">en</string>
 
-    <string name="setup_title">Adresse de Frigate</string>
-    <string name="setup_help">Saisissez l\'adresse IP du serveur Frigate sur votre réseau, par exemple 192.168.1.10. Le port 5000 est ajouté si vous n\'en indiquez pas.</string>
+    <string name="setup_title">Frigate address</string>
+    <string name="setup_help">Enter the IP address of the Frigate server on your network, for example 192.168.1.10. Port 5000 is added if you don\'t give one.</string>
     <string name="setup_hint">192.168.1.10</string>
-    <string name="setup_connect">Se connecter</string>
-    <string name="setup_connecting">Connexion à %1$s…</string>
+    <string name="setup_connect">Connect</string>
+    <string name="setup_connecting">Connecting to %1$s…</string>
 
-    <string name="error_address">Cette adresse n\'est pas valide.</string>
-    <string name="error_unreachable">Rien ne répond à %1$s. Vérifiez l\'adresse, et que le port 5000 de Frigate est ouvert sur le réseau local.</string>
-    <string name="error_login">Frigate demande une connexion à cette adresse. Utilisez le port 5000, qui n\'en demande pas.</string>
-    <string name="error_not_frigate">%1$s répond, mais ce n\'est pas l\'API de Frigate.</string>
-    <string name="error_retry">Nouvel essai automatique…</string>
+    <string name="error_address">This address is not valid.</string>
+    <string name="error_unreachable">Nothing answers at %1$s. Check the address, and that Frigate\'s port 5000 is open on the local network.</string>
+    <string name="error_login">Frigate requires a login at this address. Use port 5000, which doesn\'t.</string>
+    <string name="error_not_frigate">%1$s answers, but it is not the Frigate API.</string>
+    <string name="error_retry">Retrying automatically…</string>
 
-    <string name="cameras_loading">Chargement des caméras…</string>
-    <string name="cameras_none">Frigate n\'a aucune caméra active.</string>
+    <string name="cameras_loading">Loading cameras…</string>
+    <string name="cameras_none">Frigate has no active camera.</string>
     <plurals name="cameras_count">
-        <item quantity="one">%1$d caméra</item>
-        <item quantity="many">%1$d caméras</item>
-        <item quantity="other">%1$d caméras</item>
+        <item quantity="one">%1$d camera</item>
+        <item quantity="other">%1$d cameras</item>
     </plurals>
-    <string name="cameras_all_hidden">Toutes les caméras sont masquées</string>
-    <string name="offline">Hors ligne</string>
+    <string name="cameras_all_hidden">All cameras are hidden</string>
+    <string name="offline">Offline</string>
 
-    <string name="mode_live">Direct</string>
-    <string name="mode_connecting">Connexion au direct…</string>
-    <string name="mode_images">Images, direct indisponible</string>
-    <string name="mode_no_stream">Images, caméra absente de go2rtc</string>
-    <string name="sound_on">Son activé</string>
-    <string name="sound_off">Son coupé</string>
+    <string name="mode_live">Live</string>
+    <string name="mode_connecting">Connecting to live video…</string>
+    <string name="mode_images">Images, live video unavailable</string>
+    <string name="mode_no_stream">Images, camera missing from go2rtc</string>
+    <string name="sound_on">Sound on</string>
+    <string name="sound_off">Sound off</string>
 
     <plurals name="activity_count">
-        <item quantity="one">%1$d activité</item>
-        <item quantity="many">%1$d activités</item>
-        <item quantity="other">%1$d activités</item>
+        <item quantity="one">%1$d activity</item>
+        <item quantity="other">%1$d activities</item>
     </plurals>
     <plurals name="alert_count">
-        <item quantity="one">%1$d alerte</item>
-        <item quantity="many">%1$d alertes</item>
-        <item quantity="other">%1$d alertes</item>
+        <item quantity="one">%1$d alert</item>
+        <item quantity="other">%1$d alerts</item>
     </plurals>
-    <string name="activity_summary">%1$s en %2$d jours, dont %3$s</string>
+    <string name="activity_summary">%1$s in %2$d days, including %3$s</string>
 
     <plurals name="unseen_count">
-        <item quantity="one">" (%1$d nouvelle)"</item>
-        <item quantity="many">" (%1$d nouvelles)"</item>
-        <item quantity="other">" (%1$d nouvelles)"</item>
+        <item quantity="one">" (%1$d new)"</item>
+        <item quantity="other">" (%1$d new)"</item>
     </plurals>
-    <string name="alerts_hide">▲ Alertes</string>
-    <string name="alerts_show">▼ Alertes</string>
-    <string name="alerts_hide_description">Masquer les alertes</string>
-    <string name="alerts_show_description">Afficher les alertes</string>
-    <string name="unseen">Nouveau</string>
+    <string name="alerts_hide">▲ Alerts</string>
+    <string name="alerts_show">▼ Alerts</string>
+    <string name="alerts_hide_description">Hide alerts</string>
+    <string name="alerts_show_description">Show alerts</string>
+    <string name="unseen">New</string>
 
-    <string name="events_title">Événements</string>
-    <string name="filter_events">Tous les événements</string>
-    <string name="filter_alerts">Alertes</string>
-    <string name="filter_unseen">Alertes non vues</string>
-    <string name="filter_kept">Vidéos gardées</string>
-    <string name="filter_kept_none">Aucune vidéo gardée ne correspond à ces choix.</string>
-    <string name="filter_cameras">Toutes les caméras</string>
-    <string name="filter_objects">Tous les objets</string>
-    <string name="filter_days">Tous les jours</string>
-    <string name="filter_none">Rien ne correspond à ces choix.</string>
-    <string name="mark_seen">Tout marquer comme vu</string>
-    <string name="mark_seen_help">Les alertes non vues qui correspondent à ces choix seront marquées comme vues, ici et dans Frigate.</string>
-    <string name="mark_seen_failed">Frigate n\'a pas pu tout marquer comme vu.</string>
-    <string name="cancel">Annuler</string>
+    <string name="events_title">Events</string>
+    <string name="filter_events">All events</string>
+    <string name="filter_alerts">Alerts</string>
+    <string name="filter_unseen">Unseen alerts</string>
+    <string name="filter_kept">Kept videos</string>
+    <string name="filter_kept_none">No kept video matches these choices.</string>
+    <string name="filter_cameras">All cameras</string>
+    <string name="filter_objects">All objects</string>
+    <string name="filter_days">Any day</string>
+    <string name="filter_none">Nothing matches these choices.</string>
+    <string name="mark_seen">Mark all as seen</string>
+    <string name="mark_seen_help">Unseen alerts that match these choices will be marked as seen, here and in Frigate.</string>
+    <string name="mark_seen_failed">Frigate could not mark everything as seen.</string>
+    <string name="cancel">Cancel</string>
 
-    <string name="events_loading">Chargement des événements…</string>
-    <string name="events_none">Aucun événement enregistré pour cette caméra.</string>
-    <string name="events_failed">Événements indisponibles.</string>
-    <string name="event_running">En cours</string>
+    <string name="events_loading">Loading events…</string>
+    <string name="events_none">No event recorded for this camera.</string>
+    <string name="events_failed">Events unavailable.</string>
+    <string name="event_running">In progress</string>
 
-    <string name="clip_loading">Chargement…</string>
-    <string name="clip_none">Image seule, sans enregistrement vidéo</string>
-    <string name="clip_failed">Enregistrement indisponible</string>
-    <string name="clip_help">◀ ▶ 5 secondes   ·   ▲ son   ·   OK pause, maintenu : options</string>
+    <string name="clip_loading">Loading…</string>
+    <string name="clip_none">Picture only, no video recording</string>
+    <string name="clip_failed">Recording unavailable</string>
+    <string name="clip_help">◀ ▶ 5 seconds   ·   ▲ sound   ·   OK pause, hold for options</string>
 
-    <string name="settings_title">Réglages</string>
-    <string name="settings_alerts">Alertes en direct</string>
-    <string name="settings_cameras">Caméras affichées</string>
-    <string name="settings_server">Serveur Frigate</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_alerts">Live alerts</string>
+    <string name="settings_cameras">Cameras shown</string>
+    <string name="settings_server">Frigate server</string>
     <string name="settings_version">Version</string>
+    <!-- Les deux langues, pour s'y retrouver si l'on ne lit pas celle de l'écran. -->
+    <string name="settings_language">Language · Langue</string>
+    <string name="language_tv">Same as the TV</string>
+    <string name="language_french" translatable="false">Français</string>
+    <string name="language_english" translatable="false">English</string>
 
-    <string name="alerts_off">Désactivées</string>
-    <string name="alerts_in_app">Activées</string>
-    <string name="alert_help">OK ouvrir   ·   Retour fermer</string>
+    <string name="alerts_off">Off</string>
+    <string name="alerts_in_app">On</string>
+    <string name="alert_help">OK open   ·   Back close</string>
 
-    <string name="cameras_summary">%1$d affichées, %2$d en premier, %3$d masquées</string>
-    <string name="camera_choice_help">OK change l\'affichage d\'une caméra. Une caméra masquée n\'envoie plus d\'alertes ici, et rien ne change dans Frigate.</string>
-    <string name="camera_normal">Affichée</string>
-    <string name="camera_first">★ En premier</string>
-    <string name="camera_hidden">Masquée</string>
+    <string name="cameras_summary">%1$d shown, %2$d first, %3$d hidden</string>
+    <string name="camera_choice_help">OK changes how a camera is shown. A hidden camera no longer sends alerts here, and nothing changes in Frigate.</string>
+    <string name="camera_normal">Shown</string>
+    <string name="camera_first">★ First</string>
+    <string name="camera_hidden">Hidden</string>
 
-    <string name="version_available">%1$s, version %2$s disponible</string>
-    <string name="version_latest">%1$s, à jour</string>
-    <string name="version_checking">Recherche…</string>
-    <string name="update_button">Mettre à jour</string>
-    <string name="update_title">Version %1$s disponible</string>
-    <string name="update_none">Frigate TV est à jour</string>
-    <string name="update_help">Vos réglages sont conservés. Si la télévision le demande, autorisez Frigate TV à installer des applications.</string>
-    <string name="update_downloading">Téléchargement : %1$d %%</string>
-    <string name="update_confirm">Confirmez l\'installation, puis rouvrez Frigate TV.</string>
-    <string name="update_unreachable">GitHub ne répond pas. Vérifiez la connexion Internet de la télévision.</string>
-    <string name="update_failed">L\'installation a échoué. %1$s</string>
+    <string name="version_available">%1$s, version %2$s available</string>
+    <string name="version_latest">%1$s, up to date</string>
+    <string name="version_checking">Checking…</string>
+    <string name="update_button">Update</string>
+    <string name="update_title">Version %1$s available</string>
+    <string name="update_none">Frigate TV is up to date</string>
+    <string name="update_help">Your settings are kept. If the TV asks, allow Frigate TV to install apps.</string>
+    <string name="update_downloading">Downloading: %1$d%%</string>
+    <string name="update_confirm">Confirm the installation, then reopen Frigate TV.</string>
+    <string name="update_unreachable">GitHub does not respond. Check the TV\'s Internet connection.</string>
+    <string name="update_failed">Installation failed. %1$s</string>
 
-    <string name="yes">Oui</string>
-    <string name="no">Non</string>
-    <string name="done">Terminé</string>
-    <string name="columns_auto">Automatique</string>
-    <string name="settings_columns">Colonnes de la mosaïque</string>
-    <string name="settings_start">Au démarrage</string>
-    <string name="start_grid">Mosaïque</string>
-    <string name="settings_tour">Durée par caméra pendant la ronde</string>
-    <string name="tour_seconds">%1$d secondes</string>
-    <string name="settings_multi">Caméras en direct ensemble</string>
+    <string name="yes">Yes</string>
+    <string name="no">No</string>
+    <string name="done">Done</string>
+    <string name="columns_auto">Automatic</string>
+    <string name="settings_columns">Grid columns</string>
+    <string name="settings_start">On startup</string>
+    <string name="start_grid">Camera grid</string>
+    <string name="settings_tour">Time per camera during the tour</string>
+    <string name="tour_seconds">%1$d seconds</string>
+    <string name="settings_multi">Live cameras together</string>
 
-    <string name="player_help">◀ ▶ caméra   ·   OK options   ·   ▼ événements</string>
-    <string name="player_help_actions">OK choisir   ·   ▼ événements   ·   Retour fermer</string>
-    <string name="player_help_events">◀ ▶ événement   ·   OK lire   ·   Retour fermer</string>
-    <string name="action_replay">Revoir</string>
+    <string name="player_help">◀ ▶ camera   ·   OK options   ·   ▼ events</string>
+    <string name="player_help_actions">OK select   ·   ▼ events   ·   Back close</string>
+    <string name="player_help_events">◀ ▶ event   ·   OK play   ·   Back close</string>
+    <string name="action_replay">Replay</string>
     <string name="action_zoom">Zoom</string>
-    <string name="action_tour">Ronde</string>
-    <string name="action_tour_stop">Arrêter la ronde</string>
-    <string name="action_quality">Qualité : %1$s</string>
+    <string name="action_tour">Tour</string>
+    <string name="action_tour_stop">Stop the tour</string>
+    <string name="action_quality">Quality: %1$s</string>
 
-    <string name="option_speed">Vitesse %1$s</string>
-    <string name="option_keep">Garder</string>
-    <string name="keep_title">Garder autour de %1$s</string>
-    <string name="keep_event">Seulement : %1$s</string>
+    <string name="option_speed">Speed %1$s</string>
+    <string name="option_keep">Keep</string>
+    <string name="keep_title">Keep around %1$s</string>
+    <string name="keep_event">Only: %1$s</string>
     <plurals name="keep_minutes">
         <item quantity="one">%1$d minute</item>
-        <item quantity="many">%1$d minutes</item>
         <item quantity="other">%1$d minutes</item>
     </plurals>
-    <string name="keep_asking">Demande à Frigate…</string>
-    <string name="keep_done">Frigate garde cette vidéo : voir Événements, Vidéos gardées</string>
-    <string name="keep_failed">Frigate n\'a pas pu garder cette vidéo</string>
-    <string name="zoom_hint">Zoom × %1$d   ·   Flèches déplacer   ·   OK agrandir   ·   Retour quitter</string>
-    <string name="tour_status">Ronde, %1$d s par caméra</string>
+    <string name="keep_asking">Asking Frigate…</string>
+    <string name="keep_done">Frigate is keeping this video: see Events, Kept videos</string>
+    <string name="keep_failed">Frigate could not keep this video</string>
+    <string name="zoom_hint">Zoom × %1$d   ·   Arrows move   ·   OK magnify   ·   Back leave</string>
+    <string name="tour_status">Tour, %1$d s per camera</string>
 
-    <string name="replay_title">%1$s, en différé</string>
-    <string name="replay_help">◀ ▶ 30 s   ·   ▼ ▲ alertes   ·   OK pause, maintenu : options</string>
-    <string name="replay_no_previous">Aucune alerte plus ancienne</string>
-    <string name="replay_no_next">Aucune alerte plus récente</string>
-    <string name="replay_none">Rien d\'enregistré à cette heure</string>
+    <string name="replay_title">%1$s, replay</string>
+    <string name="replay_help">◀ ▶ 30 s   ·   ▼ ▲ alerts   ·   OK pause, hold for options</string>
+    <string name="replay_no_previous">No older alert</string>
+    <string name="replay_no_next">No newer alert</string>
+    <string name="replay_none">Nothing recorded at this time</string>
 
-    <string name="multi_button">Multi-vue</string>
-    <string name="multi_page">Page %1$d sur %2$d</string>
-    <string name="multi_count">%1$d caméras</string>
+    <string name="multi_button">Multi-view</string>
+    <string name="multi_page">Page %1$d of %2$d</string>
+    <string name="multi_count">%1$d cameras</string>
 
-    <string name="alerts_where">Annonces dans Frigate TV</string>
-    <string name="alerts_cameras">Caméras</string>
-    <string name="alerts_objects">Objets et sons</string>
-    <string name="alerts_quiet">Heures de silence</string>
-    <string name="alerts_sound">Signal sonore</string>
-    <string name="alerts_home">Alertes sur l\'accueil de la TV</string>
-    <string name="choice_all">Tout</string>
-    <string name="choice_none">Rien</string>
-    <string name="choice_some">%1$d sur %2$d</string>
-    <string name="quiet_none">Aucune</string>
-    <string name="quiet_range">De %1$d h à %2$d h</string>
-    <string name="quiet_start">Début du silence</string>
-    <string name="quiet_end">Fin du silence</string>
-    <string name="hour">%1$d h</string>
-    <string name="home_channel">Alertes Frigate</string>
+    <string name="alerts_where">Announce in Frigate TV</string>
+    <string name="alerts_cameras">Cameras</string>
+    <string name="alerts_objects">Objects and sounds</string>
+    <string name="alerts_quiet">Quiet hours</string>
+    <string name="alerts_sound">Sound signal</string>
+    <string name="alerts_home">Alerts on the TV home screen</string>
+    <string name="choice_all">All</string>
+    <string name="choice_none">None</string>
+    <string name="choice_some">%1$d of %2$d</string>
+    <string name="quiet_none">None</string>
+    <string name="quiet_range">From %1$d:00 to %2$d:00</string>
+    <string name="quiet_start">Start of quiet hours</string>
+    <string name="quiet_end">End of quiet hours</string>
+    <string name="hour">%1$d:00</string>
+    <string name="home_channel">Frigate alerts</string>
 </resources>

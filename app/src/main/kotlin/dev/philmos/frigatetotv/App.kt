@@ -2,6 +2,7 @@ package dev.philmos.frigatetotv
 
 import android.app.Application
 import android.content.Context
+import android.content.res.Configuration
 import dev.philmos.frigatetotv.core.AlertFilter
 import dev.philmos.frigatetotv.core.Camera
 import dev.philmos.frigatetotv.core.CameraChoice
@@ -9,6 +10,7 @@ import dev.philmos.frigatetotv.core.Event
 import dev.philmos.frigatetotv.core.FrigateClient
 import dev.philmos.frigatetotv.core.FrigateException
 import dev.philmos.frigatetotv.core.GridColumns
+import dev.philmos.frigatetotv.core.Language
 import dev.philmos.frigatetotv.core.ServerAddress
 import dev.philmos.frigatetotv.core.UpdateClient
 import kotlinx.coroutines.Dispatchers
@@ -40,6 +42,29 @@ class App : Application() {
     val alerts by lazy { AlertCenter(this) }
     val homeChannel by lazy { HomeChannel(this) }
     val updater by lazy { Updater(this, UpdateClient(http)) }
+
+    override fun onCreate() {
+        super.onCreate()
+        languageChanged()
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        languageChanged()
+    }
+
+    /** Langue choisie, ou null pour suivre la télévision : en français si elle l'est, sinon en anglais. */
+    var language: Language?
+        get() = Language.entries.find { it.name == prefs.getString("language", null) }
+        set(value) {
+            prefs.edit().putString("language", value?.name).apply()
+            languageChanged()
+            if (onHomeScreen) homeChannel.settingChanged()
+        }
+
+    private fun languageChanged() {
+        Language.current = if (localized().getString(R.string.language_code) == "fr") Language.FRENCH else Language.ENGLISH
+    }
 
     var address: String?
         get() = prefs.getString("address", null)

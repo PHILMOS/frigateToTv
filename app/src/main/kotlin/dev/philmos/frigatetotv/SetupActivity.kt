@@ -5,7 +5,6 @@ import android.view.KeyEvent
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.TextView
-import androidx.activity.ComponentActivity
 import androidx.lifecycle.lifecycleScope
 import dev.philmos.frigatetotv.core.FrigateException
 import dev.philmos.frigatetotv.core.ServerAddress
@@ -14,7 +13,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
 
-class SetupActivity : ComponentActivity() {
+class SetupActivity : LocalizedActivity() {
     private lateinit var field: EditText
     private lateinit var status: TextView
     private var attempt: Job? = null

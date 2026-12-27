@@ -11,6 +11,7 @@ import android.view.View
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import androidx.test.platform.app.InstrumentationRegistry
+import dev.philmos.frigatetotv.core.EventParser
 import dev.philmos.frigatetotv.core.FrigateClient
 import dev.philmos.frigatetotv.core.UpdateClient
 import okhttp3.mockwebserver.Dispatcher
@@ -34,25 +35,35 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 import java.time.Duration
 
+private const val TV = "w960dp-h540dp-land-television-xhdpi"
+
+@Config(qualifiers = "fr-$TV")
+class FrenchReadmeScreens : ReadmeScreens(
+    "fr", listOf("Entrée", "Allée", "Jardin", "Terrasse", "Garage", "Portail", "Rue", "Salon", "Atelier")
+)
+
+@Config(qualifiers = "en-$TV")
+class EnglishReadmeScreens : ReadmeScreens(
+    "en", listOf("Front door", "Driveway", "Garden", "Terrace", "Garage", "Gate", "Street", "Living room", "Workshop")
+)
+
 /**
  * Refait les captures du README avec les caméras fictives de `tools/demo_scenes.py`. Ne fait rien sans les
- * dossiers SCENES (images des caméras) et SCREENS (captures).
+ * dossiers SCENES (images des caméras) et SCREENS (captures, dans un sous-dossier par langue).
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [31], qualifiers = "fr-w960dp-h540dp-land-television-xhdpi")
-class ReadmeScreens {
+@Config(sdk = [31])
+abstract class ReadmeScreens(language: String, cameraNames: List<String>) {
     private val server = MockWebServer()
     private val app get() = RuntimeEnvironment.getApplication() as App
     private val scenes = System.getenv("SCENES")?.let(::File)
-    private val screens = System.getenv("SCREENS")?.let(::File)
+    private val screens = System.getenv("SCREENS")?.let { File(it, language) }
     private val now = System.currentTimeMillis() / 1000.0
     @Volatile private var visitor = false
 
-    private val names = mapOf(
-        "entree" to "Entrée", "allee" to "Allée", "jardin" to "Jardin", "terrasse" to "Terrasse", "garage" to "Garage",
-        "portail" to "Portail", "rue" to "Rue", "salon" to "Salon", "atelier" to "Atelier",
-    )
+    private val names =
+        listOf("entree", "allee", "jardin", "terrasse", "garage", "portail", "rue", "salon", "atelier").zip(cameraNames).toMap()
 
     /** Ce que les caméras ont vu, du plus récent au plus ancien : le lieu, l'objet, et il y a combien de minutes. */
     private val seen = listOf(
@@ -76,6 +87,7 @@ class ReadmeScreens {
 
     @Before fun start() {
         assumeTrue(scenes != null && screens != null)
+        screens!!.mkdirs()
         InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse {
@@ -101,7 +113,7 @@ class ReadmeScreens {
                     path == "/api/exports" -> MockResponse().setBody(
                         listOf(2, 7, 10, 15).joinToString(",", "[", "]") {
                             val (camera, label, minutes) = seen[it]
-                            """{"id":"$it","camera":"$camera","name":"${names[camera]} · ${LABELS[label]}","date":${(now - minutes * 60).toLong()},
+                            """{"id":"$it","camera":"$camera","name":"${names[camera]} · ${EventParser.objectName(label)}","date":${(now - minutes * 60).toLong()},
                                 "in_progress":false,"video_path":"/media/frigate/exports/$it.mp4",
                                 "thumb_path":"/media/frigate/clips/export/$camera-$label.webp"}"""
                         })
@@ -124,7 +136,7 @@ class ReadmeScreens {
     /** L'image d'un événement si le chemin nomme un objet, sinon celle de la caméra. */
     private fun scene(path: String): File {
         val camera = names.keys.first { it in path }
-        val label = LABELS.keys.find { "$camera-$it" in path } ?: NOW[camera]
+        val label = LABELS.find { "$camera-$it" in path } ?: NOW[camera]
         return File(scenes, if (label == null) "$camera.jpg" else "$camera-$label.jpg")
     }
 
@@ -230,7 +242,7 @@ class ReadmeScreens {
 
     private companion object {
         const val SEPARATOR = "   ·   "
-        val LABELS = mapOf("person" to "Personne", "car" to "Voiture", "cat" to "Chat", "dog" to "Chien", "package" to "Colis")
+        val LABELS = listOf("person", "car", "cat", "dog", "package")
         /** Ce que les caméras montrent en direct. Les autres sont vides. */
         val NOW = mapOf("jardin" to "cat", "garage" to "car", "salon" to "dog", "portail" to "person")
     }

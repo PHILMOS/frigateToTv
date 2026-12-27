@@ -149,7 +149,7 @@ class PlaybackOptions(
             } catch (_: IOException) {
                 R.string.keep_failed
             }
-            if (activity.isFinishing || activity.isDestroyed) Toast.makeText(activity.app, answer, Toast.LENGTH_LONG).show() else say(answer)
+            if (activity.isFinishing || activity.isDestroyed) Toast.makeText(activity.app, activity.app.localized().getString(answer), Toast.LENGTH_LONG).show() else say(answer)
         }
     }
 

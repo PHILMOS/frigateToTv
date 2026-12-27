@@ -24,7 +24,7 @@ class UpdateActivity : AlertActivity() {
         lifecycleScope.launch {
             updater.available.combine(updater.state) { version, state -> version to state }.collect { (version, state) ->
                 title.text = version?.let { getString(R.string.update_title, it.name) } ?: getString(R.string.update_none)
-                notes.text = version?.notes
+                notes.text = version?.localNotes
                 button.visibility = if (version == null) View.GONE else View.VISIBLE
                 status.text = when (state) {
                     Updater.State.Ready -> if (version == null) null else getString(R.string.update_help)

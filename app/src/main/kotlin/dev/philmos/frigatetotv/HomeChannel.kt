@@ -22,6 +22,7 @@ import androidx.tvprovider.media.tv.PreviewProgram
 import androidx.tvprovider.media.tv.TvContractCompat
 import dev.philmos.frigatetotv.core.Event
 import dev.philmos.frigatetotv.core.EventTime
+import dev.philmos.frigatetotv.core.Language
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -79,7 +80,7 @@ class HomeChannel(private val app: App) {
         if (!app.onHomeScreen || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val client = app.client() ?: return
         lock.withLock {
-            val signature = alerts.joinToString { "${it.id}/${it.end}" }
+            val signature = Language.current.name + alerts.joinToString { "${it.id}/${it.end}" }
             if (signature == prefs.getString("shown", "")) return
             val pictures = alerts.map { app.images.thumbnail(client, it) }
             try {
@@ -113,15 +114,23 @@ class HomeChannel(private val app: App) {
     }
 
     private fun channel(helper: PreviewChannelHelper): Long {
+        val name = app.localized().getString(R.string.home_channel)
         val known = prefs.getLong("channel", -1)
-        if (known >= 0 && helper.getPreviewChannel(known) != null) return known
+        val current = if (known >= 0) helper.getPreviewChannel(known) else null
+        if (current != null) {
+            // La langue a pu changer. Garder la même ligne conserve sa place sur l'accueil.
+            if (current.displayName != name) {
+                helper.updatePreviewChannel(known, PreviewChannel.Builder(current).setDisplayName(name).build())
+            }
+            return known
+        }
         val icon = ContextCompat.getDrawable(app, R.drawable.icon)!!
         val logo = Bitmap.createBitmap(LOGO_PX, LOGO_PX, Bitmap.Config.ARGB_8888)
         icon.setBounds(0, 0, LOGO_PX, LOGO_PX)
         icon.draw(Canvas(logo))
         val id = helper.publishDefaultChannel(
             PreviewChannel.Builder()
-                .setDisplayName(app.getString(R.string.home_channel))
+                .setDisplayName(name)
                 .setAppLinkIntent(Intent(app, GridActivity::class.java))
                 .setLogo(logo)
                 .build()
