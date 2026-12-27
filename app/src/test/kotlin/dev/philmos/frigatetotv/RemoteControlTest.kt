@@ -342,6 +342,82 @@ class RemoteControlTest {
         settings.close()
     }
 
+    private fun Activity.type(code: String) = press(*code.map { KeyEvent.KEYCODE_0 + it.digitToInt() }.toIntArray())
+    private fun Activity.hidden() = findViewById<View>(android.R.id.content).alpha == 0f
+
+    @Test fun pinIsAskedWhenTheAppOpens() {
+        // Création : deux fois le même code, sinon on recommence.
+        val creation = Robolectric.buildActivity(PinSettingActivity::class.java).setup().visible().also { it.windowFocusChanged(true) }
+        creation.get().capture("pin-creation")
+        creation.get().type("1234")
+        creation.get().type("1243")
+        assertNull(app.pin)
+        assertTrue("différents" in creation.get().text(R.id.message))
+        creation.get().type("1234")
+        creation.get().type("1234")
+        assertTrue(creation.get().isFinishing)
+        assertFalse("pas redemandé juste après", app.locked)
+        assertFalse("rien sur l'accueil", app.showsOnHome)
+        creation.close()
+        assertTrue("application quittée", app.locked)
+
+        val grid = openGrid()
+        assertTrue("aucune image avant le code", grid.get().hidden())
+        assertEquals(LockActivity::class.java.name, shadowOf(grid.get()).nextStartedActivity.component!!.className)
+        val lock = Robolectric.buildActivity(LockActivity::class.java).setup().visible().also { it.windowFocusChanged(true) }
+        grid.pause().stop()
+        lock.get().capture("pin")
+        // Au clavier de l'écran : 5, puis la télécommande.
+        lock.get().press(KeyEvent.KEYCODE_DPAD_CENTER)
+        assertEquals("● ○ ○ ○", lock.get().text(R.id.digits))
+        lock.get().type("555")
+        assertEquals("Code incorrect", lock.get().text(R.id.message))
+        assertTrue(app.locked)
+        lock.get().press(KeyEvent.KEYCODE_BACK)
+        assertFalse("retour ne découvre pas l'écran", lock.get().isFinishing)
+        assertTrue(app.locked)
+        lock.get().type("1234")
+        assertTrue(lock.get().isFinishing)
+        lock.pause()
+        grid.start().resume()
+        assertFalse(grid.get().hidden())
+        lock.stop().destroy()
+        assertFalse("l'application est toujours à l'écran", app.locked)
+
+        // Passer d'un écran à l'autre, ou changer de langue, ne redemande rien.
+        val settings = Robolectric.buildActivity(SettingsActivity::class.java).setup().visible().also { it.windowFocusChanged(true) }
+        grid.pause().stop()
+        app.language = dev.philmos.frigatetotv.core.Language.ENGLISH
+        settings.recreate()
+        assertFalse(app.locked)
+        assertFalse(settings.get().hidden())
+        settings.pause().stop()
+        assertTrue("télévision éteinte ou retour à l'accueil", app.locked)
+        settings.close()
+        grid.close()
+    }
+
+    @Test fun wrongPinsMustWait() {
+        app.pin = dev.philmos.frigatetotv.core.PinCode.of("1234")
+        app.locked = true
+        val lock = Robolectric.buildActivity(LockActivity::class.java).setup().visible().also { it.windowFocusChanged(true) }
+        repeat(5) { lock.get().type("0000") }
+        assertTrue(lock.get().text(R.id.message), "Réessayez dans" in lock.get().text(R.id.message))
+        lock.get().type("1234")
+        assertTrue("même le bon code attend", app.locked)
+        waitFor("fin de l'attente", stepMs = 500) { lock.get().text(R.id.message).isEmpty() }
+        lock.get().type("1234")
+        assertFalse(app.locked)
+        lock.close()
+
+        val removal = Robolectric.buildActivity(PinSettingActivity::class.java, PinSettingActivity.intent(app, remove = true))
+            .setup().visible().also { it.windowFocusChanged(true) }
+        removal.get().type("1234")
+        assertNull(app.pin)
+        assertTrue(app.showsOnHome)
+        removal.close()
+    }
+
     @Test fun updateIsOffered() {
         val controller = openGrid()
         val button = controller.get().findViewById<View>(R.id.update)

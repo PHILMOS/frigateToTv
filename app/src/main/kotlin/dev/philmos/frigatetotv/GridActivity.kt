@@ -96,7 +96,7 @@ class GridActivity : AlertActivity() {
 
         showCameras()
         if (savedInstanceState == null) opened(intent)
-        if (app.onHomeScreen) app.homeChannel.settingChanged()
+        if (app.showsOnHome) app.homeChannel.settingChanged()
         if (app.client() == null) {
             if (savedInstanceState == null) openSetup()
         }

@@ -28,8 +28,10 @@ class AlertSettingsActivity : SettingsPage(R.string.settings_alerts) {
         quiet = Row(R.string.alerts_quiet) { chooseQuietStart() }
         sound = Row(R.string.alerts_sound) { app.alertSound = !app.alertSound }
         home = Row(R.string.alerts_home) {
-            app.onHomeScreen = !app.onHomeScreen
-            app.homeChannel.settingChanged()
+            if (app.pin == null) {
+                app.onHomeScreen = !app.onHomeScreen
+                app.homeChannel.settingChanged()
+            }
         }
     }
 
@@ -42,7 +44,9 @@ class AlertSettingsActivity : SettingsPage(R.string.settings_alerts) {
             filter.quietFrom?.let { getString(R.string.quiet_range, it, filter.quietTo) } ?: getString(R.string.quiet_none)
         )
         sound.value(getString(if (app.alertSound) R.string.yes else R.string.no))
-        home.value(getString(if (app.onHomeScreen) R.string.yes else R.string.no))
+        home.value(
+            getString(if (app.pin != null) R.string.alerts_home_pin else if (app.onHomeScreen) R.string.yes else R.string.no)
+        )
     }
 
     private fun chosen(all: List<Pair<String, String>>, muted: Set<String>): String {

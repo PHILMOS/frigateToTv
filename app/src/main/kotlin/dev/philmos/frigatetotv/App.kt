@@ -1,8 +1,10 @@
 package dev.philmos.frigatetotv
 
+import android.app.Activity as Screen
 import android.app.Application
 import android.content.Context
 import android.content.res.Configuration
+import android.os.Bundle
 import dev.philmos.frigatetotv.core.AlertFilter
 import dev.philmos.frigatetotv.core.Camera
 import dev.philmos.frigatetotv.core.CameraChoice
@@ -11,6 +13,8 @@ import dev.philmos.frigatetotv.core.FrigateClient
 import dev.philmos.frigatetotv.core.FrigateException
 import dev.philmos.frigatetotv.core.GridColumns
 import dev.philmos.frigatetotv.core.Language
+import dev.philmos.frigatetotv.core.PinCode
+import dev.philmos.frigatetotv.core.PinGuard
 import dev.philmos.frigatetotv.core.ServerAddress
 import dev.philmos.frigatetotv.core.UpdateClient
 import kotlinx.coroutines.Dispatchers
@@ -46,6 +50,47 @@ class App : Application() {
     override fun onCreate() {
         super.onCreate()
         languageChanged()
+        registerActivityLifecycleCallbacks(leaving)
+    }
+
+    /** Code à donner pour ouvrir l'application, ou null s'il n'y en a pas. */
+    var pin: PinCode?
+        get() = prefs.getString("pin", null)?.let(PinCode::parse)
+        set(value) {
+            prefs.edit().putString("pin", value?.toString()).apply()
+            unlocked = true
+            homeChannel.settingChanged()
+        }
+
+    val pinGuard = PinGuard()
+    private var unlocked = false
+
+    /** Vrai tant que le code attendu n'a pas été donné. */
+    var locked: Boolean
+        get() = !unlocked && pin != null
+        set(value) {
+            unlocked = !value
+        }
+
+    /** Redemande le code dès que l'application n'est plus à l'écran, y compris quand la télévision s'éteint. */
+    private val leaving = object : ActivityLifecycleCallbacks {
+        private val started = HashSet<Screen>()
+
+        override fun onActivityStarted(activity: Screen) {
+            started += activity
+        }
+
+        override fun onActivityStopped(activity: Screen) {
+            started -= activity
+            // Un écran refait, par exemple dans une autre langue, s'arrête un instant sans être quitté.
+            if (started.isEmpty() && !activity.isChangingConfigurations) unlocked = false
+        }
+
+        override fun onActivityCreated(activity: Screen, savedInstanceState: Bundle?) = Unit
+        override fun onActivityResumed(activity: Screen) = Unit
+        override fun onActivityPaused(activity: Screen) = Unit
+        override fun onActivitySaveInstanceState(activity: Screen, outState: Bundle) = Unit
+        override fun onActivityDestroyed(activity: Screen) = Unit
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -59,7 +104,7 @@ class App : Application() {
         set(value) {
             prefs.edit().putString("language", value?.name).apply()
             languageChanged()
-            if (onHomeScreen) homeChannel.settingChanged()
+            if (showsOnHome) homeChannel.settingChanged()
         }
 
     private fun languageChanged() {
@@ -116,6 +161,9 @@ class App : Application() {
     var onHomeScreen: Boolean
         get() = prefs.getBoolean("home_screen", true)
         set(value) = prefs.edit().putBoolean("home_screen", value).apply()
+
+    /** L'accueil est visible sans code : avec un code, il ne montre plus d'images. */
+    val showsOnHome get() = onHomeScreen && pin == null
 
     /** Montrer la bande des dernières alertes au-dessus de la mosaïque. */
     var alertsInGrid: Boolean

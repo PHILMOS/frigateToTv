@@ -46,7 +46,7 @@ class HomeChannel(private val app: App) {
     /** Applique le réglage, et programme une mise à jour régulière même quand l'application est fermée. */
     fun settingChanged() {
         val jobs = app.getSystemService(JobScheduler::class.java)
-        if (app.onHomeScreen) {
+        if (app.showsOnHome) {
             if (jobs.allPendingJobs.none { it.id == JOB }) {
                 jobs.schedule(
                     JobInfo.Builder(JOB, ComponentName(app, HomeChannelJob::class.java))
@@ -77,12 +77,14 @@ class HomeChannel(private val app: App) {
 
     /** Remplace les vignettes si les alertes ont changé. */
     suspend fun publish(alerts: List<Event>) {
-        if (!app.onHomeScreen || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        if (!app.showsOnHome || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val client = app.client() ?: return
         lock.withLock {
             val signature = Language.current.name + alerts.joinToString { "${it.id}/${it.end}" }
             if (signature == prefs.getString("shown", "")) return
             val pictures = alerts.map { app.images.thumbnail(client, it) }
+            // Le réglage a pu changer pendant la lecture des images.
+            if (!app.showsOnHome) return
             try {
                 runInterruptible(Dispatchers.IO) { write(alerts, pictures) }
                 prefs.edit().putString("shown", signature).apply()

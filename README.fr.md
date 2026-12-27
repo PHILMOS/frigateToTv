@@ -83,6 +83,7 @@ Dans les réglages, OK met une caméra en premier ou la masque sur cette télév
 - S'ouvre sur la mosaïque, la multi-vue, la ronde ou une caméra.
 - Montre deux ou quatre caméras en direct ensemble.
 - Montre les dernières alertes sur l'écran d'accueil d'Android TV (pas sur celui de Google TV).
+- Peut demander un code PIN à l'ouverture.
 - Se met à jour depuis l'application.
 - Montre des images fixes si le direct n'est pas disponible, et se reconnecte seule.
 
@@ -129,6 +130,7 @@ télévision, puis lancez `adb connect ADRESSE_DE_LA_TV` et `adb install Frigate
 | Multi-vue | Flèches, OK | Choisir une caméra ou une autre page, l'ouvrir en plein écran |
 | Enregistrement, revoir | OK | Pause |
 | Enregistrement, revoir | OK maintenu, ou menu | Options : vitesse, garder, zoom, son |
+| Code PIN | Flèches et OK, ou touches de chiffres | Saisir le code |
 | Zoom | Flèches, OK, retour | Déplacer l'image, changer l'agrandissement (2 à 4 fois), quitter |
 | Enregistrement | Haut | Son |
 
@@ -137,6 +139,9 @@ télévision, puis lancez `adb connect ADRESSE_DE_LA_TV` et `adb install Frigate
 - **Alertes en direct :** un bandeau s'affiche quand Frigate TV est ouvert. L'application interroge Frigate toutes les
   5 secondes. On peut écarter des caméras, des objets et des heures, et ajouter un signal sonore.
 - **Caméras affichées :** normale, en premier ou masquée. Rien ne change dans Frigate.
+- **Code PIN :** aucun au départ. Avec un code, l'application demande ses 4 chiffres à chaque ouverture, avant de
+  montrer une image. Les alertes disparaissent de l'accueil de la télévision, que tout le monde peut voir. Le code ne
+  protège que cette application : Frigate reste ouvert sur le port 5000 de votre réseau.
 - **Langue :** celle de la télévision, le français ou l'anglais. Sur une télévision dans une autre langue,
   l'application est en anglais.
 
@@ -192,6 +197,7 @@ redémarrez Frigate après les avoir changés.
 | « Enregistrement indisponible » | L'événement est peut-être trop récent : réessayez une minute plus tard. S'il est ancien, Frigate l'a peut-être déjà effacé. Vérifiez aussi que la vidéo se lit dans Frigate. |
 | « Rien d'enregistré à cette heure » | Frigate n'enregistrait pas à ce moment-là, ou a effacé l'enregistrement. Pour tout revoir, réglez Frigate sur un enregistrement continu, et augmentez la durée de conservation si le disque le permet. |
 | « Événements indisponibles » | Vérifiez que Frigate est en version 0.14 ou plus récente, et qu'il répond. |
+| Code PIN oublié | Dans les paramètres de la télévision, effacez les données de Frigate TV. L'adresse et les réglages seront à refaire. |
 | Aucun bandeau d'alerte | Le bandeau ne s'affiche que si Frigate TV est ouvert. Vérifiez dans Réglages > Alertes en direct les caméras, les objets et les heures de silence. Vérifiez aussi que Frigate a créé une *alerte* et non une simple *détection*. |
 | Une alerte vue sur la télévision reste « non vue » ailleurs | Depuis Frigate 0.16, chaque utilisateur a sa propre liste. La télévision, sans connexion, a la sienne. |
 | « Frigate n'a pas pu garder cette vidéo » | Il n'y a plus d'enregistrement à cette heure, ou Frigate ne répond pas. Vérifiez l'espace libre sur son disque. |
@@ -215,6 +221,7 @@ redémarrez Frigate après les avoir changés.
 | Limite | À la place |
 | --- | --- |
 | Pas d'alerte par-dessus une autre application | Activez Réglages > Alertes en direct > Alertes sur l'accueil de la TV, ou laissez Frigate TV ouvert. |
+| Pas de ligne d'alertes sur l'accueil avec un code PIN | C'est voulu : l'accueil se voit sans le code. |
 | Pas de ligne d'alertes sur l'accueil de Google TV | Google TV n'affiche pas ces lignes : ouvrez l'application. Sur Android TV, vérifiez que la chaîne « Alertes Frigate » est activée dans la personnalisation de l'écran d'accueil. |
 | Pas de touche de télécommande dédiée | Une application comme *Button Mapper* peut associer une touche à Frigate TV. |
 

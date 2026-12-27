@@ -14,6 +14,7 @@ class SettingsActivity : SettingsPage(R.string.settings_title) {
     private lateinit var start: Row
     private lateinit var tour: Row
     private lateinit var language: Row
+    private lateinit var pin: Row
     private lateinit var server: Row
     private lateinit var alerts: Row
     private lateinit var cameras: Row
@@ -30,6 +31,7 @@ class SettingsActivity : SettingsPage(R.string.settings_title) {
         }
         start = Row(R.string.settings_start) { chooseStart() }
         language = Row(R.string.settings_language) { chooseLanguage() }
+        pin = Row(R.string.settings_pin) { choosePin() }
         server = Row(R.string.settings_server) { startActivity(Intent(this, SetupActivity::class.java)) }
         version = Row(R.string.settings_version) { checkVersion() }
     }
@@ -41,6 +43,7 @@ class SettingsActivity : SettingsPage(R.string.settings_title) {
         tour.value(getString(R.string.tour_seconds, app.tourSeconds))
         start.value(starts().let { all -> (all.find { it.first == app.start } ?: all.first()).second })
         language.value(nameOf(app.language))
+        pin.value(getString(if (app.pin == null) R.string.pin_off else R.string.pin_on))
         val choice = app.cameraChoice
         val states = app.allCameras.groupingBy { choice.of(it.id) }.eachCount()
         cameras.value(
@@ -95,6 +98,19 @@ class SettingsActivity : SettingsPage(R.string.settings_title) {
                     app.language = all[i]
                     recreate()
                 }
+            }
+            .show()
+    }
+
+    private fun choosePin() {
+        if (app.pin == null) {
+            startActivity(PinSettingActivity.intent(this))
+            return
+        }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.settings_pin)
+            .setItems(arrayOf(getString(R.string.pin_change), getString(R.string.pin_remove))) { _, i ->
+                startActivity(PinSettingActivity.intent(this, remove = i == 1))
             }
             .show()
     }
