@@ -49,7 +49,7 @@ class SetupActivity : ComponentActivity() {
                 val cameras = runInterruptible(Dispatchers.IO) { app.client(url).cameras() }
                 app.address = text
                 app.images.clear()
-                app.cameras = cameras
+                app.allCameras = cameras
                 setResult(RESULT_OK)
                 finish()
             } catch (e: FrigateException) {

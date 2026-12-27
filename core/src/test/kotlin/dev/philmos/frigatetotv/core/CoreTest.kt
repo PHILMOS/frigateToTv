@@ -10,6 +10,7 @@ import org.junit.After
 import org.junit.Assert.*
 import org.junit.Test
 import java.io.IOException
+import java.util.TimeZone
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 
@@ -111,6 +112,165 @@ class CoreTest {
         val stream = client().openLive("x", "avc1")
         val e = assertThrows(IOException::class.java) { stream.read(ByteArray(1), 0, 1) }
         assertEquals("mse: stream not found", e.message)
+    }
+
+    private fun event(id: String, start: Double, end: Double? = start + 8) =
+        Event(id, "cam", "Chat", start, end, true, "$id.jpg")
+
+    @Test fun parsesEvents() {
+        server.enqueue(MockResponse().setBody(
+            """[{"id":"1766.5-a","camera":"cam","label":"person","sub_label":"Alice","start_time":1766.5,"end_time":null,"has_clip":true},
+                {"id":"1700.1-b","camera":"cam","label":"garden_gnome","sub_label":null,"start_time":1700.1,"end_time":1765.2,"has_clip":false}]"""
+        ))
+        val camera = Camera("cam", "Cam", 0, emptyList())
+        val events = client().events(camera, before = 1.8e9)
+        assertEquals(listOf("Personne · Alice", "Garden gnome"), events.map { it.title })
+        assertEquals(listOf(null, "1 min 05"), events.map(EventTime::duration))
+        assertEquals(listOf(true, false), events.map { it.hasClip })
+        assertEquals("/api/events?cameras=cam&limit=50&include_thumbnails=0&before=1800000000.000000", server.takeRequest().path)
+        server.enqueue(MockResponse().setBody("jpg"))
+        client().image(events[0].thumbnail)
+        assertEquals("/api/events/1766.5-a/thumbnail.jpg", server.takeRequest().path)
+        server.enqueue(MockResponse().setBody("<html>"))
+        assertThrows(IOException::class.java) { client().events(camera) }
+    }
+
+    @Test fun parsesAlertsAndCountsActivity() {
+        val body = """[{"id":"1-a","camera":"porte","start_time":10.5,"end_time":20.0,"severity":"alert",
+              "thumb_path":"/media/frigate/clips/review/thumb-porte-1-a.webp","data":{"objects":["person","person-verified","car"],"audio":["bark"]}},
+            {"id":"2-b","camera":"porte","start_time":5,"end_time":null,"severity":"detection","thumb_path":"x","data":{"objects":[]}}]"""
+        server.enqueue(MockResponse().setBody(body))
+        val alerts = client().lastAlerts(10)
+        assertEquals(listOf("Personne, Voiture, Aboiement", "Alerte"), alerts.map { it.title })
+        assertEquals("clips/review/thumb-porte-1-a.webp", alerts[0].thumbnail)
+        assertEquals("/api/review?after=1.000000&reviewed=-1&severity=alert&limit=10", server.takeRequest().path)
+        server.enqueue(MockResponse().setBody(body))
+        assertEquals(Activity(total = 2, alerts = 1), client().activity(after = 3.0))
+        assertEquals("/api/review?after=3.000000&reviewed=-1", server.takeRequest().path)
+    }
+
+    @Test fun clipHasMarginButNeverEndsInTheFuture() {
+        fun path(e: Event, now: Double) = client().clipUrl(e, now).substringAfter("/vod/")
+        assertEquals("cam/start/95.000000/end/113.000000/master.m3u8", path(event("a", 100.0), 500.0))
+        assertEquals("cam/start/95.000000/end/110.000000/master.m3u8", path(event("a", 100.0), 110.0))
+        assertEquals("cam/start/95.000000/end/130.000000/master.m3u8", path(event("a", 100.0, null), 130.0))
+    }
+
+    @Test fun eventDays() {
+        val now = 1_798_290_000_000 // samedi 26 décembre 2026, 14:00 à Madrid
+        fun day(hoursAgo: Double) = EventTime.day(now / 1000 - hoursAgo * 3600, now, TimeZone.getTimeZone("Europe/Madrid"))
+        assertEquals("Aujourd'hui 00:00", day(14.0))
+        assertEquals("Hier 23:30", day(14.5))
+        assertEquals("jeu. 24 déc. 14:00", day(48.0))
+    }
+
+    @Test fun mergingKeepsOlderEvents() {
+        val known = listOf(event("c", 30.0, null), event("b", 20.0), event("a", 10.0))
+        val recent = listOf(event("d", 40.0), event("c", 30.0))
+        assertEquals(listOf("d", "c", "b", "a"), mergeEvents(known, recent).map { it.id })
+        assertEquals(38.0, mergeEvents(known, recent)[1].end!!, 0.0)
+        assertEquals(listOf("z"), mergeEvents(known, listOf(event("z", 90.0))).map { it.id })
+        assertEquals(emptyList<Event>(), mergeEvents(known, emptyList()))
+    }
+
+    @Test fun onlyNewAlertsAreAnnounced() {
+        val tracker = AlertTracker()
+        fun read(at: Long, vararg events: Event) = tracker.update(events.toList(), at * 1000)?.id
+        val a = event("a", 1000.0)
+        val b = event("b", 2000.0)
+        assertNull("rien au démarrage", read(0, a))
+        assertNull(read(5, a))
+        assertEquals("b", read(10, b, a))
+        assertNull("une seule fois", read(15, b, a))
+        assertEquals("détection devenue alerte", "late", read(20, b, event("late", 1900.0), a))
+        assertNull("remplace une alerte supprimée", read(25, b, event("old", 500.0)))
+        assertEquals("la plus récente", "d", read(30, event("d", 2020.0), event("c", 2010.0), b))
+        assertNull("après une veille", read(300, event("e", 2200.0)))
+        tracker.reset()
+        assertNull(read(301, event("f", 2300.0)))
+    }
+
+    @Test fun alertFilter() {
+        val alert = event("a", 10.0).copy(labels = listOf("car", "person"))
+        val filter = AlertFilter(mutedObjects = setOf("car"))
+        assertTrue(filter.accepts(alert, 12))
+        assertFalse(filter.accepts(alert.copy(labels = listOf("car")), 12))
+        assertFalse(AlertFilter(mutedCameras = setOf("cam")).accepts(alert, 12))
+        val night = AlertFilter(quietFrom = 22, quietTo = 7)
+        assertEquals(listOf(22, 23, 0, 6), listOf(21, 22, 23, 0, 6, 7, 12).filter(night::isQuiet))
+        assertEquals(listOf(9, 10), (0..23).filter(AlertFilter(quietFrom = 9, quietTo = 11)::isQuiet))
+    }
+
+    @Test fun ignoredAlertCanBecomeInteresting() {
+        val tracker = AlertTracker()
+        val filter = AlertFilter(mutedObjects = setOf("car"))
+        fun read(at: Long, vararg labels: String) = tracker.update(
+            listOf(event("a", 50.0, null).copy(labels = labels.toList())), at * 1000) { filter.accepts(it, 12) }?.id
+        tracker.update(emptyList(), 0)
+        assertNull(read(5, "car"))
+        assertEquals("a", read(10, "car", "person"))
+        assertNull(read(15, "car", "person"))
+    }
+
+    @Test fun timelineSkipsGaps() {
+        server.enqueue(MockResponse().setBody("""[{"start_time":100,"end_time":110.0},{"start_time":110,"end_time":110.01},
+            {"start_time":110,"end_time":120},{"start_time":200,"end_time":210}]"""))
+        val parts = client().recordings("cam", 90.0, 220.0)
+        assertEquals("/api/cam/recordings?after=90.000000&before=220.000000", server.takeRequest().path)
+        assertEquals(3, parts.size)
+        val timeline = Timeline(parts)
+        assertEquals(listOf(100.0, 115.0, 200.0, 205.0, 210.0), listOf(0L, 15_000, 20_000, 25_000, 99_000).map(timeline::timeAt))
+        assertEquals(listOf(0L, 15_000, 20_000, 25_000, 30_000), listOf(50.0, 115.0, 150.0, 205.0, 300.0).map(timeline::positionAt))
+        assertEquals(115.0, Timeline.snap(parts, 115.0, false)!!, 0.0)
+        assertEquals(200.0, Timeline.snap(parts, 150.0, true)!!, 0.0)
+        assertEquals(115.0, Timeline.snap(parts, 150.0, false)!!, 0.0)
+        assertNull(Timeline.snap(parts, 300.0, true))
+        assertNull(Timeline.snap(parts, 50.0, false))
+        assertTrue(client().replayUrl("cam", timeline).endsWith("/vod/cam/start/100.010000/end/210.000000/master.m3u8"))
+    }
+
+    @Test fun lightStreamAndObjects() {
+        val camera = CameraParser.parse("""{"cameras":{"a":{"objects":{"track":["person"]},"audio":{"enabled":true,"listen":["bark"]},
+            "live":{"streams":{"Sub":"a_sub","Principal":"a"}}}},"go2rtc":{"streams":{"a":[],"a_sub":[]}}}""")[0]
+        assertEquals("a_sub", camera.lightStream!!.source)
+        assertEquals(listOf("person", "bark"), camera.objects)
+    }
+
+    @Test fun ago() {
+        assertEquals(listOf("il y a 40 s", "il y a 12 min", "il y a 3 h 05"),
+            listOf(40, 725, 11_110).map { EventTime.ago(20_000.0 - it, 20_000_000) })
+    }
+
+    @Test fun cameraChoice() {
+        val cameras = listOf("a", "b", "c").map { Camera(it, it, 0, emptyList()) }
+        var choice = CameraChoice()
+        assertEquals(cameras, choice.apply(cameras))
+        choice = choice.next("c").next("a").next("a")
+        assertEquals(listOf("c", "b"), choice.apply(cameras).map { it.id })
+        assertEquals(CameraChoice(), choice.next("a").next("c").next("c"))
+    }
+
+    @Test fun remoteKeysAreSaved() {
+        val key = RemoteKey(0, 240)
+        assertEquals(key, RemoteKey.parse(key.toString()))
+        assertNull(RemoteKey.parse(null))
+        assertNull(RemoteKey.parse("x"))
+    }
+
+    @Test fun updates() {
+        val updates = UpdateClient(http, server.url("/version.json"), server.url("/tv.apk"))
+        server.enqueue(MockResponse().setBody("""{"versionCode":7,"versionName":"1.7","notes":"Mieux"}"""))
+        assertEquals(AppVersion(7, "1.7", "Mieux"), updates.latest())
+        server.enqueue(MockResponse().setBody("404: Not Found"))
+        assertThrows(IOException::class.java) { updates.latest() }
+        server.enqueue(MockResponse().setBody("12345"))
+        assertEquals("12345" to 5L, updates.download { input, size -> String(input.readBytes()) to size })
+    }
+
+    @Test fun reviewCanBeLimitedToCameras() {
+        server.enqueue(MockResponse().setBody("[]"))
+        client().lastAlerts(10, listOf("a", "b").map { Camera(it, it, 0, emptyList()) })
+        assertEquals("a,b", server.takeRequest().requestUrl!!.queryParameter("cameras"))
     }
 
     @Test fun columns() {

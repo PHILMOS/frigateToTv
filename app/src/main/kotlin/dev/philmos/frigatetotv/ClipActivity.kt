@@ -1,0 +1,214 @@
+package dev.philmos.frigatetotv
+
+import android.content.Context
+import android.content.Intent
+import android.os.Bundle
+import android.view.KeyEvent
+import android.view.SurfaceView
+import android.view.View
+import android.view.WindowManager
+import android.widget.ImageView
+import android.widget.ProgressBar
+import android.widget.TextView
+import androidx.annotation.OptIn
+import androidx.lifecycle.lifecycleScope
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.common.VideoSize
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.ExoPlayer
+import dev.philmos.frigatetotv.core.Event
+import dev.philmos.frigatetotv.core.EventTime
+import dev.philmos.frigatetotv.core.FrigateClient
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import java.util.Locale
+
+/**
+ * L'enregistrement d'un événement en plein écran. Se ferme à la fin de la lecture ; s'il n'y a pas
+ * d'enregistrement, l'image de l'événement reste affichée.
+ */
+@OptIn(UnstableApi::class)
+class ClipActivity : AlertActivity() {
+    private lateinit var root: View
+    private lateinit var video: SurfaceView
+    private lateinit var image: ImageView
+    private lateinit var info: View
+    private lateinit var status: TextView
+    private lateinit var progress: ProgressBar
+
+    private var clip: String? = null
+    private var player: ExoPlayer? = null
+    private var position = 0L
+    private var paused = false
+    private var failed = false
+    private var hideAt = 0L
+    private var ticker: Job? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val client = app.client()
+        if (client == null) {
+            finish()
+            return
+        }
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        setContentView(R.layout.activity_clip)
+        root = findViewById(R.id.root)
+        video = findViewById(R.id.video)
+        image = findViewById(R.id.image)
+        info = findViewById(R.id.info)
+        status = findViewById(R.id.status)
+        progress = findViewById(R.id.progress)
+        findViewById<TextView>(R.id.name).text = intent.getStringExtra(EXTRA_TITLE)
+        clip = intent.getStringExtra(EXTRA_CLIP)
+        position = savedInstanceState?.getLong(EXTRA_POSITION) ?: 0L
+        lifecycleScope.launch {
+            val bitmap = intent.getStringArrayExtra(EXTRA_IMAGES).orEmpty().firstNotNullOfOrNull { app.images.image(client, it) }
+            image.setImageBitmap(bitmap)
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putLong(EXTRA_POSITION, player?.currentPosition ?: position)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (isFinishing) return
+        clip?.let(::play)
+        showInfo()
+        ticker = lifecycleScope.launch {
+            while (true) {
+                updateInfo()
+                delay(TICK_MS)
+            }
+        }
+    }
+
+    // Le décodeur est rendu à la télévision dès que l'écran n'est plus visible.
+    override fun onStop() {
+        super.onStop()
+        ticker?.cancel()
+        position = player?.currentPosition ?: position
+        player?.release()
+        player = null
+    }
+
+    private fun play(url: String) {
+        failed = false
+        player = ExoPlayer.Builder(this).build().also {
+            it.setVideoSurfaceView(video)
+            it.volume = if (app.sound) 1f else 0f
+            it.playWhenReady = !paused
+            it.addListener(object : Player.Listener {
+                override fun onRenderedFirstFrame() {
+                    image.visibility = View.GONE
+                }
+
+                override fun onVideoSizeChanged(size: VideoSize) {
+                    if (size.width > 0 && size.height > 0) {
+                        video.fitIn(root, size.width, size.height, size.pixelWidthHeightRatio)
+                    }
+                }
+
+                override fun onPlayerError(error: PlaybackException) {
+                    failed = true
+                    image.visibility = View.VISIBLE
+                    showInfo()
+                }
+
+                override fun onPlaybackStateChanged(state: Int) {
+                    if (state == Player.STATE_ENDED) finish()
+                }
+            })
+            it.setMediaSource(hlsSource(url), position)
+            it.prepare()
+        }
+    }
+
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        val first = event.repeatCount == 0
+        when (keyCode) {
+            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE ->
+                if (first) if (failed) retry() else pause(!paused)
+            KeyEvent.KEYCODE_MEDIA_PLAY -> pause(false)
+            KeyEvent.KEYCODE_MEDIA_PAUSE -> pause(true)
+            KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_MEDIA_REWIND -> move(-STEP_MS)
+            KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> move(STEP_MS)
+            KeyEvent.KEYCODE_DPAD_UP -> if (first) toggleSound()
+            KeyEvent.KEYCODE_DPAD_DOWN -> Unit
+            else -> return super.onKeyDown(keyCode, event)
+        }
+        showInfo()
+        return true
+    }
+
+    private fun retry() {
+        failed = false
+        player?.prepare()
+    }
+
+    private fun pause(value: Boolean) {
+        paused = value
+        player?.playWhenReady = !value
+    }
+
+    private fun move(step: Long) {
+        val player = player ?: return
+        if (failed || player.duration <= 0) return
+        player.seekTo((player.currentPosition + step).coerceIn(0, player.duration))
+    }
+
+    private fun toggleSound() {
+        app.sound = !app.sound
+        player?.volume = if (app.sound) 1f else 0f
+    }
+
+    private fun showInfo() {
+        hideAt = System.nanoTime() / 1_000_000 + INFO_MS
+        updateInfo()
+    }
+
+    private fun updateInfo() {
+        val player = player
+        val duration = player?.duration?.takeIf { it > 0 } ?: 0L
+        val state = when {
+            clip == null -> getString(R.string.clip_none)
+            failed -> getString(R.string.clip_failed)
+            duration == 0L -> getString(R.string.clip_loading)
+            else -> listOf(
+                (if (paused) "❚❚ " else "") + "${clock(player!!.currentPosition)} / ${clock(duration)}",
+                getString(if (app.sound) R.string.sound_on else R.string.sound_off),
+            ).joinToString("   ·   ")
+        }
+        status.text = listOf(intent.getStringExtra(EXTRA_DETAILS), state).joinToString("   ·   ")
+        progress.max = duration.toInt()
+        progress.progress = player?.currentPosition?.toInt() ?: 0
+        // Rien à regarder dessous tant que la vidéo ne tourne pas : le bandeau reste.
+        val stay = paused || failed || duration == 0L
+        info.visibility = if (stay || System.nanoTime() / 1_000_000 < hideAt) View.VISIBLE else View.GONE
+    }
+
+    private fun clock(ms: Long) = String.format(Locale.ROOT, "%d:%02d", ms / 60_000, ms / 1000 % 60)
+
+    companion object {
+        private const val EXTRA_TITLE = "title"
+        private const val EXTRA_DETAILS = "details"
+        private const val EXTRA_CLIP = "clip"
+        private const val EXTRA_IMAGES = "images"
+        private const val EXTRA_POSITION = "position"
+        private const val STEP_MS = 5_000L
+        private const val TICK_MS = 250L
+        private const val INFO_MS = 4_000L
+
+        fun intent(context: Context, client: FrigateClient, event: Event, cameraName: String): Intent =
+            Intent(context, ClipActivity::class.java)
+                .putExtra(EXTRA_TITLE, "$cameraName · ${event.title}")
+                .putExtra(EXTRA_DETAILS, EventTime.day(event.start))
+                .putExtra(EXTRA_CLIP, if (event.hasClip) client.clipUrl(event) else null)
+                .putExtra(EXTRA_IMAGES, listOfNotNull(event.picture, event.thumbnail).toTypedArray())
+    }
+}
