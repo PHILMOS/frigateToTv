@@ -10,12 +10,10 @@ sur une télévision du réseau local. Pas de limite sur le nombre de caméras.
 - Ouvre une caméra en plein écran avec le direct (H.264 ou H.265, avec le son).
 - Affiche en haut de la mosaïque le nombre d'activités des 2 derniers jours et les 10 dernières alertes en vidéo.
 - Montre les événements récents d'une caméra quand on l'ouvre, et lit leur enregistrement.
-- Annonce une nouvelle alerte par un bandeau, dans l'application ou par-dessus les autres.
-- S'ouvre avec la touche de la télécommande que vous choisissez.
+- Annonce une nouvelle alerte par un bandeau, quand l'application est ouverte.
 - Permet de mettre des caméras en premier, ou de les masquer sur cette télévision.
 - Remonte le temps sur une caméra, dans les enregistrements de Frigate.
 - Montre deux ou quatre caméras en direct ensemble.
-- Garde une caméra dans une petite fenêtre par-dessus les autres applications.
 - Montre les dernières alertes sur l'écran d'accueil d'Android TV (pas sur celui de Google TV).
 - Se met à jour depuis l'application.
 - Montre des images fixes si le direct n'est pas disponible, et se reconnecte seule.
@@ -46,7 +44,7 @@ télévision, puis lancez `adb connect ADRESSE_DE_LA_TV` et `adb install Frigate
 | Bandeau d'une nouvelle alerte | OK, retour | Ouvrir la caméra, fermer le bandeau |
 | Plein écran | Gauche, droite | Caméra précédente, suivante |
 | Plein écran | Bas | Aller dans les événements de la caméra |
-| Plein écran | OK, haut | Options : revoir, petite fenêtre, son, qualité |
+| Plein écran | OK, haut | Options : revoir, son, qualité |
 | Plein écran | Retour | Revenir à la mosaïque |
 | Événements | Gauche, droite | Événement plus récent, plus ancien |
 | Événements | OK | Lire l'enregistrement |
@@ -58,15 +56,13 @@ télévision, puis lancez `adb connect ADRESSE_DE_LA_TV` et `adb install Frigate
 
 ## Réglages
 
-- **Alertes en direct :** désactivées, dans Frigate TV (par défaut) ou partout. L'application interroge Frigate
-  toutes les 5 secondes. On peut écarter des caméras, des objets et des heures, et ajouter un signal sonore.
-- **Touche de la télécommande :** la touche choisie ouvre Frigate TV. Certaines touches sont réservées par la
-  télévision et ne peuvent pas être détectées.
+- **Alertes en direct :** un bandeau s'affiche quand Frigate TV est ouvert. L'application interroge Frigate toutes les
+  5 secondes. On peut écarter des caméras, des objets et des heures, et ajouter un signal sonore.
 - **Caméras affichées :** normale, en premier ou masquée. Rien ne change dans Frigate.
 
-Les alertes « partout », la petite fenêtre et la touche demandent d'activer « Frigate TV » dans les réglages d'accessibilité de la
-télévision. Ce service ne lit pas le contenu de l'écran, et ne filtre les touches que si une touche est choisie
-ou qu'un bandeau est affiché.
+Frigate TV n'utilise pas de service d'accessibilité : Google Play Protect bloque les applications téléchargées hors
+du Play Store qui en déclarent un. Il ne peut donc pas réagir à une touche de la télécommande, ni afficher quelque chose
+par-dessus les autres applications.
 
 ## Côté Frigate
 
