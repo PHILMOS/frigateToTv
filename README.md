@@ -83,6 +83,7 @@ In the settings, OK puts a camera first or hides it on this TV.
 - Starts on the grid, the multi-view, the camera tour or a single camera.
 - Shows two or four live cameras together.
 - Shows the latest alerts on the Android TV home screen (not on the Google TV one).
+- Can ask for a PIN code when it opens.
 - Updates itself from within the app.
 - Falls back to still images when live video is unavailable, and reconnects on its own.
 
@@ -132,6 +133,7 @@ example `192.168.1.10`, then choose *Connect*. Port 5000 is added if you don't g
 | Multi-view | Arrows, OK | Select a camera or another page, open it in full screen |
 | Recording, replay | OK | Pause |
 | Recording, replay | Hold OK, or Menu | Options: speed, keep, zoom, sound |
+| PIN code | Arrows and OK, or number keys | Enter the code |
 | Zoom | Arrows, OK, Back | Move the picture, change the magnification (2 to 4 times), leave |
 | Recording | Up | Sound |
 
@@ -140,6 +142,9 @@ example `192.168.1.10`, then choose *Connect*. Port 5000 is added if you don't g
 - **Live alerts:** a banner appears while the app is open. The app checks Frigate every
   5 seconds. You can exclude cameras, objects and hours, and add a sound.
 - **Cameras shown:** normal, first or hidden. Nothing changes in Frigate.
+- **PIN code:** off by default. With a code, the app asks for its 4 digits each time it opens, before showing any
+  picture. The alerts disappear from the TV home screen, which anyone can see. The code only protects this app: Frigate
+  itself stays open on port 5000 of your network.
 - **Language:** the same as the TV, French or English. On a TV set to any other language, the app is in English.
 
 The app does not use an accessibility service, because Google Play Protect blocks apps installed from outside the Play Store
@@ -193,6 +198,7 @@ restart Frigate after changing them.
 | *Recording unavailable* | The event may be too recent: try again a minute later. If it is old, Frigate may already have deleted it. Also check that the video plays in Frigate. |
 | *Nothing recorded at this time* | Frigate was not recording at that time, or has deleted the recording. To replay everything, set Frigate to continuous recording, and increase the retention period if your disk allows it. |
 | *Events unavailable* | Check that Frigate is version 0.14 or later, and that it responds. |
+| Forgotten PIN code | In the TV settings, clear the data of Frigate TV. You will have to enter the address and the settings again. |
 | No alert banner | The banner only appears while the app is open. In *Settings > Live alerts*, check the cameras, the objects and the quiet hours. Also check that Frigate created an *alert* and not just a *detection*. |
 | An alert watched on the TV stays unreviewed elsewhere | Since Frigate 0.16, each user has their own list. The TV is not logged in, so it has its own. |
 | *Frigate could not keep this video* | There is no recording left at that time, or Frigate does not respond. Check the free space on its disk. |
@@ -216,6 +222,7 @@ restart Frigate after changing them.
 | Limit | Instead |
 | --- | --- |
 | No alert on top of another app | Turn on *Settings > Live alerts > Alerts on the TV home screen*, or leave the app open. |
+| No alert row on the home screen with a PIN code | This is intended: the home screen can be seen without the code. |
 | No alert row on the Google TV home screen | Google TV does not show these rows: open the app. On Android TV, check that the *Frigate alerts* channel is turned on in the home screen customisation. |
 | No dedicated remote control key | An app such as *Button Mapper* can assign a key to Frigate TV. |
 

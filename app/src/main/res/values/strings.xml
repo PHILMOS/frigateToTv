@@ -169,4 +169,22 @@
     <string name="quiet_end">End of quiet hours</string>
     <string name="hour">%1$d:00</string>
     <string name="home_channel">Frigate alerts</string>
+    <string name="settings_pin">PIN code</string>
+    <string name="pin_off">None</string>
+    <string name="pin_on">Asked when the app opens</string>
+    <string name="pin_change">Change the code</string>
+    <string name="pin_remove">Remove the code</string>
+    <string name="pin_enter">Enter the PIN code</string>
+    <string name="pin_current">Current PIN code</string>
+    <string name="pin_new">New PIN code</string>
+    <string name="pin_repeat">Enter the same code again</string>
+    <string name="pin_help">4 digits, asked each time the app opens. If you forget it, clear the app\'s data in the TV settings.</string>
+    <string name="pin_different">The two codes are different. Try again.</string>
+    <string name="pin_wrong">Wrong code</string>
+    <plurals name="pin_wait">
+        <item quantity="one">Too many wrong codes. Try again in %1$d second.</item>
+        <item quantity="other">Too many wrong codes. Try again in %1$d seconds.</item>
+    </plurals>
+    <string name="pin_erase">Erase</string>
+    <string name="alerts_home_pin">Hidden by the PIN code</string>
 </resources>

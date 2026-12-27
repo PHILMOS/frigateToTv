@@ -372,4 +372,20 @@ class CoreTest {
             Language.current = Language.FRENCH
         }
     }
+
+    @Test fun pinCodes() {
+        val pin = PinCode.of("0412")
+        assertTrue(pin.matches("0412"))
+        assertFalse(pin.matches("412"))
+        assertFalse("0412" in pin.toString())
+        assertTrue(PinCode.parse(pin.toString())!!.matches("0412"))
+        assertNotEquals(pin.toString(), PinCode.of("0412").toString())
+        val guard = PinGuard()
+        repeat(4) { guard.failed(1_000) }
+        assertEquals(0, guard.wait(1_000))
+        guard.failed(1_000)
+        assertEquals(30, guard.wait(1_000))
+        assertEquals(1, guard.wait(30_500))
+        assertEquals(0, guard.wait(31_000))
+    }
 }

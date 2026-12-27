@@ -170,4 +170,23 @@
     <string name="quiet_end">Fin du silence</string>
     <string name="hour">%1$d h</string>
     <string name="home_channel">Alertes Frigate</string>
+    <string name="settings_pin">Code PIN</string>
+    <string name="pin_off">Aucun</string>
+    <string name="pin_on">Demandé à l\'ouverture</string>
+    <string name="pin_change">Changer le code</string>
+    <string name="pin_remove">Supprimer le code</string>
+    <string name="pin_enter">Saisissez le code PIN</string>
+    <string name="pin_current">Code PIN actuel</string>
+    <string name="pin_new">Nouveau code PIN</string>
+    <string name="pin_repeat">Saisissez encore le même code</string>
+    <string name="pin_help">4 chiffres, demandés à chaque ouverture. En cas d\'oubli, effacez les données de l\'application dans les paramètres de la télévision.</string>
+    <string name="pin_different">Les deux codes sont différents. Recommencez.</string>
+    <string name="pin_wrong">Code incorrect</string>
+    <plurals name="pin_wait">
+        <item quantity="one">Trop de codes incorrects. Réessayez dans %1$d seconde.</item>
+        <item quantity="many">Trop de codes incorrects. Réessayez dans %1$d secondes.</item>
+        <item quantity="other">Trop de codes incorrects. Réessayez dans %1$d secondes.</item>
+    </plurals>
+    <string name="pin_erase">Effacer</string>
+    <string name="alerts_home_pin">Masquées par le code PIN</string>
 </resources>
