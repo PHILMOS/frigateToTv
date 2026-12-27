@@ -1,5 +1,5 @@
 {
-  "versionCode": 7,
-  "versionName": "1.6",
-  "notes": "Zoom en direct et dans « Revoir », ronde des caméras en plein écran et choix de l'écran au démarrage."
+  "versionCode": 8,
+  "versionName": "1.7",
+  "notes": "Un bouton affiche ou masque les alertes au-dessus de la mosaïque."
 }
