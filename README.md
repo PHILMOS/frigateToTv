@@ -3,6 +3,58 @@
 Application Android TV pour voir les caméras de [Frigate](https://github.com/blakeblackshear/frigate)
 sur une télévision du réseau local. Pas de limite sur le nombre de caméras.
 
+![La mosaïque : les dernières alertes en haut, les caméras en dessous](docs/captures/mosaique.jpg)
+
+*Les caméras de cette page sont fictives : ce sont des dessins, affichés par les vrais écrans de l'application.*
+
+## Visite guidée
+
+### La mosaïque
+
+C'est l'écran de départ, montré ci-dessus. Les flèches choisissent une caméra et OK l'ouvre en plein écran. En haut, l'application
+compte les activités des 2 derniers jours et montre les 10 dernières alertes. Celles que vous n'avez pas encore
+regardées portent la mention « Nouveau ». Le bouton « Alertes » masque ou affiche cette bande.
+
+### Une caméra en plein écran
+
+![La caméra Jardin en direct, avec ses boutons et ses événements récents](docs/captures/camera.jpg)
+
+Gauche et droite passent d'une caméra à l'autre. OK ouvre les boutons : revoir, zoom, ronde et son. Bas mène
+aux événements récents de cette caméra, et OK lit leur enregistrement.
+
+### Une alerte arrive
+
+![Un bandeau annonce une personne au portail](docs/captures/alerte.jpg)
+
+Quand l'application est ouverte, un bandeau annonce la nouvelle alerte. OK ouvre la caméra, Retour ferme le bandeau.
+
+### Revoir ce qui s'est passé
+
+![La caméra Entrée en différé, avec la frise de la journée et les options](docs/captures/revoir.jpg)
+
+« Revoir » remonte le temps dans les enregistrements. La frise montre les alertes de la journée : bas et haut
+passent de l'une à l'autre, gauche et droite se déplacent de 30 secondes. Maintenez OK pour changer la vitesse,
+garder la vidéo dans Frigate, zoomer ou couper le son.
+
+### Tous les événements
+
+![Les événements de toutes les caméras, avec les filtres](docs/captures/evenements.jpg)
+
+Les filtres choisissent la caméra, l'objet et le jour. Le premier passe des événements aux alertes, aux alertes
+non vues ou aux vidéos gardées.
+
+### Plusieurs caméras ensemble
+
+![Quatre caméras en direct sur le même écran](docs/captures/multi-vue.jpg)
+
+La multi-vue montre deux ou quatre caméras en direct. Les autres sont sur les pages suivantes.
+
+### Choisir les caméras affichées
+
+![La liste des caméras, avec une caméra en premier et une caméra masquée](docs/captures/cameras.jpg)
+
+Dans les réglages, OK met une caméra en premier ou la masque sur cette télévision.
+
 ## Ce qu'elle fait
 
 - Lit la liste des caméras dans Frigate, dans l'ordre choisi dans Frigate.
@@ -103,3 +155,10 @@ Pour publier une version, augmentez `versionCode` et `versionName`, puis remplac
 la branche `apk` : c'est là que l'application cherche ses mises à jour.
 
 `tools/mock_frigate.py` simule un serveur Frigate pour essayer l'application sans caméras.
+
+Pour refaire les captures de cette page après un changement d'écran (il faut Python et Pillow) :
+
+```sh
+python3 tools/demo_scenes.py /tmp/scenes
+SCENES=/tmp/scenes SCREENS="$PWD/docs/captures" ./gradlew :app:testDebugUnitTest --tests '*ReadmeScreens'
+```
