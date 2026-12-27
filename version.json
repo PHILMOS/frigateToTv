@@ -1,6 +1,6 @@
 {
-  "versionCode": 10,
-  "versionName": "1.9",
-  "notes": "L'application existe aussi en anglais. La langue se choisit dans les réglages.",
-  "notesEn": "The app is now available in English. Choose the language in the settings."
+  "versionCode": 11,
+  "versionName": "1.10",
+  "notes": "Un code PIN facultatif protège l'ouverture de l'application : Réglages, Code PIN.",
+  "notesEn": "An optional PIN code protects the app when it opens: Settings, PIN code."
 }
