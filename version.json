@@ -1,5 +1,6 @@
 {
-  "versionCode": 9,
-  "versionName": "1.8",
-  "notes": "Vitesse de lecture jusqu'à × 8 et vidéos à garder : maintenez OK pendant une vidéo."
+  "versionCode": 10,
+  "versionName": "1.9",
+  "notes": "L'application existe aussi en anglais. La langue se choisit dans les réglages.",
+  "notesEn": "The app is now available in English. Choose the language in the settings."
 }
