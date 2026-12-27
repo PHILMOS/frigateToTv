@@ -1,8 +1,13 @@
 {
-  "versionCode": 14,
-  "versionName": "1.13",
-  "notes": "The changes of each version you missed are listed before you update. To read them again later: Settings, Version.",
+  "versionCode": 15,
+  "versionName": "1.14",
+  "notes": "No alert banner or sound during the camera tour. Alerts come back when the tour stops.",
   "history": [
+    {
+      "versionCode": 14,
+      "versionName": "1.13",
+      "notes": "The changes of each version you missed are listed before you update. To read them again later: Settings, Version."
+    },
     {
       "versionCode": 13,
       "versionName": "1.12",
