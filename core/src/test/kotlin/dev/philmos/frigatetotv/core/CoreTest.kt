@@ -277,6 +277,14 @@ class CoreTest {
         assertEquals("a,b", server.takeRequest().requestUrl!!.queryParameter("cameras"))
     }
 
+    @Test fun unseenAlertsStartWithTheOldest() {
+        fun alert(id: String, start: Int, seen: Boolean) = """{"id":"$id","camera":"c","start_time":$start,"end_time":${start + 5},
+            "severity":"alert","has_been_reviewed":$seen,"thumb_path":"x","data":{}}"""
+        server.enqueue(MockResponse().setBody("[${alert("b", 20, false)},${alert("vue", 15, true)},${alert("a", 10, false)}]"))
+        assertEquals(listOf("a", "b"), client().unseenAlerts(3.0).map { it.id })
+        assertEquals("/api/review?after=3.000000&reviewed=0&severity=alert", server.takeRequest().path)
+    }
+
     @Test fun daysFollowTheClockChange() {
         val paris = TimeZone.getTimeZone("Europe/Paris")
         // Dimanche 25 octobre 2026 : 25 heures.

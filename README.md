@@ -24,6 +24,9 @@ This is the start screen, shown above. The arrows select a camera and OK opens i
 counts the activity of the last 2 days and shows the 10 latest alerts. The ones you haven't watched yet are
 labelled *New*. The *Alerts* button hides or shows this strip.
 
+The *▶ 3 new* button plays all the unseen alerts of these 2 days in a row, starting with the oldest. It only appears when
+there are some.
+
 ### One camera in full screen
 
 ![The Garden camera live, with its buttons and recent events](docs/captures/en/camera.jpg)
@@ -79,6 +82,7 @@ any picture. Enter it with the arrows and OK, or with the number keys of the rem
 - Opens a camera in full screen with live video (H.264 or H.265, with sound).
 - Shows the activity count for the last 2 days and the 10 latest alerts, as videos, above the grid.
 - Marks unseen alerts. Playing an alert marks it as reviewed, in Frigate too.
+- Plays all the unseen alerts of the last 2 days one after another.
 - Filters events and alerts by camera, object and day.
 - Shows a camera's recent events when you open it, and plays their recording.
 - Announces new alerts with a banner while the app is open.
@@ -130,7 +134,7 @@ then uses port 8971. See [Frigate with a password](#frigate-with-a-password).
 | Address | OK | Connect |
 | Grid | Arrows | Select a camera, scroll |
 | Grid | OK | Open the camera in full screen |
-| Grid | Up from the first row | Latest alerts, then the buttons *Alerts* (shows or hides their strip), *Events*, *Multi-view* and *Settings* |
+| Grid | Up from the first row | Latest alerts, then the buttons *▶ new* (plays the unseen alerts in a row), *Alerts* (shows or hides their strip), *Events*, *Multi-view* and *Settings* |
 | Alerts | OK | Play the recording |
 | New alert banner | OK, Back | Open the camera, close the banner |
 | Full screen | Left, right | Previous, next camera |
@@ -149,6 +153,7 @@ then uses port 8971. See [Frigate with a password](#frigate-with-a-password).
 | PIN code | Arrows and OK, or number keys | Enter the code |
 | Zoom | Arrows, OK, Back | Move the picture, change the magnification (2 to 4 times), leave |
 | Recording | Up | Sound |
+| Unseen alerts in a row | Down, up | Previous, next alert; the sound is in the options |
 
 ## Settings
 
