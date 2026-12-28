@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.view.View
 import android.view.WindowManager
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -20,6 +21,7 @@ import dev.philmos.frigatetotv.core.Event
 import dev.philmos.frigatetotv.core.FrigateClient
 import dev.philmos.frigatetotv.core.FrigateException
 import dev.philmos.frigatetotv.core.GridColumns
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.io.IOException
@@ -35,6 +37,8 @@ class GridActivity : AlertActivity() {
     private lateinit var alertList: RecyclerView
     private lateinit var alertToggle: TextView
     private lateinit var alertAdapter: EventAdapter
+    private lateinit var summary: TextView
+    private var summaryLoading: Job? = null
     /** Vrai jusqu'à ce que l'écran choisi pour le démarrage soit ouvert. */
     private var starting = false
     private val layout by lazy { GridLayoutManager(this, 1) }
@@ -81,6 +85,9 @@ class GridActivity : AlertActivity() {
             app.alertsInGrid = !app.alertsInGrid
             showAlertList()
         }
+
+        summary = findViewById(R.id.summary)
+        summary.setOnClickListener { openSummary() }
 
         multi = findViewById(R.id.multi)
         multi.setOnClickListener { startActivity(Intent(this, MultiActivity::class.java)) }
@@ -182,6 +189,32 @@ class GridActivity : AlertActivity() {
         }
     }
 
+    /** Lit à la suite toutes les alertes non vues, celles que compte le bouton. */
+    private fun openSummary() {
+        val client = app.client() ?: return
+        if (summaryLoading?.isActive == true) return
+        summaryLoading = lifecycleScope.launch {
+            try {
+                val alerts = reading { client.unseenAlerts(activitySince(), app.shownCameras) }.filter { !app.isSeen(it.id) }
+                // Elles ont pu être vues ailleurs depuis le dernier compte.
+                if (alerts.isEmpty()) showSummary(0)
+                else startActivity(ClipActivity.intent(this@GridActivity, client, alerts, ::cameraName))
+            } catch (_: IOException) {
+                Toast.makeText(this@GridActivity, R.string.events_failed, Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    private fun showSummary(unseen: Int) {
+        // Le bouton va disparaître : le focus ne doit pas se perdre.
+        if (unseen == 0 && summary.isFocused) findViewById<View>(R.id.open_events).requestFocus()
+        summary.visibility = if (unseen > 0) View.VISIBLE else View.GONE
+        summary.text = resources.getQuantityString(R.plurals.summary_button, unseen, unseen)
+        summary.contentDescription = getString(R.string.summary_description)
+    }
+
+    private fun activitySince() = System.currentTimeMillis() / 1000.0 - ACTIVITY_DAYS * 86_400
+
     private fun openSetup() = setup.launch(Intent(this, SetupActivity::class.java))
 
     /** Relit la liste : une caméra ajoutée dans Frigate apparaît sans relancer l'application. */
@@ -216,9 +249,8 @@ class GridActivity : AlertActivity() {
         while (true) {
             try {
                 val shown = app.shownCameras
-                val since = System.currentTimeMillis() / 1000.0 - ACTIVITY_DAYS * 86_400
                 val (activity, alerts) = reading {
-                    client.activity(since, shown) to client.lastAlerts(ALERTS, shown)
+                    client.activity(activitySince(), shown) to client.lastAlerts(ALERTS, shown)
                 }
                 showAlerts(activity, alerts)
             } catch (_: IOException) {
@@ -233,6 +265,7 @@ class GridActivity : AlertActivity() {
         val unseen = activity.unseen.count { !app.isSeen(it) }
         activityCount.text = getString(R.string.activity_summary, total, ACTIVITY_DAYS, urgent) +
             if (unseen > 0) resources.getQuantityString(R.plurals.unseen_count, unseen, unseen) else ""
+        showSummary(unseen)
         alertAdapter.show(app.withSeen(alerts))
         lifecycleScope.launch { app.homeChannel.publish(alerts) }
         alertToggle.visibility = if (alerts.isEmpty()) View.GONE else View.VISIBLE

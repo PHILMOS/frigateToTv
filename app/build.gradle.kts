@@ -18,8 +18,8 @@ android {
         applicationId = "dev.philmos.frigatetotv"
         minSdk = 23
         targetSdk = 35
-        versionCode = 16
-        versionName = "1.14.1"
+        versionCode = 17
+        versionName = "1.15"
     }
 
     signingConfigs {

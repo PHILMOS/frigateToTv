@@ -194,4 +194,10 @@
     <string name="certificate_changed">Das Zertifikat von Frigate hat sich geändert</string>
     <string name="certificate_changed_help">Das ist normal, wenn Sie Frigate gerade aktualisiert oder neu installiert haben. Andernfalls antwortet vielleicht ein anderes Gerät an seiner Stelle: Brechen Sie ab. Ihr Passwort wird nur gesendet, wenn Sie akzeptieren.\n\nSHA-256-Fingerabdruck:\n%1$s</string>
     <string name="certificate_accept">Akzeptieren</string>
+    <plurals name="summary_button">
+        <item quantity="one">▶ %1$d neu</item>
+        <item quantity="other">▶ %1$d neu</item>
+    </plurals>
+    <string name="summary_description">Ungesehene Alarme nacheinander ansehen</string>
+    <string name="summary_help">◀ ▶ 5 Sekunden   ·   ▼ ▲ Alarme   ·   OK Pause, halten: Optionen</string>
 </resources>

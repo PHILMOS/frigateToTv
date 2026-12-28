@@ -108,7 +108,7 @@ class RemoteControlTest {
                         val before = url.queryParameter("before")?.toDouble() ?: now
                         val all = (0 until 40).filter { !alerts || it % 3 == 0 }.filter { now - 100 - it * 9000 < before }
                             .filter { url.queryParameter("reviewed") != "0" || (it <= 8 && "r$it" !in seen) }
-                            .take(if (alerts) minOf(10, url.queryParameter("limit")!!.toInt()) else 40)
+                            .take(if (alerts) minOf(10, url.queryParameter("limit")?.toInt() ?: 10) else 40)
                         val latest = (-newAlerts..-1).toList()
                         MockResponse().setBody((latest + all).joinToString(",", "[", "]", transform = ::review))
                     }
@@ -247,7 +247,7 @@ class RemoteControlTest {
         val clip = shadowOf(screen).nextStartedActivity
         assertTrue(clip.getStringExtra("clip")!!.contains("/vod/cam4/start/"))
         screen.press(KeyEvent.KEYCODE_DPAD_UP)
-        assertTrue(screen.window.decorView.findFocus()!!.id in listOf(R.id.update, R.id.toggle_alerts, R.id.open_events, R.id.multi, R.id.settings))
+        assertTrue(screen.window.decorView.findFocus()!!.id in listOf(R.id.summary, R.id.update, R.id.toggle_alerts, R.id.open_events, R.id.multi, R.id.settings))
         screen.press(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN)
         assertNotNull(grid.focused())
         controller.close()
@@ -811,6 +811,83 @@ class RemoteControlTest {
         controller.pause().stop().start().resume()
         waitFor("2 nouvelles") { unseen() == 2 && "(2 nouvelles)" in controller.get().text(R.id.activity) }
         controller.close()
+    }
+
+    @Test fun unseenAlertsAreWatchedInARow() {
+        val grid = openGrid()
+        val button = grid.get().findViewById<TextView>(R.id.summary)
+        waitFor("bouton") { button.visibility == View.VISIBLE }
+        assertEquals("▶ 3 nouvelles", button.text.toString())
+        grid.get().capture("mosaique-resume")
+        button.requestFocus()
+        grid.get().press(KeyEvent.KEYCODE_DPAD_CENTER)
+        var opened: Intent? = null
+        waitFor("lecture") { shadowOf(grid.get()).nextStartedActivity?.also { opened = it } != null }
+        grid.pause().stop()
+
+        val clip = Robolectric.buildActivity(ClipActivity::class.java, opened).setup().visible().also { it.windowFocusChanged(true) }
+        val screen = clip.get()
+        fun place() = screen.text(R.id.status).substringBefore("   ")
+        assertEquals("1 / 3", place())
+        waitFor("la plus ancienne d'abord") { seen.toList() == listOf("r6") }
+        screen.capture("resume")
+        screen.press(KeyEvent.KEYCODE_DPAD_UP)
+        assertEquals("2 / 3", place())
+        waitFor("la suivante est vue") { seen.toList() == listOf("r6", "r3") }
+        screen.press(KeyEvent.KEYCODE_DPAD_DOWN)
+        assertEquals("1 / 3", place())
+        screen.press(KeyEvent.KEYCODE_DPAD_DOWN)
+        assertEquals("la première recommence", "1 / 3", place())
+        screen.press(KeyEvent.KEYCODE_DPAD_UP)
+
+        // La fin d'une vidéo, qui n'est pas lue ici, mène à la suivante.
+        ClipActivity::class.java.getDeclaredMethod("open", Int::class.java).apply { isAccessible = true }.invoke(screen, 2)
+        assertEquals("3 / 3", place())
+        waitFor("toutes vues") { seen.toSet() == setOf("r0", "r3", "r6") }
+        clip.recreate()
+        assertEquals("place gardée", "3 / 3", clip.get().text(R.id.status).substringBefore("   "))
+        clip.get().press(KeyEvent.KEYCODE_DPAD_UP)
+        assertTrue("fin de la suite", clip.get().isFinishing)
+        clip.close()
+
+        grid.start().resume()
+        waitFor("plus rien à voir") { button.visibility == View.GONE }
+        assertTrue("le focus reste dans la barre", grid.get().findViewById<View>(R.id.open_events).isFocused)
+        grid.close()
+    }
+
+    @Test fun everyButtonOfTheGridFitsInEveryLanguage() {
+        val cut = Language.entries.mapNotNull { language ->
+            app.language = language
+            val grid = openGrid()
+            val screen = grid.get()
+            val buttons = listOf(R.id.summary, R.id.update, R.id.toggle_alerts, R.id.open_events, R.id.multi, R.id.settings)
+                .map { screen.findViewById<TextView>(it) }
+            waitFor("tous les boutons") { buttons.all { it.visibility == View.VISIBLE } }
+            settle()
+            screen.capture("barre-${language.code}")
+            val title = screen.findViewById<TextView>(R.id.title)
+            val right = (title.parent as View).let { it.width - it.paddingRight }
+            val problems = buttons.filter { it.right > right || it.layout.getEllipsisCount(0) > 0 || it.lineCount > 1 }.map { it.text } +
+                listOf(title).filter { it.layout.getEllipsisCount(0) > 0 }.map { it.text }
+            grid.close()
+            if (problems.isEmpty()) null else "$language $problems"
+        }
+        assertEquals(emptyList<String>(), cut)
+    }
+
+    @Test fun aMissingVideoDoesNotStopTheRow() {
+        val events = listOf("a", "b").map { Event(it, "cam1", "Chat", now - 60, now - 50, true, "$it.jpg") }
+        val clip = Robolectric.buildActivity(ClipActivity::class.java, ClipActivity.intent(app, app.client()!!, events) { "Caméra 1" })
+            .setup().visible()
+        waitFor("première vidéo indisponible") { "indisponible" in clip.get().text(R.id.status) }
+        assertTrue(clip.get().text(R.id.status).startsWith("1 / 2"))
+        // L'image reste quelques secondes, puis la suivante arrive et l'écran se ferme après elle.
+        val end = System.nanoTime() + 20_000_000_000
+        while (!clip.get().isFinishing && System.nanoTime() < end) settle()
+        assertTrue(clip.get().isFinishing)
+        assertTrue(clip.get().text(R.id.status).startsWith("2 / 2"))
+        clip.close()
     }
 
     @Test fun eventsAreFiltered() {

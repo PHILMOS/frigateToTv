@@ -196,4 +196,10 @@
     <string name="certificate_changed">The certificate of Frigate has changed</string>
     <string name="certificate_changed_help">This is normal if you have just updated or reinstalled Frigate. Otherwise, another device may be answering in its place: cancel. Your password is sent only if you accept.\n\nSHA-256 fingerprint:\n%1$s</string>
     <string name="certificate_accept">Accept</string>
+    <plurals name="summary_button">
+        <item quantity="one">▶ %1$d new</item>
+        <item quantity="other">▶ %1$d new</item>
+    </plurals>
+    <string name="summary_description">Watch the unseen alerts one after another</string>
+    <string name="summary_help">◀ ▶ 5 seconds   ·   ▼ ▲ alerts   ·   OK pause, hold for options</string>
 </resources>

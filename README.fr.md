@@ -24,6 +24,9 @@ C'est l'écran de départ, montré ci-dessus. Les flèches choisissent une camé
 compte les activités des 2 derniers jours et montre les 10 dernières alertes. Celles que vous n'avez pas encore
 regardées portent la mention « Nouveau ». Le bouton « Alertes » masque ou affiche cette bande.
 
+Le bouton « ▶ 3 nouvelles » lit à la suite toutes les alertes non vues de ces 2 jours, en commençant par la plus ancienne.
+Il n'apparaît que s'il y en a.
+
 ### Une caméra en plein écran
 
 ![La caméra Jardin en direct, avec ses boutons et ses événements récents](docs/captures/fr/camera.jpg)
@@ -79,6 +82,7 @@ montrer une image. Saisissez-le avec les flèches et OK, ou avec les touches de 
 - Ouvre une caméra en plein écran avec le direct (H.264 ou H.265, avec le son).
 - Affiche en haut de la mosaïque le nombre d'activités des 2 derniers jours et les 10 dernières alertes en vidéo.
 - Signale les alertes non vues. Lire une alerte la marque comme vue, aussi dans Frigate.
+- Lit à la suite toutes les alertes non vues des 2 derniers jours.
 - Trie les événements et les alertes par caméra, par objet et par jour.
 - Montre les événements récents d'une caméra quand on l'ouvre, et lit leur enregistrement.
 - Annonce une nouvelle alerte par un bandeau, quand l'application est ouverte.
@@ -130,7 +134,7 @@ l'application utilise alors le port 8971. Voir [Frigate avec un mot de passe](#f
 | Adresse | OK | Se connecter |
 | Mosaïque | Flèches | Choisir une caméra, défiler |
 | Mosaïque | OK | Ouvrir la caméra en plein écran |
-| Mosaïque | Haut depuis la première ligne | Dernières alertes, puis boutons « Alertes » (affiche ou masque leur bande), « Événements », « Multi-vue » et « Réglages » |
+| Mosaïque | Haut depuis la première ligne | Dernières alertes, puis boutons « ▶ nouvelles » (lit à la suite les alertes non vues), « Alertes » (affiche ou masque leur bande), « Événements », « Multi-vue » et « Réglages » |
 | Alertes | OK | Lire l'enregistrement |
 | Bandeau d'une nouvelle alerte | OK, retour | Ouvrir la caméra, fermer le bandeau |
 | Plein écran | Gauche, droite | Caméra précédente, suivante |
@@ -149,6 +153,7 @@ l'application utilise alors le port 8971. Voir [Frigate avec un mot de passe](#f
 | Code PIN | Flèches et OK, ou touches de chiffres | Saisir le code |
 | Zoom | Flèches, OK, retour | Déplacer l'image, changer l'agrandissement (2 à 4 fois), quitter |
 | Enregistrement | Haut | Son |
+| Alertes non vues à la suite | Bas, haut | Alerte précédente, suivante ; le son est dans les options |
 
 ## Réglages
 

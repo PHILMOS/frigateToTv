@@ -147,6 +147,11 @@ class FrigateClient(val baseUrl: HttpUrl, val http: OkHttpClient) {
         EventParser::alerts,
     )
 
+    /** Toutes les alertes non vues depuis [after], de la plus ancienne à la plus récente. */
+    fun unseenAlerts(after: Double, cameras: List<Camera>? = null): List<Event> =
+        read(review(after, cameras, reviewed = 0).addQueryParameter("severity", "alert").build(), EventParser::alerts)
+            .filter { it.unseen }.sortedBy { it.start }
+
     /** Compte les activités depuis [after]. [cameras] vaut null pour toutes les caméras. */
     fun activity(after: Double, cameras: List<Camera>? = null): Activity =
         read(review(after, cameras).build(), EventParser::activity)

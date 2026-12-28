@@ -200,4 +200,11 @@
     <string name="certificate_changed">Il certificato di Frigate è cambiato</string>
     <string name="certificate_changed_help">È normale se hai appena aggiornato o reinstallato Frigate. Altrimenti, un altro dispositivo potrebbe rispondere al suo posto: annulla. La password viene inviata solo se accetti.\n\nImpronta SHA-256:\n%1$s</string>
     <string name="certificate_accept">Accetta</string>
+    <plurals name="summary_button">
+        <item quantity="one">▶ %1$d nuovo</item>
+        <item quantity="many">▶ %1$d nuovi</item>
+        <item quantity="other">▶ %1$d nuovi</item>
+    </plurals>
+    <string name="summary_description">Guarda di seguito gli avvisi non visti</string>
+    <string name="summary_help">◀ ▶ 5 secondi   ·   ▼ ▲ avvisi   ·   OK pausa, tieni premuto: opzioni</string>
 </resources>

@@ -11,6 +11,7 @@ import android.widget.ImageView
 import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.annotation.OptIn
+import androidx.core.content.IntentCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
@@ -28,6 +29,9 @@ import java.util.Locale
 /**
  * L'enregistrement d'un événement en plein écran. Se ferme à la fin de la lecture ; s'il n'y a pas
  * d'enregistrement, l'image de l'événement reste affichée.
+ *
+ * Plusieurs alertes peuvent se suivre : la fin de l'une mène à la suivante, et une alerte sans
+ * enregistrement montre son image quelques secondes.
  */
 @OptIn(UnstableApi::class)
 class ClipActivity : AlertActivity() {
@@ -40,7 +44,13 @@ class ClipActivity : AlertActivity() {
     private lateinit var zoom: ZoomControl
     private lateinit var options: PlaybackOptions
 
-    private var clip: String? = null
+    /** Ce qu'il y a à lire, décrit par les EXTRA ci-dessous. */
+    private var clips: List<Bundle> = emptyList()
+    private var index = 0
+    private val current get() = clips[index]
+    private val clip get() = current.getString(EXTRA_CLIP)
+    private val several get() = clips.size > 1
+    private var picture: Job? = null
     private var player: ExoPlayer? = null
     private var position = 0L
     private var paused = false
@@ -67,22 +77,49 @@ class ClipActivity : AlertActivity() {
         info = findViewById(R.id.info)
         status = findViewById(R.id.status)
         progress = findViewById(R.id.progress)
-        findViewById<TextView>(R.id.name).text = intent.getStringExtra(EXTRA_TITLE)
-        clip = intent.getStringExtra(EXTRA_CLIP)
+        clips = IntentCompat.getParcelableArrayListExtra(intent, EXTRA_ALL, Bundle::class.java) ?: listOf(intent.extras ?: Bundle())
+        if (several) findViewById<TextView>(R.id.help).setText(R.string.summary_help)
         zoom = ZoomControl(this, root, video, image)
         options = PlaybackOptions(this, zoom, { if (failed) retry() else pause(!paused); showInfo() }, ::keep, ::say, ::showInfo)
-        options.canKeep = intent.hasExtra(EXTRA_FROM)
-        if (savedInstanceState == null) intent.getStringExtra(EXTRA_UNSEEN)?.let(app::markSeen)
         position = savedInstanceState?.getLong(EXTRA_POSITION) ?: 0L
-        lifecycleScope.launch {
-            val bitmap = intent.getStringArrayExtra(EXTRA_IMAGES).orEmpty().firstNotNullOfOrNull { app.images.image(client, it) }
+        index = savedInstanceState?.getInt(EXTRA_INDEX) ?: 0
+        present(new = savedInstanceState == null)
+    }
+
+    /** Affiche le titre et l'image de l'enregistrement du moment, et le marque comme vu s'il est [new]. */
+    private fun present(new: Boolean) {
+        val shown = current
+        findViewById<TextView>(R.id.name).text = shown.getString(EXTRA_TITLE)
+        options.canKeep = shown.containsKey(EXTRA_FROM)
+        if (new) shown.getString(EXTRA_UNSEEN)?.let(app::markSeen)
+        picture?.cancel()
+        image.setImageDrawable(null)
+        image.visibility = View.VISIBLE
+        picture = lifecycleScope.launch {
+            val bitmap = shown.getStringArray(EXTRA_IMAGES).orEmpty().firstNotNullOfOrNull { app.images.image(client, it) }
             image.setImageBitmap(bitmap)
         }
+    }
+
+    /** Lit un autre enregistrement de la suite, depuis son début. L'écran se ferme après le dernier. */
+    private fun open(other: Int) {
+        if (other >= clips.size) return finish()
+        stopPlayer()
+        zoom.stop()
+        index = other.coerceAtLeast(0)
+        position = 0L
+        paused = false
+        failed = false
+        note = null
+        present(new = true)
+        clip?.let(::play)
+        showInfo()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putLong(EXTRA_POSITION, player?.currentPosition ?: position)
+        outState.putInt(EXTRA_INDEX, index)
     }
 
     override fun onStart() {
@@ -93,6 +130,8 @@ class ClipActivity : AlertActivity() {
         ticker = lifecycleScope.launch {
             while (true) {
                 updateInfo()
+                // Rien à lire : l'image a été montrée assez longtemps.
+                if (several && (failed || clip == null) && !paused && !options.open && !zoom.active && !shown()) open(index + 1)
                 delay(TICK_MS)
             }
         }
@@ -103,6 +142,10 @@ class ClipActivity : AlertActivity() {
         super.onStop()
         ticker?.cancel()
         position = player?.currentPosition ?: position
+        stopPlayer()
+    }
+
+    private fun stopPlayer() {
         options.player = null
         player?.release()
         player = null
@@ -131,7 +174,7 @@ class ClipActivity : AlertActivity() {
                 }
 
                 override fun onPlaybackStateChanged(state: Int) {
-                    if (state == Player.STATE_ENDED && !options.open) finish()
+                    if (state == Player.STATE_ENDED && !options.open) open(index + 1)
                 }
             })
             it.setMediaSource(clipSource(client, url), position)
@@ -151,21 +194,28 @@ class ClipActivity : AlertActivity() {
             KeyEvent.KEYCODE_MEDIA_PAUSE -> pause(true)
             KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_MEDIA_REWIND -> move(-STEP_MS)
             KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> move(STEP_MS)
-            KeyEvent.KEYCODE_DPAD_UP -> if (first) options.toggleSound()
-            KeyEvent.KEYCODE_DPAD_DOWN -> Unit
+            KeyEvent.KEYCODE_DPAD_UP -> if (first) if (several) return next() else options.toggleSound()
+            KeyEvent.KEYCODE_DPAD_DOWN -> if (first && several) open(index - 1)
+            KeyEvent.KEYCODE_MEDIA_NEXT -> if (first && several) return next()
+            KeyEvent.KEYCODE_MEDIA_PREVIOUS -> if (first && several) open(index - 1)
             else -> return super.onKeyDown(keyCode, event)
         }
         showInfo()
         return true
     }
 
+    private fun next(): Boolean {
+        open(index + 1)
+        return true
+    }
+
     override fun onKeyUp(keyCode: Int, event: KeyEvent) = options.onKeyUp(event) || super.onKeyUp(keyCode, event)
 
     private fun keep() {
-        val camera = intent.getStringExtra(EXTRA_CAMERA) ?: return
-        val from = intent.getDoubleExtra(EXTRA_FROM, 0.0)
-        val name = "${intent.getStringExtra(EXTRA_TITLE)} · ${EventTime.stamp(from)}"
-        options.keep(camera, from, intent.getDoubleExtra(EXTRA_TO, 0.0), name)
+        val camera = current.getString(EXTRA_CAMERA) ?: return
+        val from = current.getDouble(EXTRA_FROM)
+        val name = "${current.getString(EXTRA_TITLE)} · ${EventTime.stamp(from)}"
+        options.keep(camera, from, current.getDouble(EXTRA_TO), name)
     }
 
     private fun say(message: Int?) {
@@ -191,10 +241,13 @@ class ClipActivity : AlertActivity() {
 
     private fun showInfo() {
         // La vidéo a fini pendant que les options étaient ouvertes.
-        if (!options.open && player?.playbackState == Player.STATE_ENDED) finish()
+        if (!options.open && player?.playbackState == Player.STATE_ENDED) return open(index + 1)
         hideAt = System.nanoTime() / 1_000_000 + INFO_MS
         updateInfo()
     }
+
+    /** Vrai pendant les quelques secondes qui suivent une touche ou un changement. */
+    private fun shown() = System.nanoTime() / 1_000_000 < hideAt
 
     private fun updateInfo() {
         val player = player
@@ -210,12 +263,13 @@ class ClipActivity : AlertActivity() {
                 getString(if (app.sound) R.string.sound_on else R.string.sound_off),
             ).joinToString("   ·   ")
         }
-        status.text = listOf(intent.getStringExtra(EXTRA_DETAILS), state).joinToString("   ·   ")
+        val place = if (several) "${index + 1} / ${clips.size}" else null
+        status.text = listOfNotNull(place, current.getString(EXTRA_DETAILS), state).joinToString("   ·   ")
         progress.max = duration.toInt()
         progress.progress = player?.currentPosition?.toInt() ?: 0
         // Rien à regarder dessous tant que la vidéo ne tourne pas : le bandeau reste.
         val stay = paused || options.open || failed || duration == 0L
-        info.visibility = if (zoom.active) View.GONE else if (stay || System.nanoTime() / 1_000_000 < hideAt) View.VISIBLE else View.GONE
+        info.visibility = if (zoom.active) View.GONE else if (stay || shown()) View.VISIBLE else View.GONE
     }
 
     private fun clock(ms: Long) = String.format(Locale.ROOT, "%d:%02d", ms / 60_000, ms / 1000 % 60)
@@ -231,7 +285,12 @@ class ClipActivity : AlertActivity() {
         private const val EXTRA_TO = "to"
         /** L'alerte à marquer comme vue. */
         private const val EXTRA_UNSEEN = "unseen"
+        /** Les enregistrements à lire à la suite, chacun avec les EXTRA ci-dessus. */
+        private const val EXTRA_ALL = "all"
         private const val EXTRA_POSITION = "position"
+        private const val EXTRA_INDEX = "index"
+        /** Android limite la taille de ce qui passe d'un écran à l'autre. */
+        private const val MAX_CLIPS = 100
         private const val STEP_MS = 5_000L
         private const val TICK_MS = 250L
         private const val INFO_MS = 4_000L
@@ -250,5 +309,11 @@ class ClipActivity : AlertActivity() {
             }
             return intent
         }
+
+        /** Lit les [events] à la suite. Au-delà de [MAX_CLIPS], les derniers restent pour la fois suivante. */
+        fun intent(context: Context, client: FrigateClient, events: List<Event>, cameraName: (Event) -> String): Intent =
+            Intent(context, ClipActivity::class.java).putParcelableArrayListExtra(
+                EXTRA_ALL, events.take(MAX_CLIPS).mapTo(ArrayList()) { intent(context, client, it, cameraName(it)).extras!! }
+            )
     }
 }
