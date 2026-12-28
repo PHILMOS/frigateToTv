@@ -1,8 +1,13 @@
 {
-  "versionCode": 16,
-  "versionName": "1.14.1",
-  "notes": "Bug fixes. Replay goes back to live after the last recording instead of repeating its last seconds. Alerts opened from the TV home screen stop at the right time. Fewer false \"unavailable\" messages, and a clearer one while Frigate starts up.",
+  "versionCode": 17,
+  "versionName": "1.15",
+  "notes": "Watch all the unseen alerts of the last 2 days one after another: the \"new\" button above the camera grid. Up and down go to the next or previous alert.",
   "history": [
+    {
+      "versionCode": 16,
+      "versionName": "1.14.1",
+      "notes": "Bug fixes. Replay goes back to live after the last recording instead of repeating its last seconds. Alerts opened from the TV home screen stop at the right time. Fewer false \"unavailable\" messages, and a clearer one while Frigate starts up."
+    },
     {
       "versionCode": 15,
       "versionName": "1.14",
