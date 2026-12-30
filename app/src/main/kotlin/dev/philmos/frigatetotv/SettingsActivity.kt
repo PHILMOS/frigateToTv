@@ -3,9 +3,9 @@ package dev.philmos.frigatetotv
 import android.app.AlertDialog
 import android.content.Intent
 import androidx.lifecycle.lifecycleScope
-import dev.philmos.frigatetotv.core.CameraChoice
 import dev.philmos.frigatetotv.core.GridColumns
 import dev.philmos.frigatetotv.core.Language
+import dev.philmos.frigatetotv.core.MultiLayout
 import kotlinx.coroutines.launch
 
 class SettingsActivity : SettingsPage(R.string.settings_title) {
@@ -24,7 +24,7 @@ class SettingsActivity : SettingsPage(R.string.settings_title) {
         alerts = Row(R.string.settings_alerts) { startActivity(Intent(this, AlertSettingsActivity::class.java)) }
         cameras = Row(R.string.settings_cameras) { startActivity(Intent(this, CameraChoiceActivity::class.java)) }
         columns = Row(R.string.settings_columns) { app.columns = GridColumns.next(app.columns) }
-        multi = Row(R.string.settings_multi) { app.multiCount = if (app.multiCount == 4) 2 else 4 }
+        multi = Row(R.string.settings_multi) { app.multiCount = MultiLayout.next(app.multiCount) }
         tour = Row(R.string.settings_tour) {
             val choices = App.TOUR_SECONDS
             app.tourSeconds = choices[(choices.indexOf(app.tourSeconds) + 1) % choices.size]
@@ -44,16 +44,8 @@ class SettingsActivity : SettingsPage(R.string.settings_title) {
         start.value(starts().let { all -> (all.find { it.first == app.start } ?: all.first()).second })
         language.value(nameOf(app.language))
         pin.value(getString(if (app.pin == null) R.string.pin_off else R.string.pin_on))
-        val choice = app.cameraChoice
-        val states = app.allCameras.groupingBy { choice.of(it.id) }.eachCount()
-        cameras.value(
-            getString(
-                R.string.cameras_summary,
-                app.cameras.size,
-                states[CameraChoice.State.FIRST] ?: 0,
-                states[CameraChoice.State.HIDDEN] ?: 0,
-            )
-        )
+        val shown = app.cameras.size
+        cameras.value(getString(R.string.cameras_summary, shown, app.allCameras.size - shown))
         server.value(app.address.orEmpty())
         version.value(
             app.updater.available.value?.let { getString(R.string.version_available, BuildConfig.VERSION_NAME, it.name) }

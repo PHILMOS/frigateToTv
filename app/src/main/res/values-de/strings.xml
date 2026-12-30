@@ -79,7 +79,7 @@
 
     <string name="settings_title">Einstellungen</string>
     <string name="settings_alerts">Live-Alarme</string>
-    <string name="settings_cameras">Angezeigte Kameras</string>
+    <string name="settings_cameras">Reihenfolge und Anzeige der Kameras</string>
     <string name="settings_server">Frigate-Server</string>
     <string name="settings_version">Version</string>
     <string name="settings_language">Sprache · Language</string>
@@ -89,10 +89,10 @@
     <string name="alerts_in_app">Ein</string>
     <string name="alert_help">OK öffnen   ·   Zurück schließen</string>
 
-    <string name="cameras_summary">%1$d angezeigt, %2$d zuerst, %3$d ausgeblendet</string>
-    <string name="camera_choice_help">OK ändert, wie eine Kamera angezeigt wird. Eine ausgeblendete Kamera sendet hier keine Alarme mehr, und in Frigate ändert sich nichts.</string>
+    <string name="cameras_summary">%1$d angezeigt, %2$d ausgeblendet</string>
+    <string name="camera_choice_help">OK nimmt eine Kamera auf, ▲ ▼ verschieben sie, und OK legt sie ab. ◀ ▶ blenden sie aus oder ein. Eine ausgeblendete Kamera sendet hier keine Alarme mehr, und in Frigate ändert sich nichts.</string>
     <string name="camera_normal">Angezeigt</string>
-    <string name="camera_first">★ Zuerst</string>
+    <string name="camera_moving">▲ ▼ verschieben   ·   OK ablegen</string>
     <string name="camera_hidden">Ausgeblendet</string>
 
     <string name="version_available">%1$s, Version %2$s verfügbar</string>

@@ -80,7 +80,7 @@
 
     <string name="settings_title">Settings</string>
     <string name="settings_alerts">Live alerts</string>
-    <string name="settings_cameras">Cameras shown</string>
+    <string name="settings_cameras">Camera order and display</string>
     <string name="settings_server">Frigate server</string>
     <string name="settings_version">Version</string>
     <!-- Aussi en anglais dans les autres langues, pour s'y retrouver si l'on ne lit pas celle de l'écran. -->
@@ -91,10 +91,10 @@
     <string name="alerts_in_app">On</string>
     <string name="alert_help">OK open   ·   Back close</string>
 
-    <string name="cameras_summary">%1$d shown, %2$d first, %3$d hidden</string>
-    <string name="camera_choice_help">OK changes how a camera is shown. A hidden camera no longer sends alerts here, and nothing changes in Frigate.</string>
+    <string name="cameras_summary">%1$d shown, %2$d hidden</string>
+    <string name="camera_choice_help">OK picks up a camera, ▲ ▼ move it, and OK puts it down. ◀ ▶ hide or show it. A hidden camera no longer sends alerts here, and nothing changes in Frigate.</string>
     <string name="camera_normal">Shown</string>
-    <string name="camera_first">★ First</string>
+    <string name="camera_moving">▲ ▼ move   ·   OK done</string>
     <string name="camera_hidden">Hidden</string>
 
     <string name="version_available">%1$s, version %2$s available</string>

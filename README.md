@@ -58,15 +58,17 @@ and kept videos.
 
 ### Several cameras at once
 
-![Four live cameras on the same screen](docs/captures/en/multi-vue.jpg)
+![Nine live cameras on the same screen](docs/captures/en/multi-vue.jpg)
 
-*Multi-view* shows two or four live cameras. The others are on the next pages.
+*Multi-view* shows 2, 4, 6 or 9 live cameras, as you choose in *Settings > Live cameras together*. The others are on the
+next pages.
 
-### Choose which cameras to show
+### Sort and hide the cameras
 
-![The list of cameras, with one shown first and one hidden](docs/captures/en/cameras.jpg)
+![The list of cameras, with one being moved and one hidden](docs/captures/en/cameras.jpg)
 
-In the settings, OK puts a camera first or hides it on this TV.
+In *Settings > Camera order and display*, OK picks up a camera, up and down move it, and OK puts it down. Left and right
+hide it on this TV or show it again. The order applies to the grid, the multi-view, full screen and the camera tour.
 
 ### Protect the app with a PIN code
 
@@ -86,14 +88,14 @@ any picture. Enter it with the arrows and OK, or with the number keys of the rem
 - Filters events and alerts by camera, object and day.
 - Shows a camera's recent events when you open it, and plays their recording.
 - Announces new alerts with a banner while the app is open.
-- Lets you put cameras first, or hide them on this TV.
+- Lets you sort the cameras, or hide them on this TV.
 - Goes back in time on a camera through Frigate's recordings, with a timeline of the day's alerts.
 - Plays recordings in slow motion or up to 8 times faster.
 - Keeps a video in Frigate's *Export* page, safe from automatic deletion, and plays it back.
 - Zooms in on part of the picture, live or in recordings.
 - Cycles through the cameras in full screen, with a duration you choose.
 - Starts on the grid, the multi-view, the camera tour or a single camera.
-- Shows two or four live cameras together.
+- Shows up to nine live cameras together.
 - Shows the latest alerts on the Android TV home screen (not on the Google TV one).
 - Can ask for a PIN code when it opens.
 - Updates itself from within the app, and lists what changed in each version you missed.
@@ -159,7 +161,7 @@ then uses port 8971. See [Frigate with a password](#frigate-with-a-password).
 
 - **Live alerts:** a banner appears while the app is open. The app checks Frigate every
   5 seconds. You can exclude cameras, objects and hours, and add a sound.
-- **Cameras shown:** normal, first or hidden. Nothing changes in Frigate.
+- **Camera order and display:** sort the cameras, or hide some. Nothing changes in Frigate.
 - **PIN code:** off by default. With a code, the app asks for its 4 digits each time it opens, before showing any
   picture. The alerts disappear from the TV home screen, which anyone can see. The code only protects this app: if
   port 5000 is published, Frigate itself stays open on your network.
@@ -221,13 +223,13 @@ restart Frigate after changing them.
 
 | Problem | What to do |
 | --- | --- |
-| A camera is missing | See whether it is hidden in *Settings > Cameras shown*. If not, check in Frigate that it is enabled and present on the dashboard. |
+| A camera is missing | See whether it is hidden in *Settings > Camera order and display*. If not, check in Frigate that it is enabled and present on the dashboard. |
 | *Offline* on a tile | Frigate no longer receives a picture from this camera. Check its power, its network and its address in Frigate. |
 | *Images, camera missing from go2rtc* | Declare the camera in `go2rtc.streams`, with the same name as in Frigate. If the names differ, link them with `live.streams`. |
 | *Images, live video unavailable* | The app retries on its own. If it lasts, open the camera in Frigate: if live doesn't work there either, fix the stream in go2rtc. If it does, choose another quality, or set the camera to H.264 without any "Smart" or "+" mode. |
 | Live video stutters or is slow to start | Choose a lighter quality in the options, or connect the TV by cable. In the camera, set the I-frame interval to the number of frames per second. |
 | No sound | Sound is off at first: turn it on in the options. If there is still none, the camera may not be sending AAC audio: add `#video=copy#audio=aac` to an `ffmpeg:` source in go2rtc. |
-| In multi-view, some cameras show still images | The TV can't play that many videos at once. Switch to two cameras in *Settings > Live cameras together*, and declare a light stream in `live.streams`. |
+| In multi-view, some cameras show still images | The TV can't play that many videos at once. Show fewer cameras in *Settings > Live cameras together*, and declare a light stream in `live.streams`. |
 
 ### Events, alerts and recordings
 

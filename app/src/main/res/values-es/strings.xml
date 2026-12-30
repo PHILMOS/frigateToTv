@@ -83,7 +83,7 @@
 
     <string name="settings_title">Ajustes</string>
     <string name="settings_alerts">Alertas en directo</string>
-    <string name="settings_cameras">Cámaras mostradas</string>
+    <string name="settings_cameras">Orden y visibilidad de las cámaras</string>
     <string name="settings_server">Servidor Frigate</string>
     <string name="settings_version">Versión</string>
     <string name="settings_language">Idioma · Language</string>
@@ -93,10 +93,10 @@
     <string name="alerts_in_app">Activadas</string>
     <string name="alert_help">OK abrir   ·   Atrás cerrar</string>
 
-    <string name="cameras_summary">%1$d mostradas, %2$d primero, %3$d ocultas</string>
-    <string name="camera_choice_help">OK cambia cómo se muestra una cámara. Una cámara oculta ya no envía alertas aquí, y nada cambia en Frigate.</string>
+    <string name="cameras_summary">%1$d mostradas, %2$d ocultas</string>
+    <string name="camera_choice_help">OK coge una cámara, ▲ ▼ la mueven y OK la suelta. ◀ ▶ la ocultan o la muestran. Una cámara oculta ya no envía alertas aquí, y nada cambia en Frigate.</string>
     <string name="camera_normal">Mostrada</string>
-    <string name="camera_first">★ Primero</string>
+    <string name="camera_moving">▲ ▼ mover   ·   OK soltar</string>
     <string name="camera_hidden">Oculta</string>
 
     <string name="version_available">%1$s, versión %2$s disponible</string>

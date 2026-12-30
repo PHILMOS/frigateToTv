@@ -38,8 +38,8 @@ class LivePane(private val context: Context, private val scope: CoroutineScope, 
             context, scope, video,
             onState = { if (it == LivePlayer.State.PLAYING) hidePictures() else showPictures(client, camera) },
             onSize = { width, height, ratio -> video.fitIn(view, width, height, ratio) },
+            silent = true,
         ).also {
-            it.sound = false
             it.play(client, stream.source)
         }
     }

@@ -83,7 +83,7 @@
 
     <string name="settings_title">Impostazioni</string>
     <string name="settings_alerts">Avvisi in diretta</string>
-    <string name="settings_cameras">Telecamere mostrate</string>
+    <string name="settings_cameras">Ordine e visibilità delle telecamere</string>
     <string name="settings_server">Server Frigate</string>
     <string name="settings_version">Versione</string>
     <string name="settings_language">Lingua · Language</string>
@@ -93,10 +93,10 @@
     <string name="alerts_in_app">Attivati</string>
     <string name="alert_help">OK apri   ·   Indietro chiudi</string>
 
-    <string name="cameras_summary">%1$d mostrate, %2$d per prime, %3$d nascoste</string>
-    <string name="camera_choice_help">OK cambia il modo in cui una telecamera viene mostrata. Una telecamera nascosta non invia più avvisi qui, e nulla cambia in Frigate.</string>
+    <string name="cameras_summary">%1$d mostrate, %2$d nascoste</string>
+    <string name="camera_choice_help">OK prende una telecamera, ▲ ▼ la spostano e OK la rilascia. ◀ ▶ la nascondono o la mostrano. Una telecamera nascosta non invia più avvisi qui, e nulla cambia in Frigate.</string>
     <string name="camera_normal">Mostrata</string>
-    <string name="camera_first">★ Per prima</string>
+    <string name="camera_moving">▲ ▼ sposta   ·   OK rilascia</string>
     <string name="camera_hidden">Nascosta</string>
 
     <string name="version_available">%1$s, versione %2$s disponibile</string>

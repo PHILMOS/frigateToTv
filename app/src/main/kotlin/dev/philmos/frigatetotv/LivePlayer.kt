@@ -3,6 +3,7 @@ package dev.philmos.frigatetotv
 import android.content.Context
 import android.view.SurfaceView
 import androidx.annotation.OptIn
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
@@ -29,6 +30,8 @@ class LivePlayer(
     surface: SurfaceView,
     private val onState: (State) -> Unit,
     private val onSize: (width: Int, height: Int, pixelRatio: Float) -> Unit,
+    /** Ne décode pas le son : à plusieurs, chaque décodeur compte. */
+    silent: Boolean = false,
 ) {
     enum class State { CONNECTING, PLAYING, FAILED }
 
@@ -53,6 +56,8 @@ class LivePlayer(
     init {
         player.setVideoSurfaceView(surface)
         player.playWhenReady = true
+        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+            .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, silent).build()
         player.addListener(object : Player.Listener {
             override fun onRenderedFirstFrame() {
                 playing = true
