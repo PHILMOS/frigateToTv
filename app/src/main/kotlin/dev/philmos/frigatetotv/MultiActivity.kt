@@ -5,15 +5,18 @@ import android.os.Bundle
 import android.view.KeyEvent
 import android.view.View
 import android.view.WindowManager
+import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.lifecycle.lifecycleScope
 import dev.philmos.frigatetotv.core.Camera
 import dev.philmos.frigatetotv.core.FrigateClient
+import dev.philmos.frigatetotv.core.MultiLayout
 
-/** Deux ou quatre caméras en direct à la fois. Les autres sont sur les pages suivantes. */
+/** Deux à neuf caméras en direct à la fois. Les autres sont sur les pages suivantes. */
 class MultiActivity : AlertActivity() {
     private lateinit var client: FrigateClient
     private lateinit var panes: List<LivePane>
+    private lateinit var layout: MultiLayout
     private lateinit var pageLabel: TextView
     private var pages: List<List<Camera>> = emptyList()
     private var page = 0
@@ -21,7 +24,8 @@ class MultiActivity : AlertActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val client = app.client()
-        pages = app.cameras.chunked(app.multiCount)
+        layout = MultiLayout.of(app.multiCount, app.cameras.size)
+        pages = app.cameras.chunked(layout.size)
         if (client == null || pages.isEmpty()) {
             finish()
             return
@@ -31,9 +35,10 @@ class MultiActivity : AlertActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         setContentView(R.layout.activity_multi)
         pageLabel = findViewById(R.id.page)
-        panes = listOf(R.id.pane1, R.id.pane2, R.id.pane3, R.id.pane4).take(app.multiCount)
-            .map { LivePane(this, lifecycleScope, findViewById(it)) }
-        if (app.multiCount == 2) findViewById<View>(R.id.row2).visibility = View.GONE
+        val rows = findViewById<LinearLayout>(R.id.rows)
+        panes = List(layout.rows) { LinearLayout(this).also(rows::addView) }.flatMap { row ->
+            List(layout.columns) { layoutInflater.inflate(R.layout.item_multi, row, false).also(row::addView) }
+        }.map { LivePane(this, lifecycleScope, it) }
         for (pane in panes) pane.view.setOnClickListener {
             val camera = pane.camera ?: return@setOnClickListener
             startActivity(Intent(this, PlayerActivity::class.java).putExtra(PlayerActivity.EXTRA_CAMERA, camera.id))
@@ -72,10 +77,10 @@ class MultiActivity : AlertActivity() {
     private fun turn(step: Int): Boolean {
         val next = page + step
         if (next !in pages.indices) return false
-        val row = panes.indexOfFirst { it.view.isFocused }.coerceAtLeast(0) / 2
+        val row = panes.indexOfFirst { it.view.isFocused }.coerceAtLeast(0) / layout.columns
         page = next
         show()
-        val wanted = row * 2 + if (step > 0) 0 else 1
+        val wanted = row * layout.columns + if (step > 0) 0 else layout.columns - 1
         panes[wanted.coerceAtMost(pages[page].size - 1)].view.requestFocus()
         return true
     }
@@ -83,8 +88,8 @@ class MultiActivity : AlertActivity() {
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         val focused = panes.indexOfFirst { it.view.isFocused }
         val turned = when (keyCode) {
-            KeyEvent.KEYCODE_DPAD_RIGHT -> (focused % 2 == 1 || focused + 1 >= pages[page].size) && turn(1)
-            KeyEvent.KEYCODE_DPAD_LEFT -> focused % 2 == 0 && turn(-1)
+            KeyEvent.KEYCODE_DPAD_RIGHT -> (focused % layout.columns == layout.columns - 1 || focused + 1 >= pages[page].size) && turn(1)
+            KeyEvent.KEYCODE_DPAD_LEFT -> focused % layout.columns == 0 && turn(-1)
             KeyEvent.KEYCODE_CHANNEL_UP -> turn(1)
             KeyEvent.KEYCODE_CHANNEL_DOWN -> turn(-1)
             else -> false

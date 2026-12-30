@@ -79,7 +79,7 @@
 
     <string name="settings_title">Instellingen</string>
     <string name="settings_alerts">Livemeldingen</string>
-    <string name="settings_cameras">Getoonde camera\'s</string>
+    <string name="settings_cameras">Volgorde en weergave van camera\'s</string>
     <string name="settings_server">Frigate-server</string>
     <string name="settings_version">Versie</string>
     <string name="settings_language">Taal · Language</string>
@@ -89,10 +89,10 @@
     <string name="alerts_in_app">Aan</string>
     <string name="alert_help">OK openen   ·   Terug sluiten</string>
 
-    <string name="cameras_summary">%1$d getoond, %2$d eerst, %3$d verborgen</string>
-    <string name="camera_choice_help">OK verandert hoe een camera wordt getoond. Een verborgen camera stuurt hier geen meldingen meer, en in Frigate verandert niets.</string>
+    <string name="cameras_summary">%1$d getoond, %2$d verborgen</string>
+    <string name="camera_choice_help">OK pakt een camera op, ▲ ▼ verplaatsen hem en OK zet hem neer. ◀ ▶ verbergen of tonen hem. Een verborgen camera stuurt hier geen meldingen meer, en in Frigate verandert niets.</string>
     <string name="camera_normal">Getoond</string>
-    <string name="camera_first">★ Eerst</string>
+    <string name="camera_moving">▲ ▼ verplaatsen   ·   OK neerzetten</string>
     <string name="camera_hidden">Verborgen</string>
 
     <string name="version_available">%1$s, versie %2$s beschikbaar</string>

@@ -58,15 +58,18 @@ non vues ou aux vidéos gardées.
 
 ### Plusieurs caméras ensemble
 
-![Quatre caméras en direct sur le même écran](docs/captures/fr/multi-vue.jpg)
+![Neuf caméras en direct sur le même écran](docs/captures/fr/multi-vue.jpg)
 
-La multi-vue montre deux ou quatre caméras en direct. Les autres sont sur les pages suivantes.
+La multi-vue montre 2, 4, 6 ou 9 caméras en direct, au choix dans Réglages > Caméras en direct ensemble. Les autres sont
+sur les pages suivantes.
 
-### Choisir les caméras affichées
+### Ranger et masquer les caméras
 
-![La liste des caméras, avec une caméra en premier et une caméra masquée](docs/captures/fr/cameras.jpg)
+![La liste des caméras, avec une caméra en cours de déplacement et une caméra masquée](docs/captures/fr/cameras.jpg)
 
-Dans les réglages, OK met une caméra en premier ou la masque sur cette télévision.
+Dans Réglages > Ordre et affichage des caméras, OK prend une caméra, haut et bas la déplacent, et OK la pose. Gauche et
+droite la masquent sur cette télévision ou l'affichent à nouveau. L'ordre vaut pour la mosaïque, la multi-vue, le plein
+écran et la ronde.
 
 ### Protéger l'application par un code PIN
 
@@ -86,14 +89,14 @@ montrer une image. Saisissez-le avec les flèches et OK, ou avec les touches de 
 - Trie les événements et les alertes par caméra, par objet et par jour.
 - Montre les événements récents d'une caméra quand on l'ouvre, et lit leur enregistrement.
 - Annonce une nouvelle alerte par un bandeau, quand l'application est ouverte.
-- Permet de mettre des caméras en premier, ou de les masquer sur cette télévision.
+- Permet de ranger les caméras dans l'ordre voulu, ou de les masquer sur cette télévision.
 - Remonte le temps sur une caméra, dans les enregistrements de Frigate, avec une frise des alertes de la journée.
 - Lit les enregistrements au ralenti ou jusqu'à 8 fois plus vite.
 - Garde une vidéo dans la page « Exporter » de Frigate, à l'abri de l'effacement automatique, et la relit.
 - Agrandit une partie de l'image, en direct ou dans les enregistrements.
 - Fait défiler les caméras en plein écran, avec une durée au choix.
 - S'ouvre sur la mosaïque, la multi-vue, la ronde ou une caméra.
-- Montre deux ou quatre caméras en direct ensemble.
+- Montre jusqu'à neuf caméras en direct ensemble.
 - Montre les dernières alertes sur l'écran d'accueil d'Android TV (pas sur celui de Google TV).
 - Peut demander un code PIN à l'ouverture.
 - Se met à jour depuis l'application, et liste les nouveautés, en anglais, de chaque version que vous avez manquée.
@@ -159,7 +162,7 @@ l'application utilise alors le port 8971. Voir [Frigate avec un mot de passe](#f
 
 - **Alertes en direct :** un bandeau s'affiche quand Frigate TV est ouvert. L'application interroge Frigate toutes les
   5 secondes. On peut écarter des caméras, des objets et des heures, et ajouter un signal sonore.
-- **Caméras affichées :** normale, en premier ou masquée. Rien ne change dans Frigate.
+- **Ordre et affichage des caméras :** rangez les caméras, ou masquez-en. Rien ne change dans Frigate.
 - **Code PIN :** aucun au départ. Avec un code, l'application demande ses 4 chiffres à chaque ouverture, avant de
   montrer une image. Les alertes disparaissent de l'accueil de la télévision, que tout le monde peut voir. Le code ne
   protège que cette application : si le port 5000 est publié, Frigate reste ouvert sur votre réseau.
@@ -222,13 +225,13 @@ redémarrez Frigate après les avoir changés.
 
 | Problème | Que faire |
 | --- | --- |
-| Une caméra manque | Regardez si elle est masquée dans Réglages > Caméras affichées. Sinon, vérifiez dans Frigate qu'elle est activée et présente sur son tableau de bord. |
+| Une caméra manque | Regardez si elle est masquée dans Réglages > Ordre et affichage des caméras. Sinon, vérifiez dans Frigate qu'elle est activée et présente sur son tableau de bord. |
 | « Hors ligne » sur une vignette | Frigate ne reçoit plus d'image de cette caméra. Vérifiez son alimentation, son réseau et son adresse dans Frigate. |
 | « Images, caméra absente de go2rtc » | Déclarez la caméra dans `go2rtc.streams`, avec le même nom que dans Frigate. Si les noms diffèrent, reliez-les avec `live.streams`. |
 | « Images, direct indisponible » | L'application réessaie seule. Si cela dure, ouvrez la caméra dans Frigate : si le direct n'y marche pas non plus, corrigez le flux dans go2rtc. S'il y marche, choisissez une autre qualité, ou réglez la caméra en H.264 sans mode « Smart » ni « + ». |
 | Le direct saccade ou met longtemps à démarrer | Choisissez une qualité plus légère dans les options, ou reliez la télévision par câble. Dans la caméra, réglez l'intervalle entre images clés (*I-frame*) sur le nombre d'images par seconde. |
 | Pas de son | Le son est coupé au départ : activez-le dans les options. S'il manque encore, la caméra n'envoie peut-être pas de son en AAC : ajoutez `#video=copy#audio=aac` à une source `ffmpeg:` dans go2rtc. |
-| En multi-vue, certaines caméras montrent des images fixes | La télévision ne peut pas lire autant de vidéos à la fois. Passez à deux caméras dans Réglages > Caméras en direct ensemble, et déclarez un flux léger dans `live.streams`. |
+| En multi-vue, certaines caméras montrent des images fixes | La télévision ne peut pas lire autant de vidéos à la fois. Affichez moins de caméras dans Réglages > Caméras en direct ensemble, et déclarez un flux léger dans `live.streams`. |
 
 ### Événements, alertes et enregistrements
 

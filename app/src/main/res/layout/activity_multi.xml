@@ -5,73 +5,11 @@
     android:background="@android:color/black">
 
     <LinearLayout
+        android:id="@+id/rows"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
-        android:orientation="vertical">
-
-        <LinearLayout
-            android:id="@+id/row1"
-            android:layout_width="match_parent"
-            android:layout_height="270dp"
-            android:orientation="horizontal">
-
-            <FrameLayout
-                android:id="@+id/pane1"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:clickable="true"
-                android:focusable="true"
-                android:foreground="@drawable/tile_frame">
-
-                <include layout="@layout/live_pane" />
-            </FrameLayout>
-
-            <FrameLayout
-                android:id="@+id/pane2"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:clickable="true"
-                android:focusable="true"
-                android:foreground="@drawable/tile_frame">
-
-                <include layout="@layout/live_pane" />
-            </FrameLayout>
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/row2"
-            android:layout_width="match_parent"
-            android:layout_height="270dp"
-            android:orientation="horizontal">
-
-            <FrameLayout
-                android:id="@+id/pane3"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:clickable="true"
-                android:focusable="true"
-                android:foreground="@drawable/tile_frame">
-
-                <include layout="@layout/live_pane" />
-            </FrameLayout>
-
-            <FrameLayout
-                android:id="@+id/pane4"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:clickable="true"
-                android:focusable="true"
-                android:foreground="@drawable/tile_frame">
-
-                <include layout="@layout/live_pane" />
-            </FrameLayout>
-        </LinearLayout>
-    </LinearLayout>
+        android:orientation="vertical" />
 
     <TextView
         android:id="@+id/page"

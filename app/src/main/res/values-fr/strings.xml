@@ -83,7 +83,7 @@
 
     <string name="settings_title">Réglages</string>
     <string name="settings_alerts">Alertes en direct</string>
-    <string name="settings_cameras">Caméras affichées</string>
+    <string name="settings_cameras">Ordre et affichage des caméras</string>
     <string name="settings_server">Serveur Frigate</string>
     <string name="settings_version">Version</string>
     <string name="settings_language">Langue · Language</string>
@@ -93,10 +93,10 @@
     <string name="alerts_in_app">Activées</string>
     <string name="alert_help">OK ouvrir   ·   Retour fermer</string>
 
-    <string name="cameras_summary">%1$d affichées, %2$d en premier, %3$d masquées</string>
-    <string name="camera_choice_help">OK change l\'affichage d\'une caméra. Une caméra masquée n\'envoie plus d\'alertes ici, et rien ne change dans Frigate.</string>
+    <string name="cameras_summary">%1$d affichées, %2$d masquées</string>
+    <string name="camera_choice_help">OK prend une caméra, ▲ ▼ la déplacent, et OK la pose. ◀ ▶ la masquent ou l\'affichent. Une caméra masquée n\'envoie plus d\'alertes ici, et rien ne change dans Frigate.</string>
     <string name="camera_normal">Affichée</string>
-    <string name="camera_first">★ En premier</string>
+    <string name="camera_moving">▲ ▼ déplacer   ·   OK poser</string>
     <string name="camera_hidden">Masquée</string>
 
     <string name="version_available">%1$s, version %2$s disponible</string>

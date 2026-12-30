@@ -223,6 +223,7 @@ abstract class ReadmeScreens(language: String, cameraNames: List<String>) {
     }
 
     @Test fun multiView() {
+        app.multiCount = 9
         open<MultiActivity>().capture("multi-vue")
     }
 
@@ -249,8 +250,9 @@ abstract class ReadmeScreens(language: String, cameraNames: List<String>) {
 
     @Test fun settings() {
         val screen = open<CameraChoiceActivity>()
-        screen.press(KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN)
-        screen.press(KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_DPAD_CENTER)
+        screen.press(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_LEFT)
+        screen.press(KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_DPAD_UP)
+        settle()
         screen.capture("cameras")
     }
 

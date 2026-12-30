@@ -251,9 +251,23 @@ class CoreTest {
         val cameras = listOf("a", "b", "c").map { Camera(it, it, 0, emptyList()) }
         var choice = CameraChoice()
         assertEquals(cameras, choice.apply(cameras))
-        choice = choice.next("c").next("a").next("a")
+        choice = choice.move("c", -1, cameras).move("c", -1, cameras).toggle("a")
         assertEquals(listOf("c", "b"), choice.apply(cameras).map { it.id })
-        assertEquals(CameraChoice(), choice.next("a").next("c").next("c"))
+        assertEquals(listOf("c", "a", "b"), choice.arrange(cameras).map { it.id })
+        assertEquals("déjà en haut", choice, choice.move("c", -1, cameras))
+        assertEquals(cameras, choice.toggle("a").move("c", 1, cameras).move("c", 1, cameras).apply(cameras))
+        // Une caméra absente de Frigate garde sa place, et une nouvelle arrive à la fin.
+        val others = listOf("d", "b", "c").map { Camera(it, it, 0, emptyList()) }
+        assertEquals(listOf("c", "b", "d"), choice.arrange(others).map { it.id })
+        assertEquals(listOf("a", "b", "c"), choice.move("c", 1, others).arrange(cameras).map { it.id })
+    }
+
+    @Test fun multiLayouts() {
+        assertEquals(listOf(4, 6, 9, 2), listOf(2, 4, 6, 9).map(MultiLayout::next))
+        assertEquals("huit caméras sur un écran", MultiLayout(3, 3), MultiLayout.of(9, 8))
+        assertEquals("moins de caméras, plus grandes", MultiLayout(2, 2), MultiLayout.of(9, 3))
+        assertEquals(MultiLayout(2, 2), MultiLayout.of(4, 30))
+        assertEquals(MultiLayout(3, 3), MultiLayout.of(9, 30))
     }
 
     @Test fun updates() {

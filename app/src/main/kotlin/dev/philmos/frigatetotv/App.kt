@@ -133,13 +133,20 @@ class App : Application() {
 
     var cameraChoice: CameraChoice
         get() = CameraChoice(
-            prefs.getStringSet("cameras_first", null).orEmpty().toSet(),
+            prefs.getString("cameras_order", null)?.split('\n') ?: formerFirst(),
             prefs.getStringSet("cameras_hidden", null).orEmpty().toSet(),
         )
         set(value) {
-            prefs.edit().putStringSet("cameras_first", value.first).putStringSet("cameras_hidden", value.hidden).apply()
-            alerts.reset()
+            val sameCameras = value.hidden == cameraChoice.hidden
+            prefs.edit().putString("cameras_order", value.order.joinToString("\n")).putStringSet("cameras_hidden", value.hidden).apply()
+            if (!sameCameras) alerts.reset()
         }
+
+    /** Jusqu'à la 1.15, des caméras pouvaient passer en premier, sans autre ordre que celui de Frigate. */
+    private fun formerFirst(): List<String> {
+        val first = prefs.getStringSet("cameras_first", null).orEmpty()
+        return allCameras.map { it.id }.filter { it in first }
+    }
 
     var alertMode: AlertMode
         get() = AlertMode.entries.find { it.name == prefs.getString("alerts", null) } ?: AlertMode.IN_APP

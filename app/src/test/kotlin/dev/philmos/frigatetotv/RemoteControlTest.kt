@@ -337,11 +337,74 @@ class RemoteControlTest {
 
         val choice = Robolectric.buildActivity(CameraChoiceActivity::class.java).setup().visible().also { it.windowFocusChanged(true) }
         settle()
-        choice.get().press(KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_DPAD_CENTER)
-        choice.get().press(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_CENTER)
+        choice.get().press(KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN)
+        choice.get().press(KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_DPAD_UP)
+        settle()
         choice.get().capture("cameras")
+        choice.get().press(KeyEvent.KEYCODE_DPAD_CENTER)
         choice.close()
         assertEquals(listOf("cam3", "cam2"), app.cameras.map { it.id })
+    }
+
+    @Test fun camerasAreSorted() {
+        app.allCameras = (1..12).map { Camera("cam$it", "Caméra $it", 0, emptyList()) }
+        val controller = Robolectric.buildActivity(CameraChoiceActivity::class.java).setup().visible().also { it.windowFocusChanged(true) }
+        val screen = controller.get()
+        settle()
+        fun focused() = screen.window.decorView.findFocus()?.findViewById<TextView>(R.id.title)?.text
+        fun order() = app.cameras.map { it.id.removePrefix("cam").toInt() }
+        screen.press(KeyEvent.KEYCODE_DPAD_CENTER)
+        repeat(20) {
+            screen.press(KeyEvent.KEYCODE_DPAD_DOWN)
+            settle()
+            assertEquals("la caméra déplacée garde la sélection", "Caméra 1", focused())
+        }
+        assertEquals((2..12) + 1, order())
+        screen.onBackPressedDispatcher.onBackPressed()
+        settle()
+        assertFalse("retour pose la caméra sans quitter", screen.isFinishing)
+        screen.press(KeyEvent.KEYCODE_DPAD_UP)
+        settle()
+        assertEquals("posée, elle ne bouge plus", (2..12) + 1, order())
+        assertEquals("Caméra 12", focused())
+        screen.press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        assertEquals((2..11) + 1, order())
+        screen.press(KeyEvent.KEYCODE_DPAD_LEFT)
+        assertEquals((2..12) + 1, order())
+        controller.close()
+    }
+
+    @Test fun camerasPutFirstStayFirst() {
+        app.getSharedPreferences("settings", 0).edit().putStringSet("cameras_first", setOf("cam9", "cam3")).commit()
+        app.allCameras = (1..9).map { Camera("cam$it", "Caméra $it", 0, emptyList()) }
+        assertEquals(listOf("cam3", "cam9", "cam1"), app.cameras.take(3).map { it.id })
+    }
+
+    @Test fun eightCamerasFitOnOneScreen() {
+        app.allCameras = (1..8).map { Camera("cam$it", "Caméra $it", 0, emptyList()) }
+        app.multiCount = 9
+        val controller = Robolectric.buildActivity(MultiActivity::class.java).setup().visible().also { it.windowFocusChanged(true) }
+        val screen = controller.get()
+        settle()
+        screen.capture("multi-9")
+        fun name() = screen.window.decorView.findFocus()!!.contentDescription
+        assertEquals("une seule page", View.GONE, screen.findViewById<View>(R.id.page).visibility)
+        screen.press(KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_DOWN)
+        assertEquals("Caméra 6", name())
+        screen.press(KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_DOWN)
+        assertEquals("Caméra 8", name())
+        controller.close()
+
+        app.allCameras = (1..14).map { Camera("cam$it", "Caméra $it", 0, emptyList()) }
+        app.multiCount = 6
+        val pages = Robolectric.buildActivity(MultiActivity::class.java).setup().visible().also { it.windowFocusChanged(true) }
+        settle()
+        fun focused() = pages.get().window.decorView.findFocus()!!.contentDescription
+        pages.get().press(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_RIGHT)
+        assertEquals("même ligne, page suivante", "Caméra 10", focused())
+        pages.get().press(KeyEvent.KEYCODE_DPAD_LEFT)
+        assertEquals("Caméra 6", focused())
+        pages.close()
     }
 
     @Test fun languageIsChosen() {
