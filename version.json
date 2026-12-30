@@ -1,8 +1,13 @@
 {
-  "versionCode": 17,
-  "versionName": "1.15",
-  "notes": "Watch all the unseen alerts of the last 2 days one after another: the \"new\" button above the camera grid. Up and down go to the next or previous alert.",
+  "versionCode": 18,
+  "versionName": "1.16",
+  "notes": "Sort your cameras in the order you want: Settings, Camera order and display. Multi-view can show 6 or 9 live cameras at once: Settings, Live cameras together.",
   "history": [
+    {
+      "versionCode": 17,
+      "versionName": "1.15",
+      "notes": "Watch all the unseen alerts of the last 2 days one after another: the \"new\" button above the camera grid. Up and down go to the next or previous alert."
+    },
     {
       "versionCode": 16,
       "versionName": "1.14.1",
