@@ -1,8 +1,13 @@
 {
-  "versionCode": 18,
-  "versionName": "1.16",
-  "notes": "Sort your cameras in the order you want: Settings, Camera order and display. Multi-view can show 6 or 9 live cameras at once: Settings, Live cameras together.",
+  "versionCode": 19,
+  "versionName": "1.17",
+  "notes": "New app icon, and a new picture for the app on the TV home screen.",
   "history": [
+    {
+      "versionCode": 18,
+      "versionName": "1.16",
+      "notes": "Sort your cameras in the order you want: Settings, Camera order and display. Multi-view can show 6 or 9 live cameras at once: Settings, Live cameras together."
+    },
     {
       "versionCode": 17,
       "versionName": "1.15",
