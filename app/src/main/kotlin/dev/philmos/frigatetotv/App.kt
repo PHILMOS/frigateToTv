@@ -173,6 +173,11 @@ class App : Application() {
         get() = prefs.getBoolean("alert_sound", false)
         set(value) = prefs.edit().putBoolean("alert_sound", value).apply()
 
+    /** Combien de secondes une alerte ouvre sa caméra en plein écran, ou 0 pour s'en tenir au bandeau. */
+    var alertOpenSeconds: Int
+        get() = prefs.getInt("alert_open", 0)
+        set(value) = prefs.edit().putInt("alert_open", value).apply()
+
     /** Montrer les dernières alertes sur l'écran d'accueil de la télévision. */
     var onHomeScreen: Boolean
         get() = prefs.getBoolean("home_screen", true)
@@ -237,6 +242,7 @@ class App : Application() {
         const val START_TOUR = "tour"
         const val START_CAMERA = "camera:"
         val TOUR_SECONDS = listOf(10, 20, 30, 60)
+        val ALERT_OPEN_SECONDS = listOf(0, 15, 30, 60)
     }
 }
 

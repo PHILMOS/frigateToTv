@@ -29,6 +29,9 @@ class AlertCenter(private val app: App) {
     private val tracker = AlertTracker()
     private var job: Job? = null
 
+    /** Heure du dernier appui sur la télécommande, selon [android.os.SystemClock.uptimeMillis]. */
+    var lastKey: Long? = null
+
     var screen: AlertHost? = null
         set(value) {
             field = value

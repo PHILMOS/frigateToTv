@@ -200,4 +200,30 @@
     </plurals>
     <string name="summary_description">Ongeziene meldingen na elkaar bekijken</string>
     <string name="summary_help">◀ ▶ 5 seconden   ·   ▼ ▲ meldingen   ·   OK pauze, vasthouden: opties</string>
+    <string name="alerts_open">Camera op volledig scherm openen</string>
+    <string name="alerts_open_for">Gedurende %1$d seconden</string>
+    <string name="alert_status">Melding: %1$s</string>
+    <string name="settings_status">Systeemstatus</string>
+    <string name="status_contents">Camera\'s, schijf, belasting</string>
+    <string name="status_failed">Frigate heeft zijn status niet gegeven.</string>
+    <string name="status_ok">Alle camera\'s werken</string>
+    <plurals name="status_offline">
+        <item quantity="one">%1$d camera offline: %2$s</item>
+        <item quantity="other">%1$d camera\'s offline: %2$s</item>
+    </plurals>
+    <string name="status_unknown">Geen informatie</string>
+    <string name="status_starting">Start op</string>
+    <string name="status_rate">%1$d beelden/s</string>
+    <string name="status_disk">Opnames</string>
+    <string name="status_disk_free">%1$s vrij van %2$s</string>
+    <string name="status_cpu">Processor</string>
+    <string name="status_memory">Geheugen</string>
+    <string name="status_gpu">Grafische kaart</string>
+    <string name="status_detector">Objectdetectie</string>
+    <string name="status_uptime">Frigate actief sinds</string>
+    <string name="status_version">Frigate-versie</string>
+    <string name="gigabytes">%1$s GB</string>
+    <string name="terabytes">%1$s TB</string>
+    <string name="status_hours">%1$d u %2$d min</string>
+    <string name="status_days">%1$d d %2$d u</string>
 </resources>

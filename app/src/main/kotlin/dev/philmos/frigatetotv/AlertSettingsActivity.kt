@@ -16,6 +16,7 @@ class AlertSettingsActivity : SettingsPage(R.string.settings_alerts) {
     private lateinit var cameras: Row
     private lateinit var objects: Row
     private lateinit var quiet: Row
+    private lateinit var open: Row
     private lateinit var sound: Row
     private lateinit var home: Row
 
@@ -26,6 +27,10 @@ class AlertSettingsActivity : SettingsPage(R.string.settings_alerts) {
         cameras = Row(R.string.alerts_cameras) { chooseCameras() }
         objects = Row(R.string.alerts_objects) { chooseObjects() }
         quiet = Row(R.string.alerts_quiet) { chooseQuietStart() }
+        open = Row(R.string.alerts_open) {
+            val choices = App.ALERT_OPEN_SECONDS
+            app.alertOpenSeconds = choices[(choices.indexOf(app.alertOpenSeconds) + 1) % choices.size]
+        }
         sound = Row(R.string.alerts_sound) { app.alertSound = !app.alertSound }
         home = Row(R.string.alerts_home) {
             if (app.pin == null) {
@@ -43,6 +48,7 @@ class AlertSettingsActivity : SettingsPage(R.string.settings_alerts) {
         quiet.value(
             filter.quietFrom?.let { getString(R.string.quiet_range, it, filter.quietTo) } ?: getString(R.string.quiet_none)
         )
+        open.value(app.alertOpenSeconds.let { if (it == 0) getString(R.string.no) else getString(R.string.alerts_open_for, it) })
         sound.value(getString(if (app.alertSound) R.string.yes else R.string.no))
         home.value(
             getString(if (app.pin != null) R.string.alerts_home_pin else if (app.onHomeScreen) R.string.yes else R.string.no)

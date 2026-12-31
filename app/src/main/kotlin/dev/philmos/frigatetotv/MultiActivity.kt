@@ -21,6 +21,8 @@ class MultiActivity : AlertActivity() {
     private var pages: List<List<Camera>> = emptyList()
     private var page = 0
 
+    override val givesWay get() = true
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val client = app.client()

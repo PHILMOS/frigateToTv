@@ -207,4 +207,31 @@
     </plurals>
     <string name="summary_description">Regarder à la suite les alertes non vues</string>
     <string name="summary_help">◀ ▶ 5 secondes   ·   ▼ ▲ alertes   ·   OK pause, maintenu : options</string>
+    <string name="alerts_open">Ouvrir la caméra en plein écran</string>
+    <string name="alerts_open_for">Pendant %1$d secondes</string>
+    <string name="alert_status">Alerte : %1$s</string>
+    <string name="settings_status">État du système</string>
+    <string name="status_contents">Caméras, disque, charge</string>
+    <string name="status_failed">Frigate n\'a pas donné son état.</string>
+    <string name="status_ok">Toutes les caméras fonctionnent</string>
+    <plurals name="status_offline">
+        <item quantity="one">%1$d caméra hors ligne : %2$s</item>
+        <item quantity="many">%1$d caméras hors ligne : %2$s</item>
+        <item quantity="other">%1$d caméras hors ligne : %2$s</item>
+    </plurals>
+    <string name="status_unknown">Aucune information</string>
+    <string name="status_starting">Démarrage</string>
+    <string name="status_rate">%1$d images/s</string>
+    <string name="status_disk">Enregistrements</string>
+    <string name="status_disk_free">%1$s libres sur %2$s</string>
+    <string name="status_cpu">Processeur</string>
+    <string name="status_memory">Mémoire</string>
+    <string name="status_gpu">Carte graphique</string>
+    <string name="status_detector">Détection d\'objets</string>
+    <string name="status_uptime">Frigate en marche depuis</string>
+    <string name="status_version">Version de Frigate</string>
+    <string name="gigabytes">%1$s Go</string>
+    <string name="terabytes">%1$s To</string>
+    <string name="status_hours">%1$d h %2$d min</string>
+    <string name="status_days">%1$d j %2$d h</string>
 </resources>

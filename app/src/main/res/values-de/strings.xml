@@ -200,4 +200,30 @@
     </plurals>
     <string name="summary_description">Ungesehene Alarme nacheinander ansehen</string>
     <string name="summary_help">◀ ▶ 5 Sekunden   ·   ▼ ▲ Alarme   ·   OK Pause, halten: Optionen</string>
+    <string name="alerts_open">Kamera im Vollbild öffnen</string>
+    <string name="alerts_open_for">Für %1$d Sekunden</string>
+    <string name="alert_status">Alarm: %1$s</string>
+    <string name="settings_status">Systemstatus</string>
+    <string name="status_contents">Kameras, Speicher, Auslastung</string>
+    <string name="status_failed">Frigate hat seinen Status nicht mitgeteilt.</string>
+    <string name="status_ok">Alle Kameras funktionieren</string>
+    <plurals name="status_offline">
+        <item quantity="one">%1$d Kamera offline: %2$s</item>
+        <item quantity="other">%1$d Kameras offline: %2$s</item>
+    </plurals>
+    <string name="status_unknown">Keine Angabe</string>
+    <string name="status_starting">Startet</string>
+    <string name="status_rate">%1$d Bilder/s</string>
+    <string name="status_disk">Aufnahmen</string>
+    <string name="status_disk_free">%1$s frei von %2$s</string>
+    <string name="status_cpu">Prozessor</string>
+    <string name="status_memory">Arbeitsspeicher</string>
+    <string name="status_gpu">Grafikkarte</string>
+    <string name="status_detector">Objekterkennung</string>
+    <string name="status_uptime">Frigate läuft seit</string>
+    <string name="status_version">Frigate-Version</string>
+    <string name="gigabytes">%1$s GB</string>
+    <string name="terabytes">%1$s TB</string>
+    <string name="status_hours">%1$d Std. %2$d Min.</string>
+    <string name="status_days">%1$d T. %2$d Std.</string>
 </resources>

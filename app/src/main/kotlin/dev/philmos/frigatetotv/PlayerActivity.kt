@@ -28,7 +28,7 @@ import java.io.IOException
  * Une caméra en plein écran. Les images fixes s'affichent tout de suite, puis laissent la place au
  * direct dès sa première image ; elles reviennent si le direct se coupe. Les événements récents de la
  * caméra s'affichent en bas : la touche bas y entre, OK mène aux options, et retour en sort. Pendant la
- * ronde, les caméras défilent seules.
+ * ronde, les caméras défilent seules. Une alerte peut aussi ouvrir sa caméra pour un moment.
  */
 class PlayerActivity : AlertActivity() {
     private lateinit var root: FrameLayout
@@ -52,6 +52,12 @@ class PlayerActivity : AlertActivity() {
     private var touring = false
     private var tour: Job? = null
 
+    /** Ce qu'annonce l'alerte qui a ouvert cette caméra d'elle-même, tant que personne n'a pris la télécommande. */
+    private var visiting: String? = null
+    private var visit: Job? = null
+    /** La caméra et le flux à retrouver ensuite, ou null pour revenir à l'écran précédent. */
+    private var visitedFrom: Pair<String, Int>? = null
+
     private lateinit var actions: View
     private lateinit var tourAction: TextView
     private lateinit var soundAction: TextView
@@ -68,6 +74,11 @@ class PlayerActivity : AlertActivity() {
     /** Actif quand la télécommande parcourt le panneau du bas, et non les caméras. */
     private val browsing = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() = leavePanel()
+    }
+
+    /** Actif quand une alerte a pris la place d'une autre caméra : retour la retrouve tout de suite. */
+    private val visitedCamera = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() = endVisit()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -110,25 +121,72 @@ class PlayerActivity : AlertActivity() {
         eventList.itemAnimator = null
         eventList.adapter = eventAdapter
         onBackPressedDispatcher.addCallback(this, browsing)
+        onBackPressedDispatcher.addCallback(this, visitedCamera)
         zoom = ZoomControl(this, root, video, image)
         touring = cameras.size > 1 && (savedInstanceState ?: intent.extras)?.getBoolean(EXTRA_TOUR) == true
         setResult(RESULT_OK, Intent().putExtra(EXTRA_CAMERA, cameras[index].id))
+        if (savedInstanceState == null) intent.getStringExtra(EXTRA_ALERT)?.let(::startVisit)
     }
 
     /** La ronde se regarde sans être interrompue. */
-    override fun announces(camera: String) = !touring && camera != cameras.getOrNull(index)?.id
+    override fun announces(camera: String) = !touring && (visiting != null || camera != cameras.getOrNull(index)?.id)
+
+    override val givesWay get() = !browsing.isEnabled && !zoom.active
+
+    override fun visit(camera: Camera, alert: Event) {
+        val current = cameras[index]
+        if (visiting == null) {
+            visitedFrom = current.id to stream
+            visitedCamera.isEnabled = true
+        }
+        startVisit(alert.title)
+        // Une nouvelle alerte de la même caméra la garde seulement plus longtemps.
+        if (camera.id == current.id) showInfo() else show(camera.id)
+    }
+
+    private fun startVisit(alert: String) {
+        visiting = alert
+        visit?.cancel()
+        visit = lifecycleScope.launch {
+            delay(app.alertOpenSeconds * 1_000L)
+            endVisit()
+        }
+    }
+
+    private fun endVisit() {
+        val from = visitedFrom
+        stay()
+        if (from == null) finish() else show(from.first, from.second)
+    }
+
+    /** La caméra ouverte par une alerte devient une caméra ouverte comme une autre. */
+    private fun stay() {
+        visit?.cancel()
+        visiting = null
+        visitedFrom = null
+        visitedCamera.isEnabled = false
+    }
+
+    private fun show(camera: String, stream: Int = 0) {
+        cameras = app.cameras
+        index = cameras.indexOfFirst { it.id == camera }
+        if (index < 0) {
+            finish()
+            return
+        }
+        this.stream = stream
+        if (live != null) open()
+    }
 
     /** Une alerte demande une autre caméra alors que le plein écran existe déjà. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        val wanted = app.cameras.indexOfFirst { it.id == intent.getStringExtra(EXTRA_CAMERA) }
-        if (wanted < 0) return
+        val wanted = intent.getStringExtra(EXTRA_CAMERA) ?: return
+        if (app.cameras.none { it.id == wanted }) return
         touring = false
+        stay()
         leavePanel()
-        cameras = app.cameras
-        index = wanted
-        stream = 0
-        if (live != null) open()
+        show(wanted)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -298,6 +356,8 @@ class PlayerActivity : AlertActivity() {
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        // Retour et le volume sont des touches du système : le volume ne retient pas la caméra.
+        if (visiting != null && !event.isSystem) stay()
         if (zoom.onKey(event)) return true
         val first = event.repeatCount == 0
         when (keyCode) {
@@ -388,6 +448,7 @@ class PlayerActivity : AlertActivity() {
             camera.streams.getOrNull(stream)?.label?.takeIf { camera.streams.size > 1 },
             getString(if (app.sound) R.string.sound_on else R.string.sound_off),
             if (touring) getString(R.string.tour_status, app.tourSeconds) else null,
+            visiting?.let { getString(R.string.alert_status, it) },
         ).joinToString("   ·   ")
         tourAction.visibility = if (cameras.size > 1) View.VISIBLE else View.GONE
         tourAction.setText(if (touring) R.string.action_tour_stop else R.string.action_tour)
@@ -418,6 +479,13 @@ class PlayerActivity : AlertActivity() {
         const val EXTRA_CAMERA = "camera"
         /** Vrai pour commencer la ronde tout de suite. */
         const val EXTRA_TOUR = "tour"
+
+        /** Titre de l'alerte qui ouvre la caméra pour un moment. */
+        private const val EXTRA_ALERT = "alert"
+
+        fun visit(context: Context, camera: Camera, alert: Event): Intent = Intent(context, PlayerActivity::class.java)
+            .putExtra(EXTRA_CAMERA, camera.id)
+            .putExtra(EXTRA_ALERT, alert.title)
 
         /** Pour ouvrir une caméra depuis n'importe quel écran. */
         fun intent(context: Context, camera: String): Intent = Intent(context, PlayerActivity::class.java)

@@ -103,6 +103,11 @@ abstract class ReadmeScreens(language: String, cameraNames: List<String>) {
                         names.entries.withIndex().joinToString(",", "{\"cameras\":{", "}}") { (i, it) ->
                             """"${it.key}":{"friendly_name":"${it.value}","ui":{"order":$i},"objects":{"track":["person","car","cat","dog","package"]}}"""
                         })
+                    path == "/api/stats" -> MockResponse().setBody(
+                        names.keys.joinToString(",", "{\"cameras\":{", "},") { """"$it":{"camera_fps":${if (it == "atelier") 0 else 5}}""" } +
+                            """"detectors":{"coral":{"inference_speed":8.4}},"cpu_usages":{"frigate.full_system":{"cpu":"23.4","mem":"41.0"}},
+                                "gpu_usages":{"intel-vaapi":{"gpu":"7.0%"}},"service":{"uptime":1054800,"version":"0.18.4",
+                                "storage":{"/media/frigate/recordings":{"total":1907729.0,"used":1430796.0,"free":476933.0}}}}""")
                     path == "/api/events" -> MockResponse().setBody(seen.indices.filter(::shown).joinToString(",", "[", "]", transform = ::event))
                     path == "/api/review" -> {
                         val found = seen.indices.filter(::shown).take(url.queryParameter("limit")?.toInt() ?: seen.size)
@@ -232,6 +237,12 @@ abstract class ReadmeScreens(language: String, cameraNames: List<String>) {
         waitFor("événements") { screen.list(R.id.events).childCount > 5 }
         screen.press(KeyEvent.KEYCODE_DPAD_DOWN)
         screen.capture("evenements")
+    }
+
+    @Test fun status() {
+        val screen = open<StatusActivity>()
+        waitFor("caméras") { screen.findViewById<android.view.ViewGroup>(R.id.cameras).childCount == names.size }
+        screen.capture("etat-systeme")
     }
 
     @Test fun pin() {
