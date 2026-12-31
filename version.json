@@ -1,8 +1,13 @@
 {
-  "versionCode": 19,
-  "versionName": "1.17",
-  "notes": "New app icon, and a new picture for the app on the TV home screen.",
+  "versionCode": 20,
+  "versionName": "1.18",
+  "notes": "An alert can open its camera in full screen for a moment, then your screen comes back: turn it on in Settings, Live alerts. New System status screen with offline cameras, disk space and the load of Frigate: Settings, System status.",
   "history": [
+    {
+      "versionCode": 19,
+      "versionName": "1.17",
+      "notes": "New app icon, and a new picture for the app on the TV home screen."
+    },
     {
       "versionCode": 18,
       "versionName": "1.16",
