@@ -44,6 +44,18 @@ async def config(_):
     return web.json_response({"cameras": cams, "go2rtc": {"streams": STREAMS}})
 
 
+async def stats(_):
+    """La dernière caméra ne donne plus d'image."""
+    return web.json_response({
+        "cameras": {c: {"camera_fps": 0.0 if c == BROKEN else 5.0} for c in IDS},
+        "detectors": {"cpu": {"inference_speed": 12.3}},
+        "cpu_usages": {"frigate.full_system": {"cpu": "23.4", "mem": "41.0"}},
+        "gpu_usages": {"intel-vaapi": {"gpu": "7.0%", "mem": "-%"}},
+        "service": {"uptime": int(time.time() - START) + 300, "version": "0.18.4",
+                    "storage": {"/media/frigate/recordings": {"total": 1907729.0, "used": 1430796.0, "free": 476933.0}}},
+    })
+
+
 async def latest(request):
     cam = request.match_info["camera"]
     if cam not in IDS:
@@ -214,6 +226,7 @@ async def mse(request):
 app = web.Application()
 app.add_routes([
     web.get("/api/config", config),
+    web.get("/api/stats", stats),
     web.get("/api/{camera}/latest.jpg", latest),
     web.get("/live/mse/api/ws", mse),
     web.get("/api/events", events),

@@ -16,6 +16,7 @@ class SettingsActivity : SettingsPage(R.string.settings_title) {
     private lateinit var language: Row
     private lateinit var pin: Row
     private lateinit var server: Row
+    private lateinit var status: Row
     private lateinit var alerts: Row
     private lateinit var cameras: Row
     private lateinit var version: Row
@@ -33,6 +34,7 @@ class SettingsActivity : SettingsPage(R.string.settings_title) {
         language = Row(R.string.settings_language) { chooseLanguage() }
         pin = Row(R.string.settings_pin) { choosePin() }
         server = Row(R.string.settings_server) { startActivity(Intent(this, SetupActivity::class.java)) }
+        status = Row(R.string.settings_status) { startActivity(Intent(this, StatusActivity::class.java)) }
         version = Row(R.string.settings_version) { checkVersion() }
     }
 
@@ -47,6 +49,7 @@ class SettingsActivity : SettingsPage(R.string.settings_title) {
         val shown = app.cameras.size
         cameras.value(getString(R.string.cameras_summary, shown, app.allCameras.size - shown))
         server.value(app.address.orEmpty())
+        status.value(getString(R.string.status_contents))
         version.value(
             app.updater.available.value?.let { getString(R.string.version_available, BuildConfig.VERSION_NAME, it.name) }
                 ?: BuildConfig.VERSION_NAME

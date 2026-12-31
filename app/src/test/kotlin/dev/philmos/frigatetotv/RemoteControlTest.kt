@@ -54,6 +54,7 @@ class RemoteControlTest {
     private val paths = ConcurrentLinkedQueue<String>()
     private val app get() = RuntimeEnvironment.getApplication() as App
     @Volatile private var newAlerts = 0
+    @Volatile private var stats: String? = null
     @Volatile private var lastRecordingAgo = 20
     /** Retard de Frigate, pour changer d'avis avant sa réponse. */
     @Volatile private var slowMs = 0L
@@ -85,6 +86,7 @@ class RemoteControlTest {
                         MockResponse().setBody("""{"versionCode":99,"versionName":"9.9","notes":"First change.","history":[$HISTORY]}""")
                     path == "/api/config" -> MockResponse().setBody(
                         (1..12).joinToString(",", "{\"cameras\":{", "}}") { "\"cam$it\":{\"ui\":{\"order\":$it},\"objects\":{\"track\":[\"person\",\"car\"]}}" })
+                    path == "/api/stats" -> stats?.let { MockResponse().setBody(it) } ?: MockResponse().setResponseCode(500)
                     path == "/api/events" -> {
                         val first = if (url.queryParameter("before") == null) 0 else 50
                         val camera = url.queryParameter("cameras") ?: "cam1"
@@ -287,7 +289,138 @@ class RemoteControlTest {
         controller.close()
     }
 
+    private fun alertReads() = paths.count { "limit=10" in it && "cameras=" in it }
+
+    /** La prochaine lecture trouve une alerte de la caméra 3, sans que personne n'ait touché la télécommande depuis un moment. */
+    private fun alertWhileWatching(alerts: Int = 1) {
+        waitFor("première lecture") { alertReads() > 0 }
+        shadowOf(android.os.Looper.getMainLooper()).idleFor(Duration.ofSeconds(6))
+        settle()
+        newAlerts = alerts
+    }
+
+    @Test fun anAlertOpensItsCameraForAWhile() {
+        app.alertOpenSeconds = 15
+        val controller = openGrid()
+        val grid = controller.get()
+        alertWhileWatching()
+        var opened: Intent? = null
+        waitFor("la caméra", stepMs = 100) { shadowOf(grid).nextStartedActivity?.also { opened = it } != null }
+        assertNull("pas de bandeau en plus", grid.findViewById<View>(R.id.label))
+        assertEquals("cam3", opened!!.getStringExtra(PlayerActivity.EXTRA_CAMERA))
+        controller.pause()
+
+        fun visit() = Robolectric.buildActivity(PlayerActivity::class.java, opened).setup().visible().also { it.windowFocusChanged(true) }
+        val visit = visit()
+        assertEquals("Cam3", visit.get().text(R.id.name))
+        assertTrue(visit.get().text(R.id.status), "Alerte : Personne" in visit.get().text(R.id.status))
+        visit.get().capture("alerte-ouverte")
+        shadowOf(android.os.Looper.getMainLooper()).idleFor(Duration.ofSeconds(13))
+        assertFalse(visit.get().isFinishing)
+        shadowOf(android.os.Looper.getMainLooper()).idleFor(Duration.ofSeconds(3))
+        assertTrue("retour à la mosaïque", visit.get().isFinishing)
+        visit.close()
+
+        // Le volume ne compte pas, mais une flèche ou OK garde la caméra.
+        val kept = visit()
+        kept.get().press(KeyEvent.KEYCODE_VOLUME_UP)
+        assertTrue("Alerte" in kept.get().text(R.id.status))
+        kept.get().press(KeyEvent.KEYCODE_DPAD_CENTER)
+        assertFalse("Alerte" in kept.get().text(R.id.status))
+        shadowOf(android.os.Looper.getMainLooper()).idleFor(Duration.ofSeconds(60))
+        assertFalse(kept.get().isFinishing)
+        assertEquals("Cam3", kept.get().text(R.id.name))
+        kept.close()
+        controller.close()
+    }
+
+    @Test fun anAlertInFullScreenGivesTheCameraBack() {
+        app.alertOpenSeconds = 15
+        val controller = openCamera("cam1")
+        val screen = controller.get()
+        alertWhileWatching()
+        waitFor("la caméra de l'alerte", stepMs = 100) { screen.text(R.id.name) == "Caméra 3" }
+        // Une autre alerte de la même caméra la garde plus longtemps, sans bandeau.
+        shadowOf(android.os.Looper.getMainLooper()).idleFor(Duration.ofSeconds(9))
+        newAlerts = 2
+        val before = alertReads()
+        waitFor("la deuxième alerte", stepMs = 100) { alertReads() > before }
+        settle()
+        assertNull(screen.findViewById<View>(R.id.label))
+        shadowOf(android.os.Looper.getMainLooper()).idleFor(Duration.ofSeconds(8))
+        assertEquals("Caméra 3", screen.text(R.id.name))
+        shadowOf(android.os.Looper.getMainLooper()).idleFor(Duration.ofSeconds(8))
+        assertEquals("Caméra 1", screen.text(R.id.name))
+        assertFalse(screen.isFinishing)
+
+        // Retour n'attend pas la fin.
+        newAlerts = 3
+        waitFor("la troisième alerte", stepMs = 100) { screen.text(R.id.name) == "Caméra 3" }
+        screen.press(KeyEvent.KEYCODE_BACK)
+        assertEquals("Caméra 1", screen.text(R.id.name))
+        assertFalse(screen.isFinishing)
+        screen.press(KeyEvent.KEYCODE_BACK)
+        assertTrue(screen.isFinishing)
+        controller.close()
+    }
+
+    @Test fun anAlertDoesNotTakeTheScreenFromSomeoneUsingIt() {
+        app.alertOpenSeconds = 15
+        // La télécommande vient de servir.
+        val controller = openGrid()
+        val grid = controller.get()
+        alertWhileWatching()
+        waitFor("bandeau", stepMs = 100) {
+            grid.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT))
+            grid.findViewById<View>(R.id.label) != null
+        }
+        assertNull(shadowOf(grid).nextStartedActivity)
+        controller.close()
+        // Les options d'une caméra sont ouvertes.
+        newAlerts = 0
+        app.alerts.reset()
+        paths.clear()
+        val camera = openCamera("cam1")
+        camera.get().press(KeyEvent.KEYCODE_DPAD_CENTER)
+        alertWhileWatching()
+        waitFor("bandeau", stepMs = 100) { camera.get().findViewById<View>(R.id.label) != null }
+        assertEquals("Cam1", camera.get().text(R.id.name))
+        camera.close()
+    }
+
+    @Test fun systemStatus() {
+        fun stats(rate: Int) = """{"cameras":{${(1..12).joinToString(",") { "\"cam$it\":{\"camera_fps\":${if (it in 2..3) rate else 5}}" }}},
+            "detectors":{"coral":{"inference_speed":8.4}},"cpu_usages":{"frigate.full_system":{"cpu":"23.4","mem":"41.0"}},
+            "gpu_usages":{"intel-vaapi":{"gpu":"7.0%","mem":"-%"}},"service":{"uptime":277200,"version":"0.17.2-3f1d2aa",
+            "storage":{"/media/frigate/recordings":{"total":1907729.0,"used":1430796.0,"free":476933.0}}}}"""
+        stats = stats(0)
+        val controller = Robolectric.buildActivity(StatusActivity::class.java).setup().visible().also { it.windowFocusChanged(true) }
+        val screen = controller.get()
+        val cameras = screen.findViewById<android.view.ViewGroup>(R.id.cameras)
+        fun state(i: Int) = cameras.getChildAt(i).findViewById<TextView>(R.id.value).text.toString()
+        waitFor("12 caméras") { cameras.childCount == 12 }
+        assertEquals("2 caméras hors ligne : Cam2, Cam3", screen.text(R.id.summary))
+        assertEquals(listOf("5 images/s", "Hors ligne"), listOf(state(0), state(1)))
+        val figures = screen.findViewById<android.view.ViewGroup>(R.id.figures)
+        val values = (0 until figures.childCount).map { figures.getChildAt(it).findViewById<TextView>(R.id.value).text.toString().replace(Regex("[\u00a0\u202f]"), " ") }
+        assertEquals(listOf("466 Go libres sur 1,8 To", "23 %", "41 %", "7 %", "8 ms", "3 j 5 h", "0.17.2-3f1d2aa"), values)
+        screen.capture("etat")
+
+        screen.press(KeyEvent.KEYCODE_DPAD_DOWN)
+        assertEquals(1, cameras.indexOfChild(cameras.focusedChild))
+        stats = stats(6)
+        waitFor("tout remarche", stepMs = 200) { screen.text(R.id.summary) == "Toutes les caméras fonctionnent" }
+        assertEquals("la télécommande garde sa place", 1, cameras.indexOfChild(cameras.focusedChild))
+        screen.press(KeyEvent.KEYCODE_DPAD_CENTER)
+        assertEquals("cam2", shadowOf(screen).nextStartedActivity.getStringExtra(PlayerActivity.EXTRA_CAMERA))
+        stats = null
+        waitFor("l'erreur", stepMs = 200) { screen.text(R.id.summary) == "Frigate n'a pas donné son état." }
+        assertEquals(12, cameras.childCount)
+        controller.close()
+    }
+
     @Test fun tourIsNotInterruptedByAlerts() {
+        app.alertOpenSeconds = 15
         app.tourSeconds = 300
         val controller = openCamera("cam1")
         val screen = controller.get()
@@ -308,6 +441,7 @@ class RemoteControlTest {
         waitFor("lecture après la ronde", stepMs = 100) { reads() >= before + 5 }
         settle()
         assertNull("l'alerte passée n'est pas annoncée après coup", screen.findViewById<View>(R.id.label))
+        app.alertOpenSeconds = 0
         newAlerts = 2
         waitFor("bandeau de retour", stepMs = 100) { screen.findViewById<View>(R.id.label) != null }
         controller.close()

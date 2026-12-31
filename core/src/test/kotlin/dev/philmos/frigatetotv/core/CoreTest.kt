@@ -57,6 +57,29 @@ class CoreTest {
         assertTrue(list[2].streams.isEmpty())
     }
 
+    @Test fun systemStatus() {
+        fun stats(uptime: Int) = """{"cameras":{"jardin":{"camera_fps":5.1},"porte":{"camera_fps":0.0},"vide":{}},
+            "detectors":{"coral":{"inference_speed":8.42}},"cpu_usages":{"frigate.full_system":{"cpu":"12.5","mem":"40.1"},"812":{"cpu":"3"}},
+            "gpu_usages":{"intel-vaapi":{"gpu":"7.5%","mem":"-%"},"error-gpu":{"gpu":"","mem":""},"amd-vaapi":{"gpu":"-"}},
+            "service":{"uptime":$uptime,"version":"0.17.0-abc","storage":{"/media/frigate/recordings":{"total":2048.0,"used":1536.0,"free":512.0},"/dev/shm":{}}}}"""
+        server.enqueue(MockResponse().setBody(stats(3600)))
+        val status = client().status()
+        assertEquals("/api/stats", server.takeRequest().path)
+        assertEquals(
+            listOf(CameraState.WORKING, CameraState.OFFLINE, CameraState.UNKNOWN, CameraState.UNKNOWN),
+            listOf("jardin", "porte", "vide", "absente").map(status::state),
+        )
+        assertEquals(CameraState.STARTING, SystemStatus.parse(stats(30)).state("porte"))
+        assertEquals(Disk(2.0, 1.5, .5), status.disk)
+        assertEquals(listOf(12.5, 40.1, listOf(7.5), listOf(8.42), 3600L, "0.17.0-abc"),
+            listOf(status.cpu, status.memory, status.gpus, status.detectors, status.uptime, status.version))
+        // Une panne partielle de Frigate laisse des trous, sans tout cacher.
+        assertEquals(
+            SystemStatus(emptyMap(), null, null, null, emptyList(), emptyList(), null, null),
+            SystemStatus.parse("""{"service":{"storage":{"/media/frigate/recordings":{}}}}"""),
+        )
+    }
+
     @Test fun noCameraLimit() {
         val cams = (1..500).joinToString(",") { "\"cam$it\":{\"ui\":{\"order\":$it}}" }
         assertEquals(500, CameraParser.parse("{\"cameras\":{$cams}}").size)

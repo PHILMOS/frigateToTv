@@ -43,6 +43,10 @@ the cameras) and sound. Down leads to this camera's recent events, and OK plays 
 While the app is open, a banner announces each new alert. OK opens the camera, Back closes the banner.
 There is no banner and no sound during the camera tour.
 
+The alert can also open its camera by itself: choose for how long in *Settings > Live alerts > Open the camera in full
+screen*. The previous screen then comes back. Press an arrow or OK to stay on the camera, or Back to leave it right away.
+If you have just used the remote, or are watching a recording, you only get the banner.
+
 ### Replay what happened
 
 ![The Front door camera in replay, with the timeline of the day and the options](docs/captures/en/revoir.jpg)
@@ -72,6 +76,13 @@ next pages.
 In *Settings > Camera order and display*, OK picks up a camera, up and down move it, and OK puts it down. Left and right
 hide it on this TV or show it again. The order applies to the grid, the multi-view, full screen and the camera tour.
 
+### Check the system
+
+![The system status, with one camera offline, the recording disk and the load of Frigate](docs/captures/en/etat-systeme.jpg)
+
+*Settings > System status* shows which cameras are offline, the space left for recordings, and how busy the Frigate server is.
+OK on a camera opens it.
+
 ### Protect the app with a PIN code
 
 ![The PIN code screen, with its on-screen keypad](docs/captures/en/code-pin.jpg)
@@ -89,7 +100,8 @@ any picture. Enter it with the arrows and OK, or with the number keys of the rem
 - Plays all the unseen alerts of the last 2 days one after another.
 - Filters events and alerts by camera, object and day.
 - Shows a camera's recent events when you open it, and plays their recording.
-- Announces new alerts with a banner while the app is open.
+- Announces new alerts with a banner while the app is open, or opens the camera in full screen for a moment.
+- Shows the state of the system: cameras offline, disk space and load of Frigate.
 - Lets you sort the cameras, or hide them on this TV.
 - Goes back in time on a camera through Frigate's recordings, with a timeline of the day's alerts.
 - Plays recordings in slow motion or up to 8 times faster.
@@ -141,6 +153,7 @@ then uses port 8971. See [Frigate with a password](#frigate-with-a-password).
 | Grid | Up from the first row | Latest alerts, then the buttons *▶ new* (plays the unseen alerts in a row), *Alerts* (shows or hides their strip), *Events*, *Multi-view* and *Settings* |
 | Alerts | OK | Play the recording |
 | New alert banner | OK, Back | Open the camera, close the banner |
+| Camera opened by an alert | Arrows or OK, Back | Stay on the camera, return to the previous screen |
 | Full screen | Left, right | Previous, next camera |
 | Full screen | Down | Go to the camera's events |
 | Full screen | OK, up | Options: replay, zoom, tour, sound, quality |
@@ -162,12 +175,15 @@ then uses port 8971. See [Frigate with a password](#frigate-with-a-password).
 ## Settings
 
 - **Live alerts:** a banner appears while the app is open. The app checks Frigate every
-  5 seconds. You can exclude cameras, objects and hours, and add a sound.
+  5 seconds. You can exclude cameras, objects and hours, and add a sound. The alert can also open its camera in full
+  screen for 15, 30 or 60 seconds: this is off by default.
 - **Camera order and display:** sort the cameras, or hide some. Nothing changes in Frigate.
 - **PIN code:** off by default. With a code, the app asks for its 4 digits each time it opens, before showing any
   picture. The alerts disappear from the TV home screen, which anyone can see. The code only protects this app: if
   port 5000 is published, Frigate itself stays open on your network.
 - **Frigate server:** the address and, if Frigate asks for them, the user name and the password.
+- **System status:** the cameras, the disk and the load of Frigate, updated every 15 seconds. Cameras hidden on this TV are
+  left out.
 - **Language:** the same as the TV, or one of the six languages of the app. On a TV set to any other language, the app is
   in English.
 
@@ -227,6 +243,8 @@ restart Frigate after changing them.
 | --- | --- |
 | A camera is missing | See whether it is hidden in *Settings > Camera order and display*. If not, check in Frigate that it is enabled and present on the dashboard. |
 | *Offline* on a tile | Frigate no longer receives a picture from this camera. Check its power, its network and its address in Frigate. |
+| The recording disk is almost full in *System status* | This is normal: Frigate deletes the oldest recordings when it runs out of space. To use less, lower the retention periods in Frigate. |
+| *Frigate did not give its status* | Frigate may be starting up or busy: the app asks again every 15 seconds. |
 | *Images, camera missing from go2rtc* | Declare the camera in `go2rtc.streams`, with the same name as in Frigate. If the names differ, link them with `live.streams`. |
 | *Images, live video unavailable* | The app retries on its own. If it lasts, open the camera in Frigate: if live doesn't work there either, fix the stream in go2rtc. If it does, choose another quality, or set the camera to H.264 without any "Smart" or "+" mode. |
 | Live video stutters or is slow to start | Choose a lighter quality in the options, or connect the TV by cable. In the camera, set the I-frame interval to the number of frames per second. |
@@ -242,6 +260,7 @@ restart Frigate after changing them.
 | *Nothing recorded at this time* | Frigate was not recording at that time, or has deleted the recording. To replay everything, set Frigate to continuous recording, and increase the retention period if your disk allows it. |
 | *Events unavailable* | Check that Frigate is version 0.14 or later, and that it responds. |
 | Forgotten PIN code | In the TV settings, clear the data of Frigate TV. You will have to enter the address and the settings again. |
+| The camera does not open on an alert | Turn it on in *Settings > Live alerts > Open the camera in full screen*. It opens from the grid, the multi-view or another camera, not during the camera tour, a recording or the settings, nor within 5 seconds of using the remote. |
 | No alert banner | The banner only appears while the app is open, and not during the camera tour. In *Settings > Live alerts*, check the cameras, the objects and the quiet hours. Also check that Frigate created an *alert* and not just a *detection*. |
 | An alert watched on the TV stays unreviewed elsewhere | Since Frigate 0.16, each user has their own list. Without a password, the TV has its own. To share yours, sign the TV in with your own Frigate user. |
 | *Frigate could not keep this video* | There is no recording left at that time, or Frigate does not respond. Check the free space on its disk. |

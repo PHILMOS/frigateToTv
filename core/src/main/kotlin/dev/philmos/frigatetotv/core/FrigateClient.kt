@@ -62,6 +62,9 @@ class FrigateClient(val baseUrl: HttpUrl, val http: OkHttpClient) {
         }
     }
 
+    /** État de Frigate et des caméras, mesuré par Frigate toutes les 15 secondes. */
+    fun status(): SystemStatus = read(baseUrl.newBuilder().addPathSegments("api/stats").build(), SystemStatus::parse)
+
     /** Dernière image de la caméra, réduite par Frigate à la hauteur demandée. */
     fun snapshot(camera: Camera, targetHeight: Int): Snapshot {
         val height = if (camera.detectHeight > 0) minOf(targetHeight, camera.detectHeight) else targetHeight
