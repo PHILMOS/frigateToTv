@@ -1,3 +1,5 @@
+<img src="docs/icon.svg" alt="" width="96">
+
 # frigateToTv
 
 **English** · [Français](README.fr.md)
