@@ -234,4 +234,9 @@
     <string name="terabytes">%1$s To</string>
     <string name="status_hours">%1$d h %2$d min</string>
     <string name="status_days">%1$d j %2$d h</string>
+    <string name="day_title">Résumé de la journée</string>
+    <string name="day_loading">Chargement des alertes de la journée…</string>
+    <string name="day_none">Aucune alerte ce jour-là.</string>
+    <string name="day_help_hours">◀ ▶ heure   ·   OK images</string>
+    <string name="day_help_pictures">OK lire   ·   ▲ ou Retour heures</string>
 </resources>

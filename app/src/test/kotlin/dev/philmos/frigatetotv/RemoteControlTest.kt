@@ -55,6 +55,8 @@ class RemoteControlTest {
     private val app get() = RuntimeEnvironment.getApplication() as App
     @Volatile private var newAlerts = 0
     @Volatile private var stats: String? = null
+    /** Les alertes de la journée demandée par son résumé. */
+    @Volatile private var dayAlerts = "[]"
     @Volatile private var lastRecordingAgo = 20
     /** Retard de Frigate, pour changer d'avis avant sa réponse. */
     @Volatile private var slowMs = 0L
@@ -105,6 +107,8 @@ class RemoteControlTest {
                         repeat(ids.length()) { seen += ids.getString(it) }
                         MockResponse().setBody("{}")
                     }
+                    path == "/api/review" && url.queryParameter("severity") == "alert" && url.queryParameter("limit") == null &&
+                        url.queryParameter("reviewed") == "-1" -> MockResponse().setBody(dayAlerts)
                     path == "/api/review" -> {
                         val alerts = url.queryParameter("severity") == "alert"
                         val before = url.queryParameter("before")?.toDouble() ?: now
@@ -1122,6 +1126,107 @@ class RemoteControlTest {
         waitFor("tout est vu") { screen.text(R.id.message).startsWith("Rien") }
         assertEquals(setOf("r0", "r3", "r6"), seen.toSet())
         assertEquals(View.GONE, screen.findViewById<View>(R.id.mark_seen).visibility)
+        controller.close()
+    }
+
+    @Test fun daySummary() {
+        app.allCameras = (1..8).map { Camera("cam$it", "Caméra $it", 0, emptyList()) }
+        val yesterday = dev.philmos.frigatetotv.core.Day.ago(1)
+        fun alert(camera: Int, hour: Int, minute: Int, label: String) =
+            """{"id":"cam$camera-$hour-$minute","camera":"cam$camera","start_time":${yesterday.start + hour * 3600 + minute * 60},
+                "end_time":${yesterday.start + hour * 3600 + minute * 60 + 20},"severity":"alert","has_been_reviewed":true,
+                "thumb_path":"/media/frigate/clips/review/thumb-$camera-$hour-$minute.webp","data":{"objects":["$label"]}}"""
+        val controller = Robolectric.buildActivity(DaySummaryActivity::class.java).setup().visible().also { it.windowFocusChanged(true) }
+        val screen = controller.get()
+        val rows = screen.list(R.id.rows)
+        val pictures = screen.list(R.id.events)
+        waitFor("aucune alerte aujourd'hui") { screen.text(R.id.message).startsWith("Aucune") }
+        assertEquals("Aujourd'hui", screen.text(R.id.day))
+
+        dayAlerts = listOf(
+            alert(8, 23, 10, "person"), alert(1, 18, 40, "car"), alert(1, 18, 5, "person"), alert(1, 18, 2, "person"), alert(3, 18, 0, "cat"),
+            alert(1, 7, 30, "person"),
+        ).joinToString(",", "[", "]")
+        screen.findViewById<View>(R.id.day).performClick()
+        shadowOf(org.robolectric.shadows.ShadowDialog.getLatestDialog() as android.app.AlertDialog).clickOnItem(1)
+        waitFor("le tableau") { rows.focused() == 0 }
+        assertEquals("Hier", screen.text(R.id.day))
+        assertEquals("Personne 4 · Chat 1 · Voiture 1", screen.text(R.id.objects))
+        assertEquals("Toutes les caméras · 6 alertes", screen.text(R.id.message))
+        assertEquals("les 8 caméras tiennent à l'écran", 9, rows.childCount)
+        assertTrue(rows.getChildAt(8).bottom <= rows.height)
+
+        screen.press(KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_RIGHT)
+        assertEquals("Toutes les caméras · 18 h · 4 alertes", screen.text(R.id.message))
+        screen.press(KeyEvent.KEYCODE_DPAD_DOWN)
+        assertEquals("Caméra 1 · 4 alertes", screen.text(R.id.message))
+        screen.press(KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_RIGHT)
+        assertEquals("Caméra 1 · 18 h · 3 alertes", screen.text(R.id.message))
+        screen.capture("resume-heure")
+
+        screen.press(KeyEvent.KEYCODE_DPAD_CENTER)
+        assertEquals(0, pictures.focused())
+        screen.capture("resume-images")
+        screen.press(KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_CENTER)
+        val clip = shadowOf(screen).nextStartedActivity
+        assertEquals("Caméra 1 · Personne", clip.getStringExtra("title"))
+        assertTrue(clip.getStringExtra("clip")!!.contains("/vod/cam1/start/${(yesterday.start + 18 * 3600 + 5 * 60 - 5).toLong()}"))
+        // Le retour de la lecture relit la journée sans perdre la place.
+        controller.pause().stop().start().resume()
+        settle()
+        assertEquals(1, pictures.focused())
+        assertEquals("Caméra 1 · 18 h · 3 alertes", screen.text(R.id.message))
+
+        screen.press(KeyEvent.KEYCODE_BACK)
+        assertEquals("retour mène au tableau", 1, rows.focused())
+        assertEquals("Caméra 1 · 18 h · 3 alertes", screen.text(R.id.message))
+        screen.press(KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_LEFT)
+        assertEquals("Caméra 1 · 4 alertes", screen.text(R.id.message))
+
+        // Rien à ouvrir sur une caméra sans alerte ; bas quitte la dernière ligne vers ses images.
+        screen.press(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_CENTER)
+        assertEquals("Caméra 2 · 0 alerte", screen.text(R.id.message))
+        assertEquals(2, rows.focused())
+        screen.press(*IntArray(6) { KeyEvent.KEYCODE_DPAD_DOWN })
+        assertEquals(8, rows.focused())
+        screen.press(KeyEvent.KEYCODE_DPAD_DOWN)
+        assertEquals(0, pictures.focused())
+        screen.press(KeyEvent.KEYCODE_DPAD_UP)
+        assertEquals(8, rows.focused())
+        screen.press(*IntArray(9) { KeyEvent.KEYCODE_DPAD_UP })
+        assertEquals(R.id.day, screen.window.decorView.findFocus()!!.id)
+        screen.press(KeyEvent.KEYCODE_DPAD_DOWN)
+        assertEquals(0, rows.focused())
+        screen.press(KeyEvent.KEYCODE_BACK)
+        assertTrue(screen.isFinishing)
+        controller.close()
+    }
+
+    @Test fun theDaySummaryFitsInEveryLanguage() {
+        dayAlerts = """[{"id":"a","camera":"cam1","start_time":${dev.philmos.frigatetotv.core.Day.ago(0).start + 1},"end_time":null,
+            "severity":"alert","thumb_path":"/a.webp","data":{"objects":["person"]}}]"""
+        val cut = Language.entries.flatMap { language ->
+            app.language = language
+            val controller = Robolectric.buildActivity(DaySummaryActivity::class.java).setup().visible().also { it.windowFocusChanged(true) }
+            val screen = controller.get()
+            waitFor("le tableau") { screen.list(R.id.rows).focused() == 0 }
+            val help = mutableListOf(screen.findViewById<TextView>(R.id.help), screen.findViewById(R.id.message),
+                screen.list(R.id.rows).getChildAt(0).findViewById(R.id.title))
+            val problems = help.filter { it.text.isEmpty() || it.lineCount > 1 || it.layout.getEllipsisCount(0) > 0 }.map { "$language ${it.text}" }
+            controller.close()
+            problems
+        }
+        assertEquals(emptyList<String>(), cut)
+    }
+
+    @Test fun daySummaryOpensFromTheEvents() {
+        val controller = Robolectric.buildActivity(EventsActivity::class.java).setup().visible().also { it.windowFocusChanged(true) }
+        val screen = controller.get()
+        waitFor("événements") { screen.list(R.id.events).childCount > 0 }
+        screen.press(KeyEvent.KEYCODE_DPAD_UP)
+        assertEquals(R.id.open_day, screen.window.decorView.findFocus()!!.id)
+        screen.press(KeyEvent.KEYCODE_DPAD_CENTER)
+        assertEquals(DaySummaryActivity::class.java.name, shadowOf(screen).nextStartedActivity.component!!.className)
         controller.close()
     }
 

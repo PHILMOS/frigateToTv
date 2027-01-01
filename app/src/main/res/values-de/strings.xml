@@ -226,4 +226,9 @@
     <string name="terabytes">%1$s TB</string>
     <string name="status_hours">%1$d Std. %2$d Min.</string>
     <string name="status_days">%1$d T. %2$d Std.</string>
+    <string name="day_title">Tagesübersicht</string>
+    <string name="day_loading">Alarme des Tages werden geladen…</string>
+    <string name="day_none">Kein Alarm an diesem Tag.</string>
+    <string name="day_help_hours">◀ ▶ Stunde   ·   OK Bilder</string>
+    <string name="day_help_pictures">OK abspielen   ·   ▲ oder Zurück Stunden</string>
 </resources>

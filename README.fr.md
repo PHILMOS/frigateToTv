@@ -62,6 +62,15 @@ garder la vidéo dans Frigate, zoomer ou couper le son.
 Les filtres choisissent la caméra, l'objet et le jour. Le premier passe des événements aux alertes, aux alertes
 non vues ou aux vidéos gardées.
 
+### Résumé de la journée
+
+![Les alertes d'une journée, par caméra et par heure, avec les images de l'heure choisie](docs/captures/fr/resume.jpg)
+
+Dans *Événements*, le bouton *Résumé de la journée* compte les alertes de chaque caméra, heure par heure : plus la case est
+claire, plus il y en a eu. Haut et bas changent de caméra, gauche et droite vont d'une heure à l'autre, et les images
+s'affichent en dessous. OK y mène, puis OK lit l'enregistrement. Le bouton en haut à droite change de jour, jusqu'à
+14 jours en arrière.
+
 ### Plusieurs caméras ensemble
 
 ![Neuf caméras en direct sur le même écran](docs/captures/fr/multi-vue.jpg)
@@ -96,6 +105,7 @@ montrer une image. Saisissez-le avec les flèches et OK, ou avec les touches de 
 - Lit la liste des caméras dans Frigate, dans l'ordre choisi dans Frigate.
 - Les affiche en mosaïque défilante. Chaque vignette visible se met à jour environ une fois par seconde.
 - Ouvre une caméra en plein écran avec le direct (H.264 ou H.265, avec le son).
+- Résume une journée : les alertes par caméra et par heure, avec leurs images.
 - Affiche en haut de la mosaïque le nombre d'activités des 2 derniers jours et les 10 dernières alertes en vidéo.
 - Signale les alertes non vues. Lire une alerte la marque comme vue, aussi dans Frigate.
 - Lit à la suite toutes les alertes non vues des 2 derniers jours.
@@ -161,6 +171,9 @@ l'application utilise alors le port 8971. Voir [Frigate avec un mot de passe](#f
 | Plein écran | Retour | Revenir à la mosaïque |
 | Événements | Gauche, droite | Événement plus récent, plus ancien |
 | Événements | OK | Lire l'enregistrement |
+| Résumé de la journée | Flèches | Choisir une caméra, une heure |
+| Résumé de la journée | OK | Aller aux images, puis lire l'enregistrement |
+| Résumé de la journée | Retour | Revenir des images au tableau, puis aux événements |
 | Options, événements | Retour | Revenir au direct |
 | Enregistrement | Gauche, droite | Reculer, avancer de 5 secondes |
 | Revoir | Gauche, droite | Reculer, avancer de 30 secondes ; plus vite en maintenant la touche |
@@ -261,6 +274,7 @@ redémarrez Frigate après les avoir changés.
 | « Enregistrement indisponible » | L'événement est peut-être trop récent : réessayez une minute plus tard. S'il est ancien, Frigate l'a peut-être déjà effacé. Vérifiez aussi que la vidéo se lit dans Frigate. |
 | « Rien d'enregistré à cette heure » | Frigate n'enregistrait pas à ce moment-là, ou a effacé l'enregistrement. Pour tout revoir, réglez Frigate sur un enregistrement continu, et augmentez la durée de conservation si le disque le permet. |
 | « Événements indisponibles » | Vérifiez que Frigate est en version 0.14 ou plus récente, et qu'il répond. |
+| « Aucune alerte ce jour-là » dans le résumé de la journée, ou des passages manquent | Le résumé compte les *alertes* de Frigate, pas les simples *détections*. Choisissez dans Frigate ce qui donne une alerte, avec `review.alerts.labels`. Les alertes sont effacées avec leurs enregistrements. |
 | Code PIN oublié | Dans les paramètres de la télévision, effacez les données de Frigate TV. L'adresse et les réglages seront à refaire. |
 | La caméra ne s'ouvre pas lors d'une alerte | Activez-le dans Réglages > Alertes en direct > Ouvrir la caméra en plein écran. Elle s'ouvre depuis la mosaïque, la multi-vue ou une autre caméra, mais pas pendant la ronde, un enregistrement ou dans les réglages, ni dans les 5 secondes après un appui sur la télécommande. |
 | Aucun bandeau d'alerte | Le bandeau ne s'affiche que si Frigate TV est ouvert, et pas pendant la ronde des caméras. Vérifiez dans Réglages > Alertes en direct les caméras, les objets et les heures de silence. Vérifiez aussi que Frigate a créé une *alerte* et non une simple *détection*. |

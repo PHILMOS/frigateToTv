@@ -1,6 +1,7 @@
 package dev.philmos.frigatetotv
 
 import android.app.AlertDialog
+import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.widget.TextView
@@ -74,6 +75,7 @@ class EventsActivity : AlertActivity() {
             choose(days.map(::nameOf), days.indexOf(day)) { day = days[it] }
         }
         markSeen.setOnClickListener { askMarkSeen() }
+        findViewById<View>(R.id.open_day).setOnClickListener { startActivity(Intent(this, DaySummaryActivity::class.java)) }
 
         adapter = EventAdapter(this, { if (it.video != null) it.title else "${cameraName(it)} · ${it.title}" }, ::onFocused) {
             startActivity(ClipActivity.intent(this, client, it, cameraName(it)))

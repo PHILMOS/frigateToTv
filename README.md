@@ -62,6 +62,14 @@ mute the sound.
 The filters select the camera, the object and the day. The first one switches between events, alerts, unseen alerts
 and kept videos.
 
+### Day summary
+
+![The alerts of a day, by camera and by hour, with the pictures of the selected hour](docs/captures/en/resume.jpg)
+
+In *Events*, the *Day summary* button counts the alerts of each camera, hour by hour: the brighter the cell, the more there
+were. Up and down change the camera, left and right go from one hour to the next, and the pictures appear below. OK leads
+to them, then OK plays the recording. The button at the top right changes the day, up to 14 days back.
+
 ### Several cameras at once
 
 ![Nine live cameras on the same screen](docs/captures/en/multi-vue.jpg)
@@ -95,6 +103,7 @@ any picture. Enter it with the arrows and OK, or with the number keys of the rem
 - Reads the list of cameras from Frigate, in the order set in Frigate.
 - Shows them in a scrolling grid. Each visible tile refreshes about once per second.
 - Opens a camera in full screen with live video (H.264 or H.265, with sound).
+- Sums up a day: the alerts by camera and by hour, with their pictures.
 - Shows the activity count for the last 2 days and the 10 latest alerts, as videos, above the grid.
 - Marks unseen alerts. Playing an alert marks it as reviewed, in Frigate too.
 - Plays all the unseen alerts of the last 2 days one after another.
@@ -160,6 +169,9 @@ then uses port 8971. See [Frigate with a password](#frigate-with-a-password).
 | Full screen | Back | Return to the grid |
 | Events | Left, right | Newer, older event |
 | Events | OK | Play the recording |
+| Day summary | Arrows | Select a camera, an hour |
+| Day summary | OK | Go to the pictures, then play the recording |
+| Day summary | Back | Return from the pictures to the table, then to the events |
 | Options, events | Back | Return to live |
 | Recording | Left, right | Back, forward 5 seconds |
 | Replay | Left, right | Back, forward 30 seconds; hold the key to go faster |
@@ -259,6 +271,7 @@ restart Frigate after changing them.
 | *Recording unavailable* | The event may be too recent: try again a minute later. If it is old, Frigate may already have deleted it. Also check that the video plays in Frigate. |
 | *Nothing recorded at this time* | Frigate was not recording at that time, or has deleted the recording. To replay everything, set Frigate to continuous recording, and increase the retention period if your disk allows it. |
 | *Events unavailable* | Check that Frigate is version 0.14 or later, and that it responds. |
+| *No alert that day* in the day summary, or some visits are missing | The summary counts Frigate's *alerts*, not mere *detections*. Choose what creates an alert in Frigate, with `review.alerts.labels`. Alerts are deleted along with their recordings. |
 | Forgotten PIN code | In the TV settings, clear the data of Frigate TV. You will have to enter the address and the settings again. |
 | The camera does not open on an alert | Turn it on in *Settings > Live alerts > Open the camera in full screen*. It opens from the grid, the multi-view or another camera, not during the camera tour, a recording or the settings, nor within 5 seconds of using the remote. |
 | No alert banner | The banner only appears while the app is open, and not during the camera tour. In *Settings > Live alerts*, check the cameras, the objects and the quiet hours. Also check that Frigate created an *alert* and not just a *detection*. |

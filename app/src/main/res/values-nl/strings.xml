@@ -226,4 +226,9 @@
     <string name="terabytes">%1$s TB</string>
     <string name="status_hours">%1$d u %2$d min</string>
     <string name="status_days">%1$d d %2$d u</string>
+    <string name="day_title">Dagoverzicht</string>
+    <string name="day_loading">Meldingen van de dag laden…</string>
+    <string name="day_none">Geen melding op die dag.</string>
+    <string name="day_help_hours">◀ ▶ uur   ·   OK beelden</string>
+    <string name="day_help_pictures">OK afspelen   ·   ▲ of Terug uren</string>
 </resources>
