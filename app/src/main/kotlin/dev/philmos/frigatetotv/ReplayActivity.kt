@@ -3,11 +3,13 @@ package dev.philmos.frigatetotv
 import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.SurfaceView
 import android.view.View
 import android.view.WindowManager
+import android.widget.ImageView
 import android.widget.TextView
 import androidx.annotation.OptIn
 import androidx.lifecycle.lifecycleScope
@@ -24,13 +26,14 @@ import dev.philmos.frigatetotv.core.FrigateClient
 import dev.philmos.frigatetotv.core.Recording
 import dev.philmos.frigatetotv.core.Timeline
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.io.IOException
 
 /**
- * Remonte le temps sur une caméra. Une frise montre les alertes de la journée, et haut et bas passent de l'une
- * à l'autre. Les enregistrements sont lus par tranches d'une demi-heure autour de l'heure demandée, et l'écran
+ * Remonte le temps sur une caméra. Une frise défile avec les heures, les alertes et le mouvement, au-dessus de la
+ * journée entière. Gauche et droite avancent avec un aperçu, haut et bas passent d'une alerte à l'autre. Les enregistrements sont lus par tranches d'une demi-heure autour de l'heure demandée, et l'écran
  * se ferme en revenant au présent.
  */
 @OptIn(UnstableApi::class)
@@ -40,6 +43,10 @@ class ReplayActivity : AlertActivity() {
     private lateinit var info: View
     private lateinit var status: TextView
     private lateinit var dayView: DayView
+    private lateinit var timelineView: TimelineView
+    private lateinit var preview: View
+    private lateinit var previewImage: ImageView
+    private lateinit var previewTime: TextView
     private lateinit var client: FrigateClient
     private lateinit var camera: Camera
 
@@ -58,6 +65,11 @@ class ReplayActivity : AlertActivity() {
     private var marking: Job? = null
     private var marksReadAt = 0L
     private var jumping: Job? = null
+    /** Gauche ou droite a été utilisée et la vidéo n'est pas encore là : l'aperçu la remplace. */
+    private var scrubbing = false
+    private var previewing: Job? = null
+    /** Dernière heure dont il faut l'aperçu : celles dépassées entre-temps sont oubliées. */
+    private val previewWanted = Channel<Double>(Channel.CONFLATED)
     /** Réponse à la dernière touche, par exemple qu'il n'y a pas d'autre alerte. */
     private var note: Int? = null
 
@@ -80,6 +92,10 @@ class ReplayActivity : AlertActivity() {
         info = findViewById(R.id.info)
         status = findViewById(R.id.status)
         dayView = findViewById(R.id.day)
+        timelineView = findViewById(R.id.timeline)
+        preview = findViewById(R.id.preview)
+        previewImage = findViewById(R.id.preview_image)
+        previewTime = findViewById(R.id.preview_time)
         zoom = ZoomControl(this, root, video)
         options = PlaybackOptions(this, zoom, { pause(!paused); showInfo() }, ::chooseWhatToKeep, ::say, ::showInfo)
         findViewById<TextView>(R.id.name).text = getString(R.string.replay_title, camera.name)
@@ -101,6 +117,14 @@ class ReplayActivity : AlertActivity() {
         }
         options.player = player
         goTo(time, forward = false, wait = 0)
+        previewing = lifecycleScope.launch {
+            val images = PreviewImages(client, camera.id)
+            try {
+                for (wanted in previewWanted) showPreview(images.at(wanted), wanted)
+            } finally {
+                images.release()
+            }
+        }
         ticker = lifecycleScope.launch {
             while (true) {
                 updateInfo()
@@ -115,6 +139,8 @@ class ReplayActivity : AlertActivity() {
         jumping?.cancel()
         marking?.cancel()
         ticker?.cancel()
+        previewing?.cancel()
+        stopScrubbing()
         options.player = null
         player?.release()
         player = null
@@ -220,8 +246,8 @@ class ReplayActivity : AlertActivity() {
         val first = event.repeatCount == 0
         note = null
         when (keyCode) {
-            KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_MEDIA_REWIND -> move(-step(event.repeatCount))
-            KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> move(step(event.repeatCount))
+            KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_MEDIA_REWIND -> move(event.repeatCount, forward = false)
+            KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> move(event.repeatCount, forward = true)
             KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> if (first) pause(!paused)
             KeyEvent.KEYCODE_MEDIA_PLAY -> pause(false)
             KeyEvent.KEYCODE_MEDIA_PAUSE -> pause(true)
@@ -242,15 +268,39 @@ class ReplayActivity : AlertActivity() {
         else -> STEP_S * 40
     }
 
-    private fun move(seconds: Double) {
-        val wanted = (target ?: time) + seconds
-        if (seconds > 0 && wanted > now() - LIVE_S / 2) finish()
-        else goTo(wanted, forward = seconds > 0, toLive = seconds > 0)
+    private fun move(repeat: Int, forward: Boolean) {
+        val step = step(repeat)
+        val wanted = (target ?: time) + if (forward) step else -step
+        if (forward && wanted > now() - LIVE_S / 2) {
+            finish()
+            return
+        }
+        scrubbing = true
+        // Par pas de 20 minutes, une heure serait traversée en trois fois.
+        timelineView.span = if (step > STEP_S * 10) WIDE_S else TimelineView.HOUR_S
+        previewWanted.trySend(wanted)
+        goTo(wanted, forward = forward, toLive = forward)
+    }
+
+    private fun showPreview(image: Bitmap?, shown: Double) {
+        if (!scrubbing) return
+        previewImage.setImageBitmap(image)
+        previewTime.text = EventTime.precise(shown)
+        preview.visibility = if (image == null) View.GONE else View.VISIBLE
+    }
+
+    private fun stopScrubbing() {
+        if (!scrubbing) return
+        scrubbing = false
+        timelineView.span = TimelineView.HOUR_S
+        preview.visibility = View.GONE
+        previewImage.setImageBitmap(null)
     }
 
     /** Va à l'alerte voisine. Au-delà de la journée affichée, il faut la demander à Frigate. */
     private fun jump(forward: Boolean) {
         jumping?.cancel()
+        stopScrubbing()
         val from = target ?: time
         val near = dayView.activities
         val known = if (forward) AlertJump.next(near, from) else AlertJump.previous(near, from)
@@ -273,7 +323,7 @@ class ReplayActivity : AlertActivity() {
         }
     }
 
-    /** Lit les alertes de la journée affichée, et les relit de temps en temps si elle n'est pas finie. */
+    /** Lit les alertes et le mouvement de la journée affichée, et les relit de temps en temps si elle n'est pas finie. */
     private fun keepMarks(shown: Double) {
         val day = Day.of(shown)
         val clock = System.nanoTime() / 1_000_000
@@ -284,8 +334,14 @@ class ReplayActivity : AlertActivity() {
         marking = lifecycleScope.launch {
             // En remontant vite plusieurs jours, seul celui où l'on s'arrête est lu.
             delay(MARKS_WAIT_MS)
+            // La frise déborde sur la veille et le lendemain.
+            val from = day.start - WIDE_S / 2
+            val to = day.end + WIDE_S / 2
             try {
-                dayView.show(day, reading { client.activities(camera, day.start, day.end) })
+                val activities = reading { client.activities(camera, from, to) }
+                dayView.show(day, activities)
+                timelineView.activities = dayView.activities
+                timelineView.motion = reading { client.motion(camera.id, from, to) }
             } catch (_: IOException) {
                 // La lecture marche sans la frise : nouvel essai au prochain changement de jour ou dans une minute.
             }
@@ -333,6 +389,8 @@ class ReplayActivity : AlertActivity() {
         val shown = target ?: time
         keepMarks(shown)
         dayView.time = shown
+        timelineView.time = shown
+        if (target == null && player.playbackState != Player.STATE_BUFFERING) stopScrubbing()
         status.text = listOfNotNull(
             (if (paused) "❚❚ " else "") + EventTime.precise(shown),
             options.speedName,
@@ -361,6 +419,8 @@ class ReplayActivity : AlertActivity() {
         private const val FAR_S = 6 * 3600
         /** Frigate met une vingtaine de secondes à ranger un enregistrement. */
         private const val LIVE_S = 40.0
+        /** Ce que montre la frise quand on avance très vite. */
+        private const val WIDE_S = 4 * 3600.0
         private const val TICK_MS = 250L
         private const val MARKS_MS = 60_000L
         private const val MARKS_WAIT_MS = 300L

@@ -138,6 +138,19 @@ abstract class ReadmeScreens(language: String, cameraNames: List<String>) {
                                 "in_progress":false,"video_path":"/media/frigate/exports/$it.mp4",
                                 "thumb_path":"/media/frigate/clips/export/$camera-$label.webp"}"""
                         })
+                    path == "/api/review/activity/motion" -> {
+                        // Un peu de mouvement partout, et beaucoup autour de ce que la caméra a vu.
+                        val moments = seen.filter { it.first in cameras }.map { now - it.third * 60 }
+                        MockResponse().setBody(generateSequence(now) { it - 30 }.takeWhile { it > after }.filter { it < before }.toList().reversed()
+                            .withIndex().joinToString(",", "[", "]") { (i, it) ->
+                                val near = moments.minOfOrNull { seen -> Math.abs(it - seen) } ?: 1e9
+                                """{"start_time":${it.toLong()},"motion":${(i * 37 % 23 + maxOf(0.0, 77 - near / 3)).toInt()},"camera":"${cameras[0]}"}"""
+                            })
+                    }
+                    path.endsWith("/frames") -> MockResponse().setBody(
+                        (0..240).joinToString(",", "[", "]") { "\"preview_entree-${now - 7200 + it * 30}.webp\"" })
+                    path.endsWith("/thumbnail.webp") -> MockResponse().setBody(Buffer().write(File(scenes, "entree-person.jpg").readBytes()))
+                    path.startsWith("/api/preview/") && !path.endsWith(".webp") -> MockResponse().setResponseCode(404)
                     path.endsWith("/recordings") -> MockResponse().setBody(
                         generateSequence(now - 20) { it - 10 }.takeWhile { it > after }.filter { it - 10 < before }.toList().reversed()
                             .joinToString(",", "[", "]") { """{"start_time":${it - 10},"end_time":$it}""" })
@@ -204,6 +217,10 @@ abstract class ReadmeScreens(language: String, cameraNames: List<String>) {
     private fun Activity.capture(name: String, before: () -> Unit = {}) {
         settle()
         before()
+        captureNow(name)
+    }
+
+    private fun Activity.captureNow(name: String) {
         val root = window.decorView
         val bitmap = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
         root.draw(Canvas(bitmap))
@@ -245,6 +262,18 @@ abstract class ReadmeScreens(language: String, cameraNames: List<String>) {
         waitFor("frise") { screen.findViewById<DayView>(R.id.day).activities.isNotEmpty() }
         screen.press(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_MENU)
         screen.capture("revoir") { screen.playing("entree-person", R.string.clip_loading, null) }
+    }
+
+    @Test fun preview() {
+        val screen = open<ReplayActivity>(ReplayActivity.intent(app, app.cameras.first { it.id == "entree" }))
+        waitFor("frise") { screen.findViewById<TimelineView>(R.id.timeline).motion.isNotEmpty() }
+        // Jusqu'au passage de la personne. La touche est encore enfoncée : rien n'est lu, et l'aperçu reste.
+        repeat(45) { screen.dispatchKeyEvent(KeyEvent(0, 0, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_LEFT, it % 15)) }
+        val preview = screen.findViewById<View>(R.id.preview)
+        val time = screen.findViewById<TextView>(R.id.preview_time)
+        waitFor("aperçu", stepMs = 1) { preview.visibility == View.VISIBLE && time.text in screen.findViewById<TextView>(R.id.status).text }
+        screen.playing("entree", R.string.clip_loading, screen.getString(R.string.clip_loading))
+        screen.captureNow("frise")
     }
 
     @Test fun multiView() {

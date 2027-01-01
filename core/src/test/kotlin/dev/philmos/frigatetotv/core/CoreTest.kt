@@ -258,6 +258,33 @@ class CoreTest {
         assertTrue(client().replayUrl("cam", timeline).endsWith("/vod/cam/start/100.010000/end/210.000000/master.m3u8"))
     }
 
+    @Test fun motionAndPreviews() {
+        val client = FrigateClient(server.url("/"), FrigateClient.defaultHttp())
+        server.enqueue(MockResponse().setBody(
+            """[{"start_time":1000,"motion":0.0,"camera":"jardin"},{"start_time":1030,"motion":42.5,"camera":"jardin"}]"""))
+        assertEquals(listOf(Motion(1030.0, 42.5f)), client.motion("jardin", 1000.0, 2000.0))
+        assertEquals("/api/review/activity/motion?cameras=jardin&after=1000.000000&before=2000.000000&scale=30", server.takeRequest().path)
+
+        server.enqueue(MockResponse().setBody(
+            """[{"camera":"jardin","src":"/clips/previews/jardin/0.5-3600.1.mp4","type":"video/mp4","start":0.5,"end":3600.1}]"""))
+        assertEquals(listOf(Preview(0.5, 3600.1, "clips/previews/jardin/0.5-3600.1.mp4")), client.previews("jardin", 0.0, 4000.0))
+        assertEquals("/api/preview/jardin/start/0.000000/end/4000.000000", server.takeRequest().path)
+
+        // Une caméra peut avoir un tiret dans son nom.
+        server.enqueue(MockResponse().setBody("""["preview_cour-nord-3600.1.webp","preview_cour-nord-3630.4.webp","autre"]"""))
+        val frames = client.previewFrames("cour-nord", 3600.0, 4000.0)
+        server.takeRequest()
+        assertEquals(listOf(3600.1, 3630.4), frames.map { it.start })
+        assertEquals("api/preview/preview_cour-nord-3630.4.webp/thumbnail.webp", Preview.frameAt(frames, 3660.0)!!.path)
+        assertEquals(3600.1, Preview.frameAt(frames, 3629.0)!!.start, 0.0)
+        assertNull("la caméra ne donnait plus d'image", Preview.frameAt(frames, 3900.0))
+
+        server.enqueue(MockResponse().setResponseCode(404).setBody("""{"success":false,"message":"No previews found."}"""))
+        assertEquals(emptyList<Preview>(), client.previews("jardin", 0.0, 4000.0))
+        server.enqueue(MockResponse().setResponseCode(500))
+        assertThrows(java.io.IOException::class.java) { client.previews("jardin", 0.0, 4000.0) }
+    }
+
     @Test fun lightStreamAndObjects() {
         val camera = CameraParser.parse("""{"cameras":{"a":{"objects":{"track":["person"]},"audio":{"enabled":true,"listen":["bark"]},
             "live":{"streams":{"Sub":"a_sub","Principal":"a"}}}},"go2rtc":{"streams":{"a":[],"a_sub":[]}}}""")[0]

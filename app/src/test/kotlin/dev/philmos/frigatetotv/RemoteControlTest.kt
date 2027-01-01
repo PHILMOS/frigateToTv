@@ -61,6 +61,8 @@ class RemoteControlTest {
     /** Les alertes de la journée demandée par son résumé. */
     @Volatile private var dayAlerts = "[]"
     @Volatile private var lastRecordingAgo = 20
+    /** Frigate a des images d'aperçu depuis tant de secondes, et une vidéo d'aperçu avant. Null s'il n'a rien. */
+    @Volatile private var previews: Int? = null
     /** Retard de Frigate, pour changer d'avis avant sa réponse. */
     @Volatile private var slowMs = 0L
     private val seen = ConcurrentLinkedQueue<String>()
@@ -121,6 +123,17 @@ class RemoteControlTest {
                         val latest = (-newAlerts..-1).toList()
                         MockResponse().setBody((latest + all).joinToString(",", "[", "]", transform = ::review))
                     }
+                    path == "/api/review/activity/motion" -> {
+                        val from = url.queryParameter("after")!!.toDouble()
+                        MockResponse().setBody((0 until 240).map { now - it * 30 }.filter { it > from }.withIndex()
+                            .joinToString(",", "[", "]") { (i, it) -> """{"start_time":${it.toLong()},"motion":${(i * 37 % 100).toDouble()},"camera":"cam1"}""" })
+                    }
+                    path.startsWith("/api/preview/cam1/") && path.endsWith("/frames") -> previews?.let { ago ->
+                        MockResponse().setBody((0..ago / 30).joinToString(",", "[", "]") { "\"preview_cam1-${now - ago + it * 30}.webp\"" })
+                    } ?: MockResponse().setResponseCode(404)
+                    path.startsWith("/api/preview/cam1/") && !path.endsWith(".webp") -> previews?.let {
+                        MockResponse().setBody("""[{"camera":"cam1","src":"/clips/previews/cam1/a.mp4","type":"video/mp4","start":${now - 4200},"end":${now - it}}]""")
+                    } ?: MockResponse().setResponseCode(404)
                     path.endsWith("/recordings") -> {
                         val from = url.queryParameter("after")!!.toDouble()
                         val to = url.queryParameter("before")!!.toDouble()
@@ -978,6 +991,45 @@ class RemoteControlTest {
         waitFor("alerte suivante") { Math.abs(day.time - (now - 103)) < 1 }
         screen.press(KeyEvent.KEYCODE_DPAD_UP)
         waitFor("rien après") { "Aucune alerte plus récente" in screen.text(R.id.status) }
+        controller.close()
+    }
+
+    @Test fun aPreviewFollowsTheArrowsInReplay() {
+        previews = 600
+        val controller = Robolectric.buildActivity(ReplayActivity::class.java, ReplayActivity.intent(app, app.cameras[0])).setup().visible()
+        val screen = controller.get()
+        val preview = screen.findViewById<View>(R.id.preview)
+        val timeline = screen.findViewById<TimelineView>(R.id.timeline)
+        waitFor("mouvement") { timeline.motion.size > 200 && timeline.activities.any { it.isAlert } }
+        assertEquals(View.GONE, preview.visibility)
+
+        slowMs = 1500
+        screen.press(KeyEvent.KEYCODE_DPAD_LEFT)
+        waitFor("aperçu de l'heure en cours") { preview.visibility == View.VISIBLE }
+        assertTrue(paths.last { "thumbnail" in it }.startsWith("/api/preview/preview_cam1-"))
+        screen.capture("apercu")
+        waitFor("la vidéo remplace l'aperçu", stepMs = 100) { preview.visibility == View.GONE }
+
+        // Une heure plus tôt, l'image vient d'une vidéo.
+        slowMs = 3000
+        repeat(25) { screen.dispatchKeyEvent(KeyEvent(0, 0, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_LEFT, it)) }
+        waitFor("vidéo d'aperçu") { paths.any { it == "/clips/previews/cam1/a.mp4" } }
+        assertEquals(TimelineView.HOUR_S, timeline.span, 0.0)
+        repeat(2) { screen.dispatchKeyEvent(KeyEvent(0, 0, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_LEFT, 45 + it)) }
+        assertEquals("plus large quand on va vite", 4 * 3600.0, timeline.span, 0.0)
+        assertEquals("une seule lecture de la vidéo", 1, paths.count { it == "/clips/previews/cam1/a.mp4" })
+        controller.close()
+    }
+
+    @Test fun replayWorksWithoutPreviews() {
+        val controller = Robolectric.buildActivity(ReplayActivity::class.java, ReplayActivity.intent(app, app.cameras[0])).setup().visible()
+        val screen = controller.get()
+        slowMs = 500
+        repeat(4) { screen.press(KeyEvent.KEYCODE_DPAD_LEFT) }
+        waitFor("aperçus demandés") { paths.any { it.endsWith("/frames") } }
+        assertEquals(View.GONE, screen.findViewById<View>(R.id.preview).visibility)
+        assertEquals("absents, ils ne sont pas redemandés à chaque touche", 1, paths.count { it.startsWith("/api/preview/") && it.endsWith("/frames") })
+        assertTrue(screen.text(R.id.status), "il y a 2 min" in screen.text(R.id.status))
         controller.close()
     }
 

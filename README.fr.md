@@ -62,9 +62,15 @@ Si vous venez d'utiliser la télécommande, ou si vous regardez un enregistremen
 
 ![La caméra Entrée en différé, avec la frise de la journée et les options](docs/captures/fr/revoir.jpg)
 
-« Revoir » remonte le temps dans les enregistrements. La frise montre les alertes de la journée : bas et haut
-passent de l'une à l'autre, gauche et droite se déplacent de 30 secondes. Maintenez OK pour changer la vitesse,
-garder la vidéo dans Frigate, zoomer ou couper le son.
+« Revoir » remonte le temps dans les enregistrements. Les heures défilent sous
+l'heure de la lecture, avec le mouvement en barres et les alertes en jaune, et la ligne du dessous montre la journée
+entière.
+
+![La frise en différé, avec une petite image d'aperçu au-dessus](docs/captures/fr/frise.jpg)
+
+Gauche et droite avancent le long de la frise, avec un aperçu de ce que la caméra a vu. Maintenez la touche pour aller
+plus vite : la frise montre alors 4 heures au lieu d'une. Bas et haut passent d'une alerte à l'autre. Maintenez OK pour
+changer la vitesse, garder la vidéo dans Frigate, zoomer ou couper le son.
 
 ### Tous les événements
 
@@ -125,7 +131,7 @@ montrer une image. Saisissez-le avec les flèches et OK, ou avec les touches de 
 - Annonce une nouvelle alerte par un bandeau, quand l'application est ouverte, ou ouvre la caméra en plein écran un moment.
 - Montre l'état du système : caméras hors ligne, place sur le disque et charge de Frigate.
 - Permet de ranger les caméras dans l'ordre voulu, ou de les masquer sur cette télévision.
-- Remonte le temps sur une caméra, dans les enregistrements de Frigate, avec une frise des alertes de la journée.
+- Remonte le temps sur une caméra, dans les enregistrements de Frigate, avec une frise qui défile, les alertes, le mouvement et un aperçu en avançant.
 - Lit les enregistrements au ralenti ou jusqu'à 8 fois plus vite.
 - Garde une vidéo dans la page « Exporter » de Frigate, à l'abri de l'effacement automatique, et la relit.
 - Agrandit une partie de l'image, en direct ou dans les enregistrements.
@@ -287,6 +293,7 @@ redémarrez Frigate après les avoir changés.
 | « Image seule, sans enregistrement vidéo » | Frigate n'a pas gardé de vidéo pour cet événement. Activez `record` pour cette caméra. |
 | « Enregistrement indisponible » | L'événement est peut-être trop récent : réessayez une minute plus tard. S'il est ancien, Frigate l'a peut-être déjà effacé. Vérifiez aussi que la vidéo se lit dans Frigate. |
 | « Rien d'enregistré à cette heure » | Frigate n'enregistrait pas à ce moment-là, ou a effacé l'enregistrement. Pour tout revoir, réglez Frigate sur un enregistrement continu, et augmentez la durée de conservation si le disque le permet. |
+| Pas d'aperçu ou pas de barres de mouvement dans « Revoir » | Frigate n'en a pas pour cette heure : l'enregistrement était coupé, ou les données ont été effacées. « Revoir » marche quand même. |
 | « Événements indisponibles » | Vérifiez que Frigate est en version 0.14 ou plus récente, et qu'il répond. |
 | « Aucune alerte ce jour-là » dans le résumé de la journée, ou des passages manquent | Le résumé compte les *alertes* de Frigate, pas les simples *détections*. Choisissez dans Frigate ce qui donne une alerte, avec `review.alerts.labels`. Les alertes sont effacées avec leurs enregistrements. |
 | Code PIN oublié | Dans les paramètres de la télévision, effacez les données de Frigate TV. L'adresse et les réglages seront à refaire. |
