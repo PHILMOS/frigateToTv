@@ -1,8 +1,13 @@
 {
-  "versionCode": 21,
-  "versionName": "1.19",
-  "notes": "New Day summary: see the alerts of each camera hour by hour, with their pictures, for any of the last 14 days. Open Events, then Day summary at the top right.",
+  "versionCode": 22,
+  "versionName": "1.20",
+  "notes": "The buttons above the camera grid are now a menu on the left: press left to open it with the names, right or Back to close it. Day summary, Tour and System status are there too, and the cameras get more room.",
   "history": [
+    {
+      "versionCode": 21,
+      "versionName": "1.19",
+      "notes": "New Day summary: see the alerts of each camera hour by hour, with their pictures, for any of the last 14 days. Open Events, then Day summary at the top right."
+    },
     {
       "versionCode": 20,
       "versionName": "1.18",
