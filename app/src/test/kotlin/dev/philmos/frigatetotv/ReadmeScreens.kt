@@ -68,22 +68,22 @@ abstract class ReadmeScreens(language: String, cameraNames: List<String>) {
 
     /** Ce que les caméras ont vu, du plus récent au plus ancien : le lieu, l'objet, et il y a combien de minutes. */
     private val seen = listOf(
-        Triple("jardin", "cat", 4), Triple("entree", "package", 21), Triple("entree", "person", 23), Triple("allee", "car", 38),
-        Triple("rue", "car", 52), Triple("salon", "dog", 75), Triple("jardin", "person", 96), Triple("garage", "car", 121),
-        Triple("terrasse", "cat", 150), Triple("allee", "person", 188), Triple("jardin", "dog", 233), Triple("rue", "person", 290),
-        Triple("atelier", "person", 340), Triple("entree", "person", 395), Triple("jardin", "cat", 470), Triple("portail", "car", 610),
-        Triple("portail", "person", 655), Triple("terrasse", "person", 1130), Triple("garage", "person", 1300), Triple("salon", "person", 1420),
+        Triple("jardin", "cat", 4), Triple("portail", "package", 21), Triple("entree", "person", 23), Triple("allee", "car", 38),
+        Triple("rue", "car", 52), Triple("salon", "dog", 75), Triple("jardin", "dog", 96), Triple("garage", "car", 121),
+        Triple("terrasse", "cat", 150), Triple("allee", "car", 188), Triple("jardin", "dog", 233), Triple("rue", "car", 290),
+        Triple("salon", "dog", 340), Triple("entree", "person", 395), Triple("jardin", "cat", 470), Triple("entree", "person", 610),
+        Triple("portail", "package", 655), Triple("terrasse", "cat", 1130), Triple("garage", "car", 1300), Triple("entree", "person", 1420),
     )
 
     /** La journée d'hier, pour son résumé : le lieu, l'objet et l'heure. */
     private val busyDay = listOf(
-        "entree person" to listOf(8.1, 8.4, 12.5, 12.6, 16.7, 18.2, 18.3, 18.6, 18.9, 20.1), "entree package" to listOf(11.2),
-        "allee car" to listOf(7.7, 8.5, 12.3, 18.1, 18.4, 21.3), "allee person" to listOf(7.6, 18.5),
-        "jardin cat" to listOf(2.3, 5.8, 6.1, 14.2, 22.4, 22.7), "jardin dog" to listOf(9.3, 15.1, 15.4), "jardin person" to listOf(15.2, 16.1),
-        "terrasse person" to listOf(13.1, 13.5, 19.8), "terrasse cat" to listOf(5.5),
-        "garage car" to listOf(7.6, 18.4), "portail person" to listOf(8.0, 10.4, 18.1, 18.2), "portail car" to listOf(7.7, 18.4),
+        "entree person" to listOf(8.1, 8.4, 12.5, 12.6, 16.7, 18.2, 18.3, 18.6, 18.9, 20.1), "entree person" to listOf(11.2),
+        "allee car" to listOf(7.7, 8.5, 12.3, 18.1, 18.4, 21.3), "allee car" to listOf(7.6, 18.5),
+        "jardin cat" to listOf(2.3, 5.8, 6.1, 14.2, 22.4, 22.7), "jardin dog" to listOf(9.3, 15.1, 15.4), "jardin dog" to listOf(15.2, 16.1),
+        "terrasse cat" to listOf(13.1, 13.5, 19.8), "terrasse cat" to listOf(5.5),
+        "garage car" to listOf(7.6, 18.4), "portail package" to listOf(8.0, 10.4, 18.1, 18.2), "portail car" to listOf(7.7, 18.4),
         "rue car" to listOf(0.2, 7.1, 7.4, 7.9, 8.2, 8.6, 8.8, 12.1, 13.9, 17.2, 17.5, 17.7, 17.9, 18.0, 18.5, 23.1),
-        "rue person" to listOf(8.3, 17.4), "salon dog" to listOf(10.2, 14.6),
+        "rue car" to listOf(8.3, 17.4), "salon dog" to listOf(10.2, 14.6),
     ).flatMap { (what, hours) -> hours.map { Triple(what.substringBefore(' '), what.substringAfter(' '), it) } }
 
     private fun event(i: Int): String {
@@ -128,7 +128,7 @@ abstract class ReadmeScreens(language: String, cameraNames: List<String>) {
                     path == "/api/review" -> {
                         val found = seen.indices.filter(::shown).take(url.queryParameter("limit")?.toInt() ?: seen.size)
                             .map { review(seen[it].first, seen[it].second, now - seen[it].third * 60, it) }
-                        val latest = if (visitor) listOf(review("portail", "person", now - 5, -1)) else emptyList()
+                        val latest = if (visitor) listOf(review("entree", "person", now - 5, -1)) else emptyList()
                         MockResponse().setBody((latest + found).joinToString(",", "[", "]"))
                     }
                     path == "/api/exports" -> MockResponse().setBody(
@@ -148,8 +148,8 @@ abstract class ReadmeScreens(language: String, cameraNames: List<String>) {
                             })
                     }
                     path.endsWith("/frames") -> MockResponse().setBody(
-                        (0..240).joinToString(",", "[", "]") { "\"preview_entree-${now - 7200 + it * 30}.webp\"" })
-                    path.endsWith("/thumbnail.webp") -> MockResponse().setBody(Buffer().write(File(scenes, "entree-person.jpg").readBytes()))
+                        (0..240).joinToString(",", "[", "]") { "\"preview_jardin-${now - 7200 + it * 30}.webp\"" })
+                    path.endsWith("/thumbnail.webp") -> MockResponse().setBody(Buffer().write(File(scenes, "jardin-dog.jpg").readBytes()))
                     path.startsWith("/api/preview/") && !path.endsWith(".webp") -> MockResponse().setResponseCode(404)
                     path.endsWith("/recordings") -> MockResponse().setBody(
                         generateSequence(now - 20) { it - 10 }.takeWhile { it > after }.filter { it - 10 < before }.toList().reversed()
@@ -260,19 +260,19 @@ abstract class ReadmeScreens(language: String, cameraNames: List<String>) {
     @Test fun replay() {
         val screen = open<ReplayActivity>(ReplayActivity.intent(app, app.cameras.first { it.id == "entree" }))
         waitFor("frise") { screen.findViewById<DayView>(R.id.day).activities.isNotEmpty() }
-        screen.press(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_MENU)
+        screen.press(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_MENU)
         screen.capture("revoir") { screen.playing("entree-person", R.string.clip_loading, null) }
     }
 
     @Test fun preview() {
-        val screen = open<ReplayActivity>(ReplayActivity.intent(app, app.cameras.first { it.id == "entree" }))
+        val screen = open<ReplayActivity>(ReplayActivity.intent(app, app.cameras.first { it.id == "jardin" }))
         waitFor("frise") { screen.findViewById<TimelineView>(R.id.timeline).motion.isNotEmpty() }
-        // Jusqu'au passage de la personne. La touche est encore enfoncée : rien n'est lu, et l'aperçu reste.
-        repeat(45) { screen.dispatchKeyEvent(KeyEvent(0, 0, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_LEFT, it % 15)) }
+        // Jusqu'au passage du chien. La touche est encore enfoncée : rien n'est lu, et l'aperçu reste.
+        repeat(20) { screen.dispatchKeyEvent(KeyEvent(0, 0, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_LEFT, if (it == 0) 0 else 15)) }
         val preview = screen.findViewById<View>(R.id.preview)
         val time = screen.findViewById<TextView>(R.id.preview_time)
         waitFor("aperçu", stepMs = 1) { preview.visibility == View.VISIBLE && time.text in screen.findViewById<TextView>(R.id.status).text }
-        screen.playing("entree", R.string.clip_loading, screen.getString(R.string.clip_loading))
+        screen.playing("jardin", R.string.clip_loading, screen.getString(R.string.clip_loading))
         screen.captureNow("frise")
     }
 
@@ -331,6 +331,6 @@ abstract class ReadmeScreens(language: String, cameraNames: List<String>) {
         const val SEPARATOR = "   ·   "
         val LABELS = listOf("person", "car", "cat", "dog", "package")
         /** Ce que les caméras montrent en direct. Les autres sont vides. */
-        val NOW = mapOf("jardin" to "cat", "garage" to "car", "salon" to "dog", "portail" to "person")
+        val NOW = mapOf("jardin" to "cat", "salon" to "dog", "portail" to "package")
     }
 }

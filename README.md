@@ -16,7 +16,8 @@ Independent project, not affiliated with Frigate, Inc.
 The app is available in English, French, German, Spanish, Italian and Dutch. It follows the language of your TV, and you can choose another one in
 the settings.
 
-*The cameras on this page are fictional: they are drawings, displayed by the app's real screens.*
+*The cameras on this page are fictional: their pictures are made from freely licensed photos
+([credits](docs/captures/CREDITS.md)), displayed by the app's real screens.*
 
 ## Guided tour
 
@@ -344,11 +345,11 @@ previous version to the top of `history`: the app shows them before updating.
 
 `tools/mock_frigate.py` simulates a Frigate server, to try the app without cameras.
 
-To redo the screenshots on this page after changing a screen (requires Python and Pillow):
+To redo the screenshots on this page after changing a screen (requires Python, NumPy and OpenCV):
 
 ```sh
 python3 tools/demo_scenes.py /tmp/scenes
-SCENES=/tmp/scenes SCREENS="$PWD/docs/captures" ./gradlew :app:testDebugUnitTest --tests '*ReadmeScreens'
+SCENES=/tmp/scenes SCREENS="$PWD/docs/captures" ./gradlew :app:testDebugUnitTest --rerun --tests '*ReadmeScreens'
 ```
 
 ## License
