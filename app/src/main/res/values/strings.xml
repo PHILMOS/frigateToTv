@@ -47,10 +47,8 @@
         <item quantity="one">" (%1$d new)"</item>
         <item quantity="other">" (%1$d new)"</item>
     </plurals>
-    <string name="alerts_hide">▲ Alerts</string>
-    <string name="alerts_show">▼ Alerts</string>
-    <string name="alerts_hide_description">Hide alerts</string>
-    <string name="alerts_show_description">Show alerts</string>
+    <string name="alerts_hide">Hide alerts</string>
+    <string name="alerts_show">Show alerts</string>
     <string name="unseen">New</string>
 
     <string name="events_title">Events</string>
@@ -197,8 +195,8 @@
     <string name="certificate_changed_help">This is normal if you have just updated or reinstalled Frigate. Otherwise, another device may be answering in its place: cancel. Your password is sent only if you accept.\n\nSHA-256 fingerprint:\n%1$s</string>
     <string name="certificate_accept">Accept</string>
     <plurals name="summary_button">
-        <item quantity="one">▶ %1$d new</item>
-        <item quantity="other">▶ %1$d new</item>
+        <item quantity="one">%1$d new alert</item>
+        <item quantity="other">%1$d new alerts</item>
     </plurals>
     <string name="summary_description">Watch the unseen alerts one after another</string>
     <string name="summary_help">◀ ▶ 5 seconds   ·   ▼ ▲ alerts   ·   OK pause, hold for options</string>

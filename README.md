@@ -24,10 +24,20 @@ the settings.
 
 This is the start screen, shown above. The arrows select a camera and OK opens it in full screen. At the top, the app
 counts the activity of the last 2 days and shows the 10 latest alerts. The ones you haven't watched yet are
-labelled *New*. The *Alerts* button hides or shows this strip.
+labelled *New*.
 
-The *▶ 3 new* button plays all the unseen alerts of these 2 days in a row, starting with the oldest. It only appears when
-there are some.
+### The menu on the left
+
+![The menu open over the camera grid](docs/captures/en/menu.jpg)
+
+A thin column of icons always stays visible on the left of the grid. The left arrow, from the first camera of a row, opens it
+with the names. Right or Back closes it, and you return to the camera you were on.
+
+The menu leads to the events, the day summary, the multi-view, the tour, the system status and the settings. *Hide alerts*
+removes the strip at the top, to leave more room for the cameras. Two golden buttons only appear when needed:
+
+- *3 new alerts* plays all the unseen alerts of these 2 days in a row, starting with the oldest;
+- *Update* tells you that a new version of the app is available.
 
 ### One camera in full screen
 
@@ -66,7 +76,7 @@ and kept videos.
 
 ![The alerts of a day, by camera and by hour, with the pictures of the selected hour](docs/captures/en/resume.jpg)
 
-In *Events*, the *Day summary* button counts the alerts of each camera, hour by hour: the brighter the cell, the more there
+*Day summary*, in the menu or in *Events*, counts the alerts of each camera, hour by hour: the brighter the cell, the more there
 were. Up and down change the camera, left and right go from one hour to the next, and the pictures appear below. OK leads
 to them, then OK plays the recording. The button at the top right changes the day, up to 14 days back.
 
@@ -88,7 +98,7 @@ hide it on this TV or show it again. The order applies to the grid, the multi-vi
 
 ![The system status, with one camera offline, the recording disk and the load of Frigate](docs/captures/en/etat-systeme.jpg)
 
-*Settings > System status* shows which cameras are offline, the space left for recordings, and how busy the Frigate server is.
+*System status*, in the menu or in the settings, shows which cameras are offline, the space left for recordings, and how busy the Frigate server is.
 OK on a camera opens it.
 
 ### Protect the app with a PIN code
@@ -159,7 +169,10 @@ then uses port 8971. See [Frigate with a password](#frigate-with-a-password).
 | Address | OK | Connect |
 | Grid | Arrows | Select a camera, scroll |
 | Grid | OK | Open the camera in full screen |
-| Grid | Up from the first row | Latest alerts, then the buttons *▶ new* (plays the unseen alerts in a row), *Alerts* (shows or hides their strip), *Events*, *Multi-view* and *Settings* |
+| Grid | Up from the first row | Latest alerts |
+| Grid, alerts | Left from the first picture | Open the menu |
+| Menu | Up, down, OK | Select, open. Up from the first button leads to the last one, *Settings* |
+| Menu | Right, Back | Close the menu |
 | Alerts | OK | Play the recording |
 | New alert banner | OK, Back | Open the camera, close the banner |
 | Camera opened by an alert | Arrows or OK, Back | Stay on the camera, return to the previous screen |
@@ -289,7 +302,7 @@ restart Frigate after changing them.
 | The TV refuses unknown apps | In its settings, allow unknown sources for the app that opens the APK, or for Frigate TV if you update from within the app. |
 | *GitHub does not respond* | Updating requires the Internet. Check the TV's connection, then try again. |
 | *Installation failed*, or a conflict with the installed version | Try again, and free some space on the TV if it is short. If the installed version was built with another key, uninstall it first: you will have to enter the address and the settings again. |
-| The app is in the wrong language | Open *Settings*, the last button at the top right of the grid, then the row that contains *Language*. *Settings* is called *Réglages* in French, *Einstellungen* in German, *Ajustes* in Spanish, *Impostazioni* in Italian and *Instellingen* in Dutch. |
+| The app is in the wrong language | Open *Settings*, the last icon of the menu on the left of the grid, then the row that contains *Language*. *Settings* is called *Réglages* in French, *Einstellungen* in German, *Ajustes* in Spanish, *Impostazioni* in Italian and *Instellingen* in Dutch. |
 | A translation sounds wrong | German, Spanish, Italian and Dutch have not been reviewed by native speakers yet. [Open an issue](https://github.com/PHILMOS/frigateToTv/issues) with the screen and the text you suggest. |
 | A new version is not offered | The app checks every 6 hours. Open *Settings > Version* to check right away. |
 

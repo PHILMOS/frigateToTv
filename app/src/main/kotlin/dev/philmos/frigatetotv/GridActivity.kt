@@ -26,13 +26,15 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.io.IOException
 
-/** Mosaïque de toutes les caméras, sous une barre avec le nombre d'activités et les dernières alertes. */
+/** Mosaïque de toutes les caméras, sous les dernières alertes, avec le menu à gauche. */
 class GridActivity : AlertActivity() {
     private lateinit var grid: RecyclerView
     private lateinit var title: TextView
     private lateinit var message: TextView
     private lateinit var adapter: CameraAdapter
+    private lateinit var menu: SideMenu
     private lateinit var multi: View
+    private lateinit var tour: View
     private lateinit var activityCount: TextView
     private lateinit var alertList: RecyclerView
     private lateinit var alertToggle: TextView
@@ -89,14 +91,19 @@ class GridActivity : AlertActivity() {
         }
 
         summary = findViewById(R.id.summary)
-        summary.setOnClickListener { openSummary() }
-
+        menu = findViewById(R.id.menu)
+        menu.exit = grid
         multi = findViewById(R.id.multi)
-        multi.setOnClickListener { startActivity(Intent(this, MultiActivity::class.java)) }
-        findViewById<View>(R.id.open_events).setOnClickListener { startActivity(Intent(this, EventsActivity::class.java)) }
-        findViewById<View>(R.id.settings).setOnClickListener { startActivity(Intent(this, SettingsActivity::class.java)) }
+        tour = findViewById(R.id.tour)
         val update = findViewById<View>(R.id.update)
-        update.setOnClickListener { startActivity(Intent(this, UpdateActivity::class.java)) }
+        onMenu(summary) { openSummary() }
+        onMenu(findViewById(R.id.open_events)) { open<EventsActivity>() }
+        onMenu(findViewById(R.id.open_day)) { open<DaySummaryActivity>() }
+        onMenu(multi) { open<MultiActivity>() }
+        onMenu(tour) { app.cameras.firstOrNull()?.let { openCamera(it, tour = true) } }
+        onMenu(update) { open<UpdateActivity>() }
+        onMenu(findViewById(R.id.open_status)) { open<StatusActivity>() }
+        onMenu(findViewById(R.id.settings)) { open<SettingsActivity>() }
         lifecycleScope.launch {
             app.updater.available.collect { update.visibility = if (it == null) View.GONE else View.VISIBLE }
         }
@@ -122,6 +129,14 @@ class GridActivity : AlertActivity() {
             }
         }
     }
+
+    /** Le menu se replie avant d'ouvrir un écran : au retour, on retrouve la mosaïque. */
+    private fun onMenu(item: View, open: () -> Unit) = item.setOnClickListener {
+        menu.close()
+        open()
+    }
+
+    private inline fun <reified T : android.app.Activity> open() = startActivity(Intent(this, T::class.java))
 
     // Les réglages ont pu changer les caméras à montrer.
     override fun onStart() {
@@ -208,11 +223,11 @@ class GridActivity : AlertActivity() {
     }
 
     private fun showSummary(unseen: Int) {
-        // Le bouton va disparaître : le focus ne doit pas se perdre.
+        // Le bouton va disparaître : la télécommande ne doit pas sortir du menu.
         if (unseen == 0 && summary.isFocused) findViewById<View>(R.id.open_events).requestFocus()
         summary.visibility = if (unseen > 0) View.VISIBLE else View.GONE
         summary.text = resources.getQuantityString(R.plurals.summary_button, unseen, unseen)
-        summary.contentDescription = getString(R.string.summary_description)
+        summary.contentDescription = "${summary.text}. ${getString(R.string.summary_description)}"
     }
 
     private fun activitySince() = System.currentTimeMillis() / 1000.0 - ACTIVITY_DAYS * 86_400
@@ -280,7 +295,6 @@ class GridActivity : AlertActivity() {
         val shown = app.alertsInGrid
         alertList.visibility = if (shown && alertToggle.visibility == View.VISIBLE) View.VISIBLE else View.GONE
         alertToggle.setText(if (shown) R.string.alerts_hide else R.string.alerts_show)
-        alertToggle.contentDescription = getString(if (shown) R.string.alerts_hide_description else R.string.alerts_show_description)
     }
 
     private fun cameraName(event: Event) = app.cameras.find { it.id == event.camera }?.name ?: event.camera
@@ -299,7 +313,9 @@ class GridActivity : AlertActivity() {
 
     private fun applyColumns() {
         layout.spanCount = GridColumns.resolve(app.columns, adapter.itemCount)
-        multi.visibility = if (adapter.itemCount > 1) View.VISIBLE else View.GONE
+        val several = if (adapter.itemCount > 1) View.VISIBLE else View.GONE
+        multi.visibility = several
+        tour.visibility = several
     }
 
     private fun focusTile(position: Int) {

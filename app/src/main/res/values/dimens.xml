@@ -3,4 +3,7 @@
     <!-- Colonnes du résumé de la journée, de part et d'autre des heures. -->
     <dimen name="day_name">160dp</dimen>
     <dimen name="day_total">44dp</dimen>
+    <!-- Le menu à gauche de la mosaïque, replié, puis ouvert. -->
+    <dimen name="menu_closed">72dp</dimen>
+    <dimen name="menu_open">264dp</dimen>
 </resources>

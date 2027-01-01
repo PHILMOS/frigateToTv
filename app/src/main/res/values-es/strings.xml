@@ -50,10 +50,8 @@
         <item quantity="many">" (%1$d nuevas)"</item>
         <item quantity="other">" (%1$d nuevas)"</item>
     </plurals>
-    <string name="alerts_hide">▲ Alertas</string>
-    <string name="alerts_show">▼ Alertas</string>
-    <string name="alerts_hide_description">Ocultar las alertas</string>
-    <string name="alerts_show_description">Mostrar las alertas</string>
+    <string name="alerts_hide">Ocultar las alertas</string>
+    <string name="alerts_show">Mostrar las alertas</string>
     <string name="unseen">Nueva</string>
 
     <string name="events_title">Eventos</string>
@@ -201,9 +199,9 @@
     <string name="certificate_changed_help">Es normal si acabas de actualizar o reinstalar Frigate. Si no, puede que otro dispositivo responda en su lugar: cancela. Tu contraseña solo se envía si aceptas.\n\nHuella SHA-256:\n%1$s</string>
     <string name="certificate_accept">Aceptar</string>
     <plurals name="summary_button">
-        <item quantity="one">▶ %1$d nueva</item>
-        <item quantity="many">▶ %1$d nuevas</item>
-        <item quantity="other">▶ %1$d nuevas</item>
+        <item quantity="one">%1$d nueva alerta</item>
+        <item quantity="many">%1$d nuevas alertas</item>
+        <item quantity="other">%1$d nuevas alertas</item>
     </plurals>
     <string name="summary_description">Ver seguidas las alertas no vistas</string>
     <string name="summary_help">◀ ▶ 5 segundos   ·   ▼ ▲ alertas   ·   OK pausa, mantener: opciones</string>

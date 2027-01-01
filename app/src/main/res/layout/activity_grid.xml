@@ -1,101 +1,146 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:orientation="vertical">
+    android:layout_height="match_parent">
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingHorizontal="40dp"
-        android:paddingTop="16dp">
+        android:layout_height="match_parent"
+        android:layout_marginStart="@dimen/menu_closed"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="12dp"
+            android:paddingEnd="36dp"
+            android:paddingTop="12dp"
+            android:paddingBottom="4dp">
+
+            <TextView
+                android:id="@+id/title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="20dp"
+                android:maxLines="1"
+                android:textColor="@color/text"
+                android:textSize="20sp" />
+
+            <TextView
+                android:id="@+id/activity"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/text_dim"
+                android:textSize="15sp" />
+        </LinearLayout>
 
         <TextView
-            android:id="@+id/title"
-            android:layout_width="0dp"
+            android:id="@+id/message"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="24dp"
+            android:paddingStart="12dp"
+            android:paddingEnd="36dp"
+            android:paddingVertical="8dp"
+            android:textColor="@color/error"
+            android:textSize="18sp"
+            android:visibility="gone" />
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/alerts"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:clipToPadding="false"
+            android:paddingStart="8dp"
+            android:paddingEnd="32dp"
+            android:paddingBottom="8dp"
+            android:visibility="gone" />
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/grid"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
             android:layout_weight="1"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:textColor="@color/text"
-            android:textSize="20sp" />
+            android:clipToPadding="false"
+            android:paddingStart="8dp"
+            android:paddingEnd="32dp"
+            android:paddingBottom="24dp" />
+    </LinearLayout>
+
+    <!-- Après les caméras, pour s'ouvrir par-dessus et ne pas prendre la télécommande au démarrage. -->
+    <dev.philmos.frigatetotv.SideMenu
+        android:id="@+id/menu"
+        android:layout_width="@dimen/menu_closed"
+        android:layout_height="match_parent"
+        android:background="@color/surface"
+        android:elevation="8dp"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="12dp">
 
         <TextView
             android:id="@+id/summary"
-            style="@style/HeaderButton"
-            android:layout_marginEnd="12dp"
-            android:visibility="gone" />
-
-        <TextView
-            android:id="@+id/update"
-            style="@style/HeaderButton"
-            android:layout_marginEnd="12dp"
-            android:text="@string/update_button"
-            android:visibility="gone" />
-
-        <TextView
-            android:id="@+id/toggle_alerts"
-            style="@style/HeaderButton"
-            android:layout_marginEnd="12dp"
+            style="@style/MenuButton"
+            android:drawableStart="@drawable/menu_play"
+            android:drawableTint="@color/menu_news"
             android:visibility="gone" />
 
         <TextView
             android:id="@+id/open_events"
-            style="@style/HeaderButton"
+            style="@style/MenuButton"
+            android:drawableStart="@drawable/menu_events"
             android:text="@string/events_title" />
 
         <TextView
+            android:id="@+id/open_day"
+            style="@style/MenuButton"
+            android:drawableStart="@drawable/menu_day"
+            android:text="@string/day_title" />
+
+        <TextView
             android:id="@+id/multi"
-            style="@style/HeaderButton"
-            android:layout_marginStart="12dp"
+            style="@style/MenuButton"
+            android:drawableStart="@drawable/menu_multi"
             android:text="@string/multi_button" />
 
         <TextView
+            android:id="@+id/tour"
+            style="@style/MenuButton"
+            android:drawableStart="@drawable/menu_tour"
+            android:text="@string/action_tour" />
+
+        <TextView
+            android:id="@+id/toggle_alerts"
+            style="@style/MenuButton"
+            android:drawableStart="@drawable/menu_alerts"
+            android:visibility="gone" />
+
+        <Space
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <TextView
+            android:id="@+id/update"
+            style="@style/MenuButton"
+            android:drawableStart="@drawable/menu_update"
+            android:drawableTint="@color/menu_news"
+            android:text="@string/update_button"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/open_status"
+            style="@style/MenuButton"
+            android:drawableStart="@drawable/menu_status"
+            android:text="@string/settings_status" />
+
+        <TextView
             android:id="@+id/settings"
-            style="@style/HeaderButton"
-            android:layout_marginStart="12dp"
+            style="@style/MenuButton"
+            android:drawableStart="@drawable/menu_settings"
             android:text="@string/settings_title" />
-    </LinearLayout>
-
-    <TextView
-        android:id="@+id/activity"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:ellipsize="end"
-        android:maxLines="1"
-        android:paddingHorizontal="40dp"
-        android:paddingBottom="8dp"
-        android:textColor="@color/text_dim"
-        android:textSize="15sp" />
-
-    <TextView
-        android:id="@+id/message"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:paddingHorizontal="40dp"
-        android:paddingVertical="8dp"
-        android:textColor="@color/error"
-        android:textSize="18sp"
-        android:visibility="gone" />
-
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/alerts"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:clipToPadding="false"
-        android:paddingHorizontal="36dp"
-        android:paddingBottom="8dp"
-        android:visibility="gone" />
-
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/grid"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:clipToPadding="false"
-        android:paddingHorizontal="36dp"
-        android:paddingBottom="24dp" />
-</LinearLayout>
+    </dev.philmos.frigatetotv.SideMenu>
+</FrameLayout>
