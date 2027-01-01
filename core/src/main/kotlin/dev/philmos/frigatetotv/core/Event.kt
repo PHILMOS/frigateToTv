@@ -128,6 +128,9 @@ object EventTime {
     fun stamp(seconds: Double, zone: TimeZone = TimeZone.getDefault()): String =
         format("${words.fullDate} HH:mm", seconds, zone)
 
+    /** « 14:30 ». */
+    fun hour(seconds: Double, zone: TimeZone = TimeZone.getDefault()): String = format("HH:mm", seconds, zone)
+
     private fun format(pattern: String, seconds: Double, zone: TimeZone) =
         SimpleDateFormat(pattern, Language.current.locale).also { it.timeZone = zone }.format(Date((seconds * 1000).toLong()))
 

@@ -142,6 +142,33 @@ async def recordings(request):
     ])
 
 
+async def motion(request):
+    """Du mouvement par vagues, sur 30 secondes à la fois."""
+    after, before = float(request.query["after"]), min(float(request.query["before"]), time.time())
+    first = int(max(after, START - 2 * 86400) // 30 * 30)
+    return web.json_response([
+        {"start_time": t, "motion": float(max(0, (t // 30 * 37) % 100 - 100 * (t // 600 % 3))), "camera": request.query["cameras"]}
+        for t in range(first, int(before), 30)
+    ])
+
+
+async def previews(request):
+    """Une vidéo par heure finie : toujours la même, d'une image toutes les 30 secondes."""
+    m = request.match_info
+    after, before = max(float(m["start"]), START - 2 * 86400), min(float(m["end"]), time.time() // 3600 * 3600)
+    hours = range(int(after // 3600 * 3600), int(before), 3600)
+    if not hours:
+        return web.json_response({"success": False, "message": "No previews found."}, status=404)
+    return web.json_response([{"camera": m["camera"], "src": f"/clips/previews/{m['camera']}/{t}.0-{t + 3600}.0.mp4",
+                               "type": "video/mp4", "start": float(t), "end": t + 3600.0} for t in hours])
+
+
+async def preview_frames(request):
+    m = request.match_info
+    first = int(max(float(m["start"]), time.time() // 3600 * 3600))
+    return web.json_response([f"preview_{m['camera']}-{t}.0.webp" for t in range(first, int(min(float(m["end"]), time.time())), 30)])
+
+
 EXPORTS = []
 
 
@@ -184,6 +211,10 @@ def make_clip():
         "-t", "10", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-g", "15", "-c:a", "aac",
         "-f", "hls", "-hls_time", "10", "-hls_playlist_type", "vod", "-hls_segment_type", "fmp4",
         "-master_pl_name", "master.m3u8", f"{CLIP.name}/index.m3u8",
+    ], check=True)
+    subprocess.run([
+        "ffmpeg", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc=size=320x180:rate=1/30", "-t", "3600",
+        "-c:v", "libx264", "-g", "40", "-bf", "0", "-pix_fmt", "yuv420p", "-movflags", "+faststart", f"{CLIP.name}/preview.mp4",
     ], check=True)
 
 
@@ -233,6 +264,11 @@ app.add_routes([
     web.get("/api/events/{name}/{file}", event_image),
     web.get("/api/review", review),
     web.post("/api/reviews/viewed", viewed),
+    web.get("/api/review/activity/motion", motion),
+    web.get("/api/preview/{name}/thumbnail.webp", event_image),
+    web.get("/api/preview/{camera}/start/{start}/end/{end}", previews),
+    web.get("/api/preview/{camera}/start/{start}/end/{end}/frames", preview_frames),
+    web.get("/clips/previews/{camera}/{name}", lambda _: web.FileResponse(f"{CLIP.name}/preview.mp4")),
     web.get("/api/{camera}/recordings", recordings),
     web.get("/clips/review/{name}", event_image),
     web.post("/api/export/{camera}/start/{start}/end/{end}", export),

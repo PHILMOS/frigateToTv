@@ -120,6 +120,31 @@ class FrigateClient(val baseUrl: HttpUrl, val http: OkHttpClient) {
     fun activities(camera: Camera, from: Double, to: Double): List<Event> =
         read(review(from, listOf(camera)).addQueryParameter("before", seconds(to)).build(), EventParser::alerts)
 
+    /** Le mouvement d'une caméra entre deux heures, dans l'ordre. */
+    fun motion(camera: String, from: Double, to: Double): List<Motion> = read(
+        baseUrl.newBuilder().addPathSegments("api/review/activity/motion")
+            .addQueryParameter("cameras", camera)
+            .addQueryParameter("after", seconds(from))
+            .addQueryParameter("before", seconds(to))
+            .addQueryParameter("scale", Motion.SCALE_S.toString())
+            .build(),
+        Motion::parse,
+    )
+
+    /** Les vidéos d'aperçu d'une caméra entre deux heures. Il n'y en a pas pour l'heure en cours : voir [previewFrames]. */
+    fun previews(camera: String, from: Double, to: Double): List<Preview> =
+        // Frigate répond 404 quand il n'en a aucune.
+        read(preview(camera, from, to).build(), none = "[]", Preview::clips)
+
+    /** Les images d'aperçu pas encore réunies en vidéo. */
+    fun previewFrames(camera: String, from: Double, to: Double): List<Preview> =
+        read(preview(camera, from, to).addPathSegment("frames").build(), none = "[]", Preview::frames)
+
+    private fun preview(camera: String, from: Double, to: Double) = baseUrl.newBuilder()
+        .addPathSegments("api/preview").addPathSegment(camera)
+        .addPathSegment("start").addPathSegment(seconds(from))
+        .addPathSegment("end").addPathSegment(seconds(to))
+
     /** Toutes les alertes d'une journée. [cameras] vaut null pour toutes les caméras. */
     fun dayAlerts(day: Day, cameras: List<Camera>? = null): List<Event> = read(
         review(day.start, cameras).addQueryParameter("severity", "alert").addQueryParameter("before", seconds(day.end)).build(),
@@ -227,14 +252,18 @@ class FrigateClient(val baseUrl: HttpUrl, val http: OkHttpClient) {
 
     private fun seconds(value: Double) = String.format(Locale.ROOT, "%.6f", value)
 
-    private fun <T> read(url: HttpUrl, parse: (String) -> T): T = try {
-        parse(String(get(url)))
+    private fun <T> read(url: HttpUrl, parse: (String) -> T): T = read(url, none = null, parse)
+
+    /** [none] remplace une réponse 404. */
+    private fun <T> read(url: HttpUrl, none: String?, parse: (String) -> T): T = try {
+        parse(get(url, none?.toByteArray()).decodeToString())
     } catch (e: JSONException) {
         throw IOException(e)
     }
 
-    private fun get(url: HttpUrl): ByteArray =
+    private fun get(url: HttpUrl, none: ByteArray? = null): ByteArray =
         http.newCall(Request.Builder().url(url).build()).execute().use { response ->
+            if (response.code == 404 && none != null) return none
             if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
             response.body!!.bytes()
         }

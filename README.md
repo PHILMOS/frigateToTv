@@ -61,9 +61,14 @@ If you have just used the remote, or are watching a recording, you only get the 
 
 ![The Front door camera in replay, with the timeline of the day and the options](docs/captures/en/revoir.jpg)
 
-*Replay* goes back in time through the recordings. The timeline shows the day's alerts: down and up jump from one
-to the next, left and right move by 30 seconds. Hold OK to change the speed, keep the video in Frigate, zoom or
-mute the sound.
+*Replay* goes back in time through the recordings. The hours scroll under the playback time, with the motion as bars and
+the alerts in yellow, and the line below shows the whole day.
+
+![The timeline in replay, with a small preview picture above it](docs/captures/en/frise.jpg)
+
+Left and right move along the timeline, with a preview of what the camera saw. Hold the key to go faster: the timeline
+then shows 4 hours instead of one. Down and up jump from one alert to the next. Hold OK to change the speed, keep the
+video in Frigate, zoom or mute the sound.
 
 ### All events
 
@@ -122,7 +127,7 @@ any picture. Enter it with the arrows and OK, or with the number keys of the rem
 - Announces new alerts with a banner while the app is open, or opens the camera in full screen for a moment.
 - Shows the state of the system: cameras offline, disk space and load of Frigate.
 - Lets you sort the cameras, or hide them on this TV.
-- Goes back in time on a camera through Frigate's recordings, with a timeline of the day's alerts.
+- Goes back in time on a camera through Frigate's recordings, with a scrolling timeline of the alerts and the motion, and a preview picture while you move.
 - Plays recordings in slow motion or up to 8 times faster.
 - Keeps a video in Frigate's *Export* page, safe from automatic deletion, and plays it back.
 - Zooms in on part of the picture, live or in recordings.
@@ -283,6 +288,7 @@ restart Frigate after changing them.
 | *Picture only, no video recording* | Frigate has not kept a video for this event. Enable `record` for this camera. |
 | *Recording unavailable* | The event may be too recent: try again a minute later. If it is old, Frigate may already have deleted it. Also check that the video plays in Frigate. |
 | *Nothing recorded at this time* | Frigate was not recording at that time, or has deleted the recording. To replay everything, set Frigate to continuous recording, and increase the retention period if your disk allows it. |
+| No preview picture or no motion bars in *Replay* | Frigate has none for that time: recording was off, or the data was deleted. Replay still works without them. |
 | *Events unavailable* | Check that Frigate is version 0.14 or later, and that it responds. |
 | *No alert that day* in the day summary, or some visits are missing | The summary counts Frigate's *alerts*, not mere *detections*. Choose what creates an alert in Frigate, with `review.alerts.labels`. Alerts are deleted along with their recordings. |
 | Forgotten PIN code | In the TV settings, clear the data of Frigate TV. You will have to enter the address and the settings again. |
