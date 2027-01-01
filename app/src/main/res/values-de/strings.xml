@@ -46,10 +46,8 @@
         <item quantity="one">" (%1$d neu)"</item>
         <item quantity="other">" (%1$d neu)"</item>
     </plurals>
-    <string name="alerts_hide">▲ Alarme</string>
-    <string name="alerts_show">▼ Alarme</string>
-    <string name="alerts_hide_description">Alarme ausblenden</string>
-    <string name="alerts_show_description">Alarme einblenden</string>
+    <string name="alerts_hide">Alarme ausblenden</string>
+    <string name="alerts_show">Alarme einblenden</string>
     <string name="unseen">Neu</string>
 
     <string name="events_title">Ereignisse</string>
@@ -195,8 +193,8 @@
     <string name="certificate_changed_help">Das ist normal, wenn Sie Frigate gerade aktualisiert oder neu installiert haben. Andernfalls antwortet vielleicht ein anderes Gerät an seiner Stelle: Brechen Sie ab. Ihr Passwort wird nur gesendet, wenn Sie akzeptieren.\n\nSHA-256-Fingerabdruck:\n%1$s</string>
     <string name="certificate_accept">Akzeptieren</string>
     <plurals name="summary_button">
-        <item quantity="one">▶ %1$d neu</item>
-        <item quantity="other">▶ %1$d neu</item>
+        <item quantity="one">%1$d neuer Alarm</item>
+        <item quantity="other">%1$d neue Alarme</item>
     </plurals>
     <string name="summary_description">Ungesehene Alarme nacheinander ansehen</string>
     <string name="summary_help">◀ ▶ 5 Sekunden   ·   ▼ ▲ Alarme   ·   OK Pause, halten: Optionen</string>

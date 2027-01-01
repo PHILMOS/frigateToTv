@@ -179,6 +179,7 @@ abstract class ReadmeScreens(language: String, cameraNames: List<String>) {
         val used = dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, key))
         dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, key))
         val direction = when (key) {
+            KeyEvent.KEYCODE_DPAD_LEFT -> View.FOCUS_LEFT
             KeyEvent.KEYCODE_DPAD_RIGHT -> View.FOCUS_RIGHT
             KeyEvent.KEYCODE_DPAD_UP -> View.FOCUS_UP
             KeyEvent.KEYCODE_DPAD_DOWN -> View.FOCUS_DOWN
@@ -224,6 +225,9 @@ abstract class ReadmeScreens(language: String, cameraNames: List<String>) {
         waitFor("alertes") { screen.list(R.id.alerts).childCount > 3 }
         settle()
         screen.capture("mosaique")
+        screen.press(KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_DOWN)
+        screen.capture("menu")
+        screen.press(KeyEvent.KEYCODE_DPAD_RIGHT)
         visitor = true
         waitFor("bandeau", stepMs = 100) { screen.findViewById<View>(R.id.label) != null }
         screen.capture("alerte")

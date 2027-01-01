@@ -19,6 +19,20 @@
         <item name="android:focusable">true</item>
         <item name="android:clickable">true</item>
     </style>
+    <!-- Replié, le menu ne laisse la place que de l'icône : le nom est coupé. -->
+    <style name="MenuButton" parent="HeaderButton">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">44dp</item>
+        <item name="android:layout_marginTop">4dp</item>
+        <item name="android:background">@drawable/menu_background</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="android:drawablePadding">16dp</item>
+        <item name="android:drawableTint">@color/button_text</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:ellipsize">none</item>
+    </style>
     <style name="FilterButton" parent="HeaderButton">
         <item name="android:layout_marginEnd">12dp</item>
         <item name="android:maxWidth">240dp</item>

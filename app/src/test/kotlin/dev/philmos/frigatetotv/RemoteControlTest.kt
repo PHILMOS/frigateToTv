@@ -45,6 +45,9 @@ private val HISTORY = ((8 downTo 1).map { 90 + it to "9.$it" } + (1 to "0.9")).j
     """{"versionCode":$code,"versionName":"$name","notes":"A change with a sentence long enough to take most of a line on the television."}"""
 }
 
+/** Le menu de la mosaïque, de haut en bas. */
+private val MENU = listOf(R.id.summary, R.id.open_events, R.id.open_day, R.id.multi, R.id.tour, R.id.toggle_alerts, R.id.update, R.id.open_status, R.id.settings)
+
 /** Parcourt les écrans touche par touche, face à un faux Frigate. La vidéo elle-même n'est pas décodée ici. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -246,15 +249,16 @@ class RemoteControlTest {
         assertEquals("40 activités en 2 jours, dont 14 alertes (3 nouvelles)", screen.text(R.id.activity))
         screen.press(KeyEvent.KEYCODE_DPAD_UP)
         assertNotNull("haut mène aux alertes", alerts.focused())
-        screen.press(*IntArray(12) { KeyEvent.KEYCODE_DPAD_LEFT }, KeyEvent.KEYCODE_DPAD_RIGHT)
+        repeat(12) { if (alerts.focused() != 0) screen.press(KeyEvent.KEYCODE_DPAD_LEFT) }
+        screen.press(KeyEvent.KEYCODE_DPAD_RIGHT)
         assertEquals(1, alerts.focused())
         screen.capture("mosaique")
         screen.press(KeyEvent.KEYCODE_DPAD_CENTER)
         val clip = shadowOf(screen).nextStartedActivity
         assertTrue(clip.getStringExtra("clip")!!.contains("/vod/cam4/start/"))
         screen.press(KeyEvent.KEYCODE_DPAD_UP)
-        assertTrue(screen.window.decorView.findFocus()!!.id in listOf(R.id.summary, R.id.update, R.id.toggle_alerts, R.id.open_events, R.id.multi, R.id.settings))
-        screen.press(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN)
+        assertNotNull("haut ne mène pas au menu", alerts.focused())
+        screen.press(KeyEvent.KEYCODE_DPAD_DOWN)
         assertNotNull(grid.focused())
         controller.close()
     }
@@ -983,13 +987,16 @@ class RemoteControlTest {
         val alerts = screen.list(R.id.alerts)
         val button = screen.findViewById<TextView>(R.id.toggle_alerts)
         waitFor("alertes") { alerts.childCount > 0 }
+        alerts.getChildAt(0).requestFocus()
         button.requestFocus()
+        assertEquals("Masquer les alertes", button.text.toString())
         screen.press(KeyEvent.KEYCODE_DPAD_CENTER)
         assertEquals(View.GONE, alerts.visibility)
+        assertEquals("Afficher les alertes", button.text.toString())
         assertTrue("le bouton garde la télécommande", button.isFocused)
+        screen.press(KeyEvent.KEYCODE_DPAD_RIGHT)
         screen.capture("mosaique-sans-alertes")
-        screen.press(KeyEvent.KEYCODE_DPAD_DOWN)
-        assertNotNull("bas mène aux caméras", screen.list(R.id.grid).focused())
+        assertNotNull("la bande n'est plus là : droite mène aux caméras", screen.list(R.id.grid).focused())
         controller.close()
 
         val again = openGrid()
@@ -1018,7 +1025,7 @@ class RemoteControlTest {
         val grid = openGrid()
         val button = grid.get().findViewById<TextView>(R.id.summary)
         waitFor("bouton") { button.visibility == View.VISIBLE }
-        assertEquals("▶ 3 nouvelles", button.text.toString())
+        assertEquals("3 nouvelles alertes", button.text.toString())
         grid.get().capture("mosaique-resume")
         button.requestFocus()
         grid.get().press(KeyEvent.KEYCODE_DPAD_CENTER)
@@ -1052,9 +1059,86 @@ class RemoteControlTest {
         clip.close()
 
         grid.start().resume()
+        button.requestFocus()
         waitFor("plus rien à voir") { button.visibility == View.GONE }
-        assertTrue("le focus reste dans la barre", grid.get().findViewById<View>(R.id.open_events).isFocused)
+        assertTrue("la télécommande reste dans le menu", grid.get().findViewById<View>(R.id.open_events).isFocused)
         grid.close()
+    }
+
+    @Test fun theMenuOpensOnTheLeft() {
+        app.allCameras = emptyList()
+        val controller = openGrid()
+        val screen = controller.get()
+        val grid = screen.list(R.id.grid)
+        val menu = screen.findViewById<View>(R.id.menu)
+        fun focus() = screen.window.decorView.findFocus()?.id
+        assertFalse("replié pendant le chargement", menu.hasFocus())
+        waitFor("tout le menu") { grid.focused() == 0 && MENU.all { screen.findViewById<View>(it).visibility == View.VISIBLE } }
+        settle()
+        val closed = menu.width
+        val tile = grid.getChildAt(0).width
+        screen.press(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT)
+        val camera = grid.focused()!!
+        screen.press(KeyEvent.KEYCODE_DPAD_LEFT)
+        assertEquals("d'abord la caméra de gauche", camera - 1, grid.focused())
+        screen.press(KeyEvent.KEYCODE_DPAD_LEFT)
+        assertEquals(R.id.summary, focus())
+        assertTrue("ouvert", menu.width > closed * 2)
+        assertEquals("les caméras ne bougent pas", tile, grid.getChildAt(0).width)
+        screen.press(KeyEvent.KEYCODE_DPAD_LEFT)
+        assertEquals(R.id.summary, focus())
+
+        // Toutes les entrées, dans l'ordre, puis on revient à la première.
+        val order = MENU.map { focus().also { screen.press(KeyEvent.KEYCODE_DPAD_DOWN) } }
+        assertEquals(MENU, order)
+        assertEquals(R.id.summary, focus())
+        screen.press(KeyEvent.KEYCODE_DPAD_UP)
+        assertEquals("haut mène tout de suite aux réglages", R.id.settings, focus())
+
+        screen.press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        assertEquals("retour à la même caméra", camera - 1, grid.focused())
+        assertEquals("replié", closed, menu.width)
+        screen.press(KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_BACK)
+        assertEquals(camera - 1, grid.focused())
+        assertFalse("retour ne quitte que le menu", screen.isFinishing)
+
+        // Chaque entrée ouvre son écran, et le menu est replié au retour.
+        val opens = mapOf(
+            R.id.open_events to EventsActivity::class, R.id.open_day to DaySummaryActivity::class, R.id.multi to MultiActivity::class,
+            R.id.tour to PlayerActivity::class, R.id.update to UpdateActivity::class, R.id.open_status to StatusActivity::class,
+            R.id.settings to SettingsActivity::class,
+        )
+        for ((id, activity) in opens) {
+            screen.press(KeyEvent.KEYCODE_DPAD_LEFT, *IntArray(MENU.indexOf(id)) { KeyEvent.KEYCODE_DPAD_DOWN }, KeyEvent.KEYCODE_DPAD_CENTER)
+            val opened = shadowOf(screen).nextStartedActivity
+            assertEquals(activity.java.name, opened.component!!.className)
+            assertEquals(id == R.id.tour, opened.getBooleanExtra(PlayerActivity.EXTRA_TOUR, false))
+            assertEquals(closed, menu.width)
+            assertEquals(camera - 1, grid.focused())
+        }
+
+        // Depuis la bande des alertes aussi, et on y revient.
+        while (screen.list(R.id.alerts).focused() == null) screen.press(KeyEvent.KEYCODE_DPAD_UP)
+        repeat(12) { if (!menu.hasFocus()) screen.press(KeyEvent.KEYCODE_DPAD_LEFT) }
+        assertTrue(menu.hasFocus())
+        screen.press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        assertEquals(0, screen.list(R.id.alerts).focused())
+        // Tout en bas, le menu ne s'ouvre pas non plus.
+        repeat(12) { screen.press(KeyEvent.KEYCODE_DPAD_DOWN) }
+        assertNotNull(grid.focused())
+        controller.close()
+    }
+
+    @Test fun nineCamerasFitUnderHiddenAlerts() {
+        app.alertsInGrid = false
+        app.allCameras = (1..9).map { Camera("cam$it", "Caméra $it", 0, emptyList()) }
+        val controller = Robolectric.buildActivity(GridActivity::class.java).create().start().visible()
+        val grid = controller.get().list(R.id.grid)
+        grid.measure(View.MeasureSpec.makeMeasureSpec(grid.width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(grid.height, View.MeasureSpec.EXACTLY))
+        val last = grid.findViewHolderForAdapterPosition(8)
+        assertNotNull(last)
+        assertTrue("la troisième ligne est entière", last!!.itemView.bottom <= grid.height)
+        controller.close()
     }
 
     @Test fun everyButtonOfTheGridFitsInEveryLanguage() {
@@ -1062,15 +1146,17 @@ class RemoteControlTest {
             app.language = language
             val grid = openGrid()
             val screen = grid.get()
-            val buttons = listOf(R.id.summary, R.id.update, R.id.toggle_alerts, R.id.open_events, R.id.multi, R.id.settings)
-                .map { screen.findViewById<TextView>(it) }
+            val buttons = MENU.map { screen.findViewById<TextView>(it) }
             waitFor("tous les boutons") { buttons.all { it.visibility == View.VISIBLE } }
             settle()
-            screen.capture("barre-${language.code}")
-            val title = screen.findViewById<TextView>(R.id.title)
-            val right = (title.parent as View).let { it.width - it.paddingRight }
-            val problems = buttons.filter { it.right > right || it.layout.getEllipsisCount(0) > 0 || it.lineCount > 1 }.map { it.text } +
-                listOf(title).filter { it.layout.getEllipsisCount(0) > 0 }.map { it.text }
+            buttons.first().requestFocus()
+            settle()
+            screen.capture("menu-${language.code}")
+            val menu = screen.findViewById<View>(R.id.menu)
+            val header = listOf<TextView>(screen.findViewById(R.id.title), screen.findViewById(R.id.activity))
+            val problems = buttons.filter {
+                it.bottom > menu.height || it.layout.getLineWidth(0) > it.width - it.compoundPaddingLeft - it.compoundPaddingRight + 1
+            }.map { it.text } + header.filter { it.layout.getEllipsisCount(0) > 0 }.map { it.text }
             grid.close()
             if (problems.isEmpty()) null else "$language $problems"
         }

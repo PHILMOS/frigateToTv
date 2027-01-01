@@ -24,10 +24,21 @@ choisir une autre.
 
 C'est l'écran de départ, montré ci-dessus. Les flèches choisissent une caméra et OK l'ouvre en plein écran. En haut, l'application
 compte les activités des 2 derniers jours et montre les 10 dernières alertes. Celles que vous n'avez pas encore
-regardées portent la mention « Nouveau ». Le bouton « Alertes » masque ou affiche cette bande.
+regardées portent la mention « Nouveau ».
 
-Le bouton « ▶ 3 nouvelles » lit à la suite toutes les alertes non vues de ces 2 jours, en commençant par la plus ancienne.
-Il n'apparaît que s'il y en a.
+### Le menu à gauche
+
+![Le menu ouvert par-dessus la mosaïque](docs/captures/fr/menu.jpg)
+
+À gauche de la mosaïque, une fine colonne d'icônes reste toujours visible. La flèche gauche, depuis la première caméra d'une
+ligne, l'ouvre avec les noms. Droite ou Retour le referment, et vous revenez à la caméra où vous étiez.
+
+Le menu mène aux événements, au résumé de la journée, à la multi-vue, à la ronde, à l'état du système et aux réglages.
+« Masquer les alertes » retire la bande du haut, pour laisser plus de place aux caméras. Deux boutons dorés
+n'apparaissent qu'en cas de besoin :
+
+- « 3 nouvelles alertes » lit à la suite toutes les alertes non vues de ces 2 jours, en commençant par la plus ancienne ;
+- « Mettre à jour » annonce une nouvelle version de l'application.
 
 ### Une caméra en plein écran
 
@@ -66,7 +77,7 @@ non vues ou aux vidéos gardées.
 
 ![Les alertes d'une journée, par caméra et par heure, avec les images de l'heure choisie](docs/captures/fr/resume.jpg)
 
-Dans *Événements*, le bouton *Résumé de la journée* compte les alertes de chaque caméra, heure par heure : plus la case est
+*Résumé de la journée*, dans le menu ou dans *Événements*, compte les alertes de chaque caméra, heure par heure : plus la case est
 claire, plus il y en a eu. Haut et bas changent de caméra, gauche et droite vont d'une heure à l'autre, et les images
 s'affichent en dessous. OK y mène, puis OK lit l'enregistrement. Le bouton en haut à droite change de jour, jusqu'à
 14 jours en arrière.
@@ -90,7 +101,7 @@ droite la masquent sur cette télévision ou l'affichent à nouveau. L'ordre vau
 
 ![L'état du système, avec une caméra hors ligne, le disque des enregistrements et la charge de Frigate](docs/captures/fr/etat-systeme.jpg)
 
-Réglages > État du système montre les caméras hors ligne, la place qui reste pour les enregistrements et la charge du serveur
+*État du système*, dans le menu ou dans les réglages, montre les caméras hors ligne, la place qui reste pour les enregistrements et la charge du serveur
 Frigate. OK sur une caméra l'ouvre.
 
 ### Protéger l'application par un code PIN
@@ -161,7 +172,10 @@ l'application utilise alors le port 8971. Voir [Frigate avec un mot de passe](#f
 | Adresse | OK | Se connecter |
 | Mosaïque | Flèches | Choisir une caméra, défiler |
 | Mosaïque | OK | Ouvrir la caméra en plein écran |
-| Mosaïque | Haut depuis la première ligne | Dernières alertes, puis boutons « ▶ nouvelles » (lit à la suite les alertes non vues), « Alertes » (affiche ou masque leur bande), « Événements », « Multi-vue » et « Réglages » |
+| Mosaïque | Haut depuis la première ligne | Dernières alertes |
+| Mosaïque, alertes | Gauche depuis la première image | Ouvrir le menu |
+| Menu | Haut, bas, OK | Choisir, ouvrir. Haut depuis le premier bouton mène au dernier, « Réglages » |
+| Menu | Droite, retour | Fermer le menu |
 | Alertes | OK | Lire l'enregistrement |
 | Bandeau d'une nouvelle alerte | OK, retour | Ouvrir la caméra, fermer le bandeau |
 | Caméra ouverte par une alerte | Flèches ou OK, retour | Rester sur la caméra, revenir à l'écran précédent |
@@ -292,7 +306,7 @@ redémarrez Frigate après les avoir changés.
 | La télévision refuse les applications inconnues | Dans ses paramètres, autorisez les sources inconnues pour l'application qui ouvre l'APK, ou pour Frigate TV si vous mettez à jour depuis ses réglages. |
 | « GitHub ne répond pas » | La mise à jour demande Internet. Vérifiez la connexion de la télévision, puis réessayez. |
 | « L'installation a échoué », ou un conflit avec la version installée | Réessayez, et libérez de la place sur la télévision s'il en manque. Si la version installée a été compilée avec une autre clé, désinstallez-la d'abord : l'adresse et les réglages seront à refaire. |
-| L'application n'est pas dans la bonne langue | Ouvrez Réglages, le dernier bouton en haut à droite de la mosaïque, puis la ligne qui contient *Language*. Réglages s'appelle *Settings* en anglais, *Einstellungen* en allemand, *Ajustes* en espagnol, *Impostazioni* en italien et *Instellingen* en néerlandais. |
+| L'application n'est pas dans la bonne langue | Ouvrez Réglages, la dernière icône du menu à gauche de la mosaïque, puis la ligne qui contient *Language*. Réglages s'appelle *Settings* en anglais, *Einstellungen* en allemand, *Ajustes* en espagnol, *Impostazioni* en italien et *Instellingen* en néerlandais. |
 | Une traduction sonne mal | L'allemand, l'espagnol, l'italien et le néerlandais n'ont pas encore été relus par des personnes dont c'est la langue. [Ouvrez un ticket](https://github.com/PHILMOS/frigateToTv/issues) avec l'écran et le texte que vous proposez. |
 | Une nouvelle version n'est pas proposée | L'application cherche toutes les 6 heures. Ouvrez Réglages > Version pour chercher tout de suite. |
 

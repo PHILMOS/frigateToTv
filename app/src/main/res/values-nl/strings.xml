@@ -46,10 +46,8 @@
         <item quantity="one">" (%1$d nieuw)"</item>
         <item quantity="other">" (%1$d nieuw)"</item>
     </plurals>
-    <string name="alerts_hide">▲ Meldingen</string>
-    <string name="alerts_show">▼ Meldingen</string>
-    <string name="alerts_hide_description">Meldingen verbergen</string>
-    <string name="alerts_show_description">Meldingen tonen</string>
+    <string name="alerts_hide">Meldingen verbergen</string>
+    <string name="alerts_show">Meldingen tonen</string>
     <string name="unseen">Nieuw</string>
 
     <string name="events_title">Gebeurtenissen</string>
@@ -195,8 +193,8 @@
     <string name="certificate_changed_help">Dat is normaal als je Frigate net hebt bijgewerkt of opnieuw geïnstalleerd. Anders antwoordt er misschien een ander apparaat in zijn plaats: annuleer. Je wachtwoord wordt alleen verstuurd als je accepteert.\n\nSHA-256-vingerafdruk:\n%1$s</string>
     <string name="certificate_accept">Accepteren</string>
     <plurals name="summary_button">
-        <item quantity="one">▶ %1$d nieuw</item>
-        <item quantity="other">▶ %1$d nieuw</item>
+        <item quantity="one">%1$d nieuwe melding</item>
+        <item quantity="other">%1$d nieuwe meldingen</item>
     </plurals>
     <string name="summary_description">Ongeziene meldingen na elkaar bekijken</string>
     <string name="summary_help">◀ ▶ 5 seconden   ·   ▼ ▲ meldingen   ·   OK pauze, vasthouden: opties</string>
