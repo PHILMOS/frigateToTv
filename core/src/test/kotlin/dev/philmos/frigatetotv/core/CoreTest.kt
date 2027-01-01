@@ -333,6 +333,37 @@ class CoreTest {
         assertEquals(0.5f, day.fraction(day.start + 45_000), 0.001f)
     }
 
+    @Test fun daySummary() {
+        val zone = TimeZone.getTimeZone("Europe/Madrid")
+        val day = Day.of(1_798_200_000.0, zone)
+        fun alert(camera: String, hour: Double, vararg labels: String) =
+            Event("$camera-$hour", camera, "", day.start + hour * 3600, null, true, "", labels = labels.toList(), isAlert = true)
+        val cameras = listOf(Camera("a", "A", 0, emptyList()), Camera("b", "B", 0, emptyList()))
+        val summary = DaySummary(day, cameras, listOf(
+            alert("a", 18.5, "person", "car"), alert("a", 18.1, "person"), alert("b", 7.0, "cat"), alert("b", 23.99, "person"),
+            alert("a", -0.1, "dog"), alert("a", 24.0, "dog"), alert("masquée", 12.0, "dog"),
+        ), zone)
+        assertEquals(listOf("b-7.0", "a-18.1", "a-18.5", "b-23.99"), summary.alerts.map { it.id })
+        assertEquals(listOf("a-18.1", "a-18.5"), summary.alerts("a", 18).map { it.id })
+        assertEquals(mapOf(7 to 1, 18 to 2, 23 to 1), summary.hours(null).withIndex().filter { it.value > 0 }.associate { it.index to it.value })
+        assertEquals(2, summary.busiest)
+        assertEquals("Personne" to 3, summary.objects().first())
+        assertEquals(0, DaySummary(day, emptyList(), emptyList(), zone).busiest)
+
+        val hours = summary.hours("b")
+        assertEquals(listOf(7, 23, 23), generateSequence(DaySummary.nextHour(hours, null, true)) { DaySummary.nextHour(hours, it, true) }.take(3).toList())
+        assertEquals(7, DaySummary.nextHour(hours, 23, false))
+        assertNull(DaySummary.nextHour(hours, 7, false))
+        assertNull(DaySummary.nextHour(hours, null, false))
+        assertNull(DaySummary.nextHour(summary.hours("vide"), null, true))
+
+        // En automne, l'heure de 2 h a lieu deux fois et la journée garde 24 colonnes.
+        val long = Day.of(1_792_900_000.0, zone)
+        assertEquals(25.0, (long.end - long.start) / 3600, 0.0)
+        val twice = listOf(2.5, 3.5, 24.5).map { Event("$it", "a", "", long.start + it * 3600, null, true, "") }
+        assertEquals(listOf(2 to 2, 23 to 1), DaySummary(long, cameras, twice, zone).hours("a").withIndex().filter { it.value > 0 }.map { it.index to it.value })
+    }
+
     @Test fun jumpsBetweenAlerts() {
         fun e(start: Double, alert: Boolean = true) = Event("$start", "c", "", start, start + 10, true, "", isAlert = alert)
         val list = listOf(e(300.0), e(250.0, alert = false), e(200.0), e(100.0))

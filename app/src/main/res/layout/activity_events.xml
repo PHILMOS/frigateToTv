@@ -26,6 +26,12 @@
             style="@style/HeaderButton"
             android:text="@string/mark_seen"
             android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/open_day"
+            style="@style/HeaderButton"
+            android:layout_marginStart="12dp"
+            android:text="@string/day_title" />
     </LinearLayout>
 
     <LinearLayout

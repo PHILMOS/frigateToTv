@@ -120,6 +120,12 @@ class FrigateClient(val baseUrl: HttpUrl, val http: OkHttpClient) {
     fun activities(camera: Camera, from: Double, to: Double): List<Event> =
         read(review(from, listOf(camera)).addQueryParameter("before", seconds(to)).build(), EventParser::alerts)
 
+    /** Toutes les alertes d'une journée. [cameras] vaut null pour toutes les caméras. */
+    fun dayAlerts(day: Day, cameras: List<Camera>? = null): List<Event> = read(
+        review(day.start, cameras).addQueryParameter("severity", "alert").addQueryParameter("before", seconds(day.end)).build(),
+        EventParser::alerts,
+    )
+
     /** Marque des alertes comme vues dans Frigate, comme le fait sa page « Review ». */
     fun markSeen(ids: List<String>) =
         post(baseUrl.newBuilder().addPathSegments("api/reviews/viewed").build(), JSONObject().put("ids", JSONArray(ids)))

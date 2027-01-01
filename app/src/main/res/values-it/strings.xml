@@ -234,4 +234,9 @@
     <string name="terabytes">%1$s TB</string>
     <string name="status_hours">%1$d h %2$d min</string>
     <string name="status_days">%1$d g %2$d h</string>
+    <string name="day_title">Riepilogo del giorno</string>
+    <string name="day_loading">Caricamento degli avvisi del giorno…</string>
+    <string name="day_none">Nessun avviso in quel giorno.</string>
+    <string name="day_help_hours">◀ ▶ ora   ·   OK immagini</string>
+    <string name="day_help_pictures">OK riproduci   ·   ▲ o Indietro ore</string>
 </resources>

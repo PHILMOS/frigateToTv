@@ -11,6 +11,7 @@ import android.view.View
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import androidx.test.platform.app.InstrumentationRegistry
+import dev.philmos.frigatetotv.core.Day
 import dev.philmos.frigatetotv.core.EventParser
 import dev.philmos.frigatetotv.core.FrigateClient
 import dev.philmos.frigatetotv.core.UpdateClient
@@ -74,6 +75,17 @@ abstract class ReadmeScreens(language: String, cameraNames: List<String>) {
         Triple("portail", "person", 655), Triple("terrasse", "person", 1130), Triple("garage", "person", 1300), Triple("salon", "person", 1420),
     )
 
+    /** La journée d'hier, pour son résumé : le lieu, l'objet et l'heure. */
+    private val busyDay = listOf(
+        "entree person" to listOf(8.1, 8.4, 12.5, 12.6, 16.7, 18.2, 18.3, 18.6, 18.9, 20.1), "entree package" to listOf(11.2),
+        "allee car" to listOf(7.7, 8.5, 12.3, 18.1, 18.4, 21.3), "allee person" to listOf(7.6, 18.5),
+        "jardin cat" to listOf(2.3, 5.8, 6.1, 14.2, 22.4, 22.7), "jardin dog" to listOf(9.3, 15.1, 15.4), "jardin person" to listOf(15.2, 16.1),
+        "terrasse person" to listOf(13.1, 13.5, 19.8), "terrasse cat" to listOf(5.5),
+        "garage car" to listOf(7.6, 18.4), "portail person" to listOf(8.0, 10.4, 18.1, 18.2), "portail car" to listOf(7.7, 18.4),
+        "rue car" to listOf(0.2, 7.1, 7.4, 7.9, 8.2, 8.6, 8.8, 12.1, 13.9, 17.2, 17.5, 17.7, 17.9, 18.0, 18.5, 23.1),
+        "rue person" to listOf(8.3, 17.4), "salon dog" to listOf(10.2, 14.6),
+    ).flatMap { (what, hours) -> hours.map { Triple(what.substringBefore(' '), what.substringAfter(' '), it) } }
+
     private fun event(i: Int): String {
         val (camera, label, minutes) = seen[i]
         val start = now - minutes * 60
@@ -109,6 +121,10 @@ abstract class ReadmeScreens(language: String, cameraNames: List<String>) {
                                 "gpu_usages":{"intel-vaapi":{"gpu":"7.0%"}},"service":{"uptime":1054800,"version":"0.18.4",
                                 "storage":{"/media/frigate/recordings":{"total":1907729.0,"used":1430796.0,"free":476933.0}}}}""")
                     path == "/api/events" -> MockResponse().setBody(seen.indices.filter(::shown).joinToString(",", "[", "]", transform = ::event))
+                    path == "/api/review" && url.queryParameter("severity") == "alert" && url.queryParameter("limit") == null ->
+                        MockResponse().setBody(busyDay.withIndex().joinToString(",", "[", "]") { (i, it) ->
+                            review(it.first, it.second, Day.ago(1).start + it.third * 3600, i + 10)
+                        })
                     path == "/api/review" -> {
                         val found = seen.indices.filter(::shown).take(url.queryParameter("limit")?.toInt() ?: seen.size)
                             .map { review(seen[it].first, seen[it].second, now - seen[it].third * 60, it) }
@@ -237,6 +253,17 @@ abstract class ReadmeScreens(language: String, cameraNames: List<String>) {
         waitFor("événements") { screen.list(R.id.events).childCount > 5 }
         screen.press(KeyEvent.KEYCODE_DPAD_DOWN)
         screen.capture("evenements")
+    }
+
+    @Test fun day() {
+        val screen = open<DaySummaryActivity>()
+        // Hier, pour une journée entière quelle que soit l'heure.
+        screen.findViewById<View>(R.id.day).performClick()
+        shadowOf(org.robolectric.shadows.ShadowDialog.getLatestDialog() as android.app.AlertDialog).clickOnItem(1)
+        waitFor("tableau") { screen.list(R.id.rows).hasFocus() }
+        screen.press(KeyEvent.KEYCODE_DPAD_DOWN)
+        screen.press(*IntArray(5) { KeyEvent.KEYCODE_DPAD_RIGHT })
+        screen.capture("resume")
     }
 
     @Test fun status() {

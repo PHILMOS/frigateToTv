@@ -8,5 +8,9 @@
     <color name="on_focus">#1A1300</color>
     <color name="error">#FF9B85</color>
     <color name="detection">#5F7078</color>
+    <!-- Du peu au beaucoup, jusqu'à « focus ». -->
+    <color name="level_1">#4A3D22</color>
+    <color name="level_2">#7A6029</color>
+    <color name="level_3">#BD9138</color>
     <color name="scrim">#B30E1316</color>
 </resources>

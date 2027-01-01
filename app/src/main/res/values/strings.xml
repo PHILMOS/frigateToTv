@@ -228,4 +228,9 @@
     <string name="terabytes">%1$s TB</string>
     <string name="status_hours">%1$d h %2$d min</string>
     <string name="status_days">%1$d days %2$d h</string>
+    <string name="day_title">Day summary</string>
+    <string name="day_loading">Loading the alerts of the day…</string>
+    <string name="day_none">No alert that day.</string>
+    <string name="day_help_hours">◀ ▶ hour   ·   OK pictures</string>
+    <string name="day_help_pictures">OK play   ·   ▲ or Back hours</string>
 </resources>
