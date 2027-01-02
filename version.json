@@ -1,8 +1,13 @@
 {
-  "versionCode": 23,
-  "versionName": "1.21",
-  "notes": "Replay has a real timeline: the hours scroll with the motion and the alerts, and a preview picture follows you while you move with left and right. Hold the key to go faster and see 4 hours at once.",
+  "versionCode": 24,
+  "versionName": "1.22",
+  "notes": "Control Frigate from the TV. Open a camera and press OK: Mark keeps what is happening now as a 60-second alert, and Controls turns its detection or recording off and on. System status can restart Frigate, after a confirmation.",
   "history": [
+    {
+      "versionCode": 23,
+      "versionName": "1.21",
+      "notes": "Replay has a real timeline: the hours scroll with the motion and the alerts, and a preview picture follows you while you move with left and right. Hold the key to go faster and see 4 hours at once."
+    },
     {
       "versionCode": 22,
       "versionName": "1.20",
