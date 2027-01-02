@@ -45,7 +45,14 @@ removes the strip at the top, to leave more room for the cameras. Two golden but
 ![The Garden camera live, with its buttons and recent events](docs/captures/en/camera.jpg)
 
 Left and right move from one camera to the next. OK opens the buttons: *Replay*, *Zoom*, *Tour* (cycles through
-the cameras) and sound. Down leads to this camera's recent events, and OK plays their recording.
+the cameras), sound, *Mark* and *Controls*. Down leads to this camera's recent events, and OK plays their recording.
+
+*Mark* keeps what is happening now: Frigate creates an alert that starts a few seconds earlier and lasts 60 seconds. You
+find it among the alerts as *Marked moment*, and Frigate keeps it as long as the others. To keep it for good, open it,
+hold OK and choose *Keep*.
+
+*Controls* turns detection or recording off and on for this camera. This changes Frigate itself, for everyone. While
+something is off, the tile of the camera says so in the grid.
 
 ### An alert comes in
 
@@ -105,7 +112,7 @@ hide it on this TV or show it again. The order applies to the grid, the multi-vi
 ![The system status, with one camera offline, the recording disk and the load of Frigate](docs/captures/en/etat-systeme.jpg)
 
 *System status*, in the menu or in the settings, shows which cameras are offline, the space left for recordings, and how busy the Frigate server is.
-OK on a camera opens it.
+OK on a camera opens it. *Restart Frigate*, at the top right, asks you to confirm first: live video and recording stop for about a minute.
 
 ### Protect the app with a PIN code
 
@@ -127,6 +134,7 @@ any picture. Enter it with the arrows and OK, or with the number keys of the rem
 - Shows a camera's recent events when you open it, and plays their recording.
 - Announces new alerts with a banner while the app is open, or opens the camera in full screen for a moment.
 - Shows the state of the system: cameras offline, disk space and load of Frigate.
+- Turns the detection or the recording of a camera off and on, marks what is happening now, and restarts Frigate.
 - Lets you sort the cameras, or hide them on this TV.
 - Goes back in time on a camera through Frigate's recordings, with a scrolling timeline of the alerts and the motion, and a preview picture while you move.
 - Plays recordings in slow motion or up to 8 times faster.
@@ -184,7 +192,7 @@ then uses port 8971. See [Frigate with a password](#frigate-with-a-password).
 | Camera opened by an alert | Arrows or OK, Back | Stay on the camera, return to the previous screen |
 | Full screen | Left, right | Previous, next camera |
 | Full screen | Down | Go to the camera's events |
-| Full screen | OK, up | Options: replay, zoom, tour, sound, quality |
+| Full screen | OK, up | Options: replay, mark, zoom, tour, sound, quality, controls |
 | Full screen | Back | Return to the grid |
 | Events | Left, right | Newer, older event |
 | Events | OK | Play the recording |
@@ -238,7 +246,7 @@ that declare one. So it cannot react to a remote control key, or show anything o
 
 1. Open *Settings > Frigate server*, or the first screen of the app.
 2. Enter the address, the user name and the password of a Frigate user. A *viewer* account is enough to watch the
-   cameras, and safer for a TV everyone uses.
+   cameras, and safer for a TV everyone uses. *Mark*, *Controls* and *Restart Frigate* need an *admin* account.
 3. The first time, the app shows the fingerprint of Frigate's certificate and asks you to accept it. Frigate creates
    this certificate itself, so no TV knows it in advance. The app then accepts only that one, and your password is
    sent only once you have accepted.
@@ -276,6 +284,10 @@ restart Frigate after changing them.
 | *Offline* on a tile | Frigate no longer receives a picture from this camera. Check its power, its network and its address in Frigate. |
 | The recording disk is almost full in *System status* | This is normal: Frigate deletes the oldest recordings when it runs out of space. To use less, lower the retention periods in Frigate. |
 | *Frigate did not give its status* | Frigate may be starting up or busy: the app asks again every 15 seconds. |
+| *Detection off* or *Recording off* on a tile | Someone turned it off, here or in Frigate, or it is off in the configuration. Open the camera, then *Controls*. |
+| *Frigate did not confirm the change*, or *did not accept the restart* | If the app signs in to Frigate, use an *admin* account. |
+| A switch is back as before after a restart | Before version 0.18, Frigate goes back to its configuration each time it starts. |
+| Frigate does not come back after *Restart Frigate* | Docker must start it again: add `restart: unless-stopped` in `docker-compose.yml`, then run `docker compose up -d` on the server. |
 | *Images, camera missing from go2rtc* | Declare the camera in `go2rtc.streams`, with the same name as in Frigate. If the names differ, link them with `live.streams`. |
 | *Images, live video unavailable* | The app retries on its own. If it lasts, open the camera in Frigate: if live doesn't work there either, fix the stream in go2rtc. If it does, choose another quality, or set the camera to H.264 without any "Smart" or "+" mode. |
 | Live video stutters or is slow to start | Choose a lighter quality in the options, or connect the TV by cable. In the camera, set the I-frame interval to the number of frames per second. |
@@ -296,6 +308,7 @@ restart Frigate after changing them.
 | The camera does not open on an alert | Turn it on in *Settings > Live alerts > Open the camera in full screen*. It opens from the grid, the multi-view or another camera, not during the camera tour, a recording or the settings, nor within 5 seconds of using the remote. |
 | No alert banner | The banner only appears while the app is open, and not during the camera tour. In *Settings > Live alerts*, check the cameras, the objects and the quiet hours. Also check that Frigate created an *alert* and not just a *detection*. |
 | An alert watched on the TV stays unreviewed elsewhere | Since Frigate 0.16, each user has their own list. Without a password, the TV has its own. To share yours, sign the TV in with your own Frigate user. |
+| A marked moment has no video, or does not appear in the alerts | Recording and alerts must be enabled for this camera in Frigate (`record`, `review.alerts`). Wait until the 60 seconds are over. |
 | *Frigate could not keep this video* | There is no recording left at that time, or Frigate does not respond. Check the free space on its disk. |
 | A kept video stays *In progress* | Frigate is preparing it. Wait, then reopen *Events > Kept videos*. |
 | Playback stutters at × 4 or × 8 | The TV can't keep up. Go back to × 2, or record a lighter stream in Frigate. |

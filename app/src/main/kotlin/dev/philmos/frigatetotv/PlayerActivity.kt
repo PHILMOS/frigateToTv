@@ -11,6 +11,7 @@ import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -44,9 +45,14 @@ class PlayerActivity : AlertActivity() {
     private var index = 0
     private var stream = 0
     private var live: LivePlayer? = null
+    private var controls: CameraControls? = null
     private var pictures: Job? = null
     private var hideInfo: Job? = null
     private var mode = R.string.mode_connecting
+    /** Réponse à [markMoment], à la place de l'état de la caméra. */
+    private var note: String? = null
+    private var hideNote: Job? = null
+    private var marking = false
 
     private lateinit var zoom: ZoomControl
     private var touring = false
@@ -110,10 +116,12 @@ class PlayerActivity : AlertActivity() {
             live?.stop()
             startActivity(ReplayActivity.intent(this, cameras[index]))
         }
+        findViewById<View>(R.id.action_mark).setOnClickListener { markMoment() }
         findViewById<View>(R.id.action_zoom).setOnClickListener { startZoom() }
         tourAction.setOnClickListener { toggleTour() }
         soundAction.setOnClickListener { toggleSound() }
         qualityAction.setOnClickListener { nextStream() }
+        findViewById<View>(R.id.action_controls).setOnClickListener { openControls() }
         eventList = findViewById(R.id.events)
         eventMessage = findViewById(R.id.events_message)
         eventAdapter = EventAdapter(this, { it.title }, ::onEventFocused, ::openEvent)
@@ -185,6 +193,7 @@ class PlayerActivity : AlertActivity() {
         if (app.cameras.none { it.id == wanted }) return
         touring = false
         stay()
+        controls?.dialog?.dismiss()
         leavePanel()
         show(wanted)
     }
@@ -209,6 +218,7 @@ class PlayerActivity : AlertActivity() {
         recentEvents?.cancel()
         olderEvents?.cancel()
         tour?.cancel()
+        controls?.dialog?.dismiss()
         live?.release()
         live = null
     }
@@ -217,6 +227,7 @@ class PlayerActivity : AlertActivity() {
         val camera = cameras[index]
         setResult(RESULT_OK, Intent().putExtra(EXTRA_CAMERA, camera.id))
         zoom.stop()
+        say(null)
         stream = stream.coerceIn(0, (camera.streams.size - 1).coerceAtLeast(0))
         image.setImageBitmap(app.images.last(camera)?.bitmap)
         showPictures()
@@ -407,6 +418,51 @@ class PlayerActivity : AlertActivity() {
         }
     }
 
+    /** Demande à Frigate de garder ce qui se passe maintenant. */
+    private fun markMoment() {
+        if (marking) return
+        marking = true
+        val camera = cameras[index]
+        say(getString(R.string.keep_asking))
+        // La demande va à son terme même si l'on quitte la caméra.
+        app.scope.launch {
+            val answer = try {
+                // Frigate accepte aussi sans enregistrement, mais ne garde alors qu'une image.
+                if (reading { client.cameras() }.find { it.id == camera.id }?.recording == false) R.string.mark_no_recording
+                else {
+                    reading { client.mark(camera) }
+                    R.string.mark_done
+                }
+            } catch (_: IOException) {
+                R.string.mark_failed
+            }
+            marking = false
+            val text = app.localized().getString(answer, FrigateClient.MARK_S)
+            if (live != null && cameras.getOrNull(index)?.id == camera.id) say(text)
+            else Toast.makeText(app, "${camera.name} : $text", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun say(text: String?) {
+        hideNote?.cancel()
+        note = text
+        if (text == null) return
+        showInfo()
+        hideNote = lifecycleScope.launch {
+            delay(NOTE_MS)
+            note = null
+            updateInfo()
+        }
+    }
+
+    private fun openControls() {
+        controls = CameraControls(this, client, cameras[index].id) {
+            // L'ordre et le nombre des caméras ne bougent pas sous la télécommande : seul leur état est repris.
+            cameras = cameras.map { old -> app.allCameras.find { it.id == old.id } ?: old }
+            updateInfo()
+        }.also { it.show() }
+    }
+
     private fun startZoom() {
         leavePanel()
         hideInfo?.cancel()
@@ -443,8 +499,9 @@ class PlayerActivity : AlertActivity() {
     private fun updateInfo() {
         val camera = cameras[index]
         name.text = camera.name
-        status.text = listOfNotNull(
+        status.text = note ?: listOfNotNull(
             getString(mode),
+            switchedOff(camera),
             camera.streams.getOrNull(stream)?.label?.takeIf { camera.streams.size > 1 },
             getString(if (app.sound) R.string.sound_on else R.string.sound_off),
             if (touring) getString(R.string.tour_status, app.tourSeconds) else null,
@@ -492,6 +549,7 @@ class PlayerActivity : AlertActivity() {
             .putExtra(EXTRA_CAMERA, camera)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
 
+        private const val NOTE_MS = 15_000L
         private const val PICTURE_MS = 500L
         private const val INFO_MS = 8_000L
         private const val TOUR_INFO_MS = 3_000L

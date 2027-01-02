@@ -14,6 +14,11 @@ data class Camera(
     val streams: List<LiveStream>,
     /** Objets et sons que Frigate suit sur cette caméra, par exemple `person`. */
     val objects: List<String> = emptyList(),
+    /** L'état du moment, et non celui du fichier de configuration. */
+    val detecting: Boolean = true,
+    val recording: Boolean = true,
+    /** Faux si l'enregistrement n'est pas prévu dans la configuration : Frigate refuse alors de le mettre en marche. */
+    val canRecord: Boolean = true,
 ) {
     /** Le flux le plus léger, pour une petite image ou plusieurs vidéos à la fois. */
     val lightStream: LiveStream?
@@ -47,6 +52,9 @@ object CameraParser {
                     streams = streams(id, json, restreams),
                     objects = json.optJSONObject("objects").strings("track") +
                         json.optJSONObject("audio")?.takeIf { it.optBoolean("enabled") }.strings("listen"),
+                    detecting = json.optJSONObject("detect")?.optBoolean("enabled", true) ?: true,
+                    recording = json.optJSONObject("record")?.optBoolean("enabled", true) ?: true,
+                    canRecord = json.optJSONObject("record")?.optBoolean("enabled_in_config", true) ?: true,
                 )
             }
     }

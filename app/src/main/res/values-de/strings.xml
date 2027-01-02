@@ -124,6 +124,21 @@
     <string name="action_tour">Rundgang</string>
     <string name="action_tour_stop">Rundgang beenden</string>
     <string name="action_quality">Qualität: %1$s</string>
+    <string name="action_controls">Steuerung</string>
+    <string name="control_detection">Erkennung</string>
+    <string name="control_recording">Aufnahme</string>
+    <string name="control_on">An</string>
+    <string name="control_off">Aus</string>
+    <string name="control_asking">Anfrage an Frigate…</string>
+    <string name="control_help">Das ändert Frigate selbst, nicht nur diesen Fernseher. Ohne Erkennung liefert die Kamera keine Ereignisse und Alarme mehr.</string>
+    <string name="control_no_recording">Die Aufnahme dieser Kamera ist in der Frigate-Konfiguration nicht aktiviert und lässt sich von hier nicht einschalten.</string>
+    <string name="control_failed">Frigate hat die Änderung nicht bestätigt. Meldet sich die App bei Frigate an, muss ihr Benutzer Administrator sein.</string>
+    <string name="detection_off">Erkennung aus</string>
+    <string name="recording_off">Aufnahme aus</string>
+    <string name="action_mark">Markieren</string>
+    <string name="mark_done">Moment markiert: %1$d Sekunden, zu finden in den Alarmen</string>
+    <string name="mark_no_recording">Aufnahme ist aus: unter Steuerung einschalten, um einen Moment zu markieren</string>
+    <string name="mark_failed">Frigate konnte diesen Moment nicht markieren. Der Benutzer muss Administrator sein.</string>
 
     <string name="option_speed">Tempo %1$s</string>
     <string name="option_keep">Behalten</string>
@@ -205,6 +220,11 @@
     <string name="status_contents">Kameras, Speicher, Auslastung</string>
     <string name="status_failed">Frigate hat seinen Status nicht mitgeteilt.</string>
     <string name="status_ok">Alle Kameras funktionieren</string>
+    <string name="restart">Frigate neu starten</string>
+    <string name="restart_title">Frigate neu starten?</string>
+    <string name="restart_help">Livebild, Erkennung und Aufnahme stoppen für etwa eine Minute, für alle. Wenn Docker Frigate nicht von selbst wieder startet, bleibt es aus.</string>
+    <string name="restarting">Frigate startet neu. Das kann einige Minuten dauern…</string>
+    <string name="restart_failed">Frigate hat den Neustart nicht angenommen. Meldet sich die App bei Frigate an, muss ihr Benutzer Administrator sein.</string>
     <plurals name="status_offline">
         <item quantity="one">%1$d Kamera offline: %2$s</item>
         <item quantity="other">%1$d Kameras offline: %2$s</item>

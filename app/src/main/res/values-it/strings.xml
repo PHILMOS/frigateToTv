@@ -128,6 +128,21 @@
     <string name="action_tour">Ronda</string>
     <string name="action_tour_stop">Ferma la ronda</string>
     <string name="action_quality">Qualità: %1$s</string>
+    <string name="action_controls">Comandi</string>
+    <string name="control_detection">Rilevamento</string>
+    <string name="control_recording">Registrazione</string>
+    <string name="control_on">In funzione</string>
+    <string name="control_off">Non in funzione</string>
+    <string name="control_asking">Richiesta a Frigate…</string>
+    <string name="control_help">Questo cambia Frigate, non solo questo televisore. Senza rilevamento, la telecamera non dà più eventi né avvisi.</string>
+    <string name="control_no_recording">La registrazione di questa telecamera non è attivata nella configurazione di Frigate: non si può attivare da qui.</string>
+    <string name="control_failed">Frigate non ha confermato la modifica. Se l\'app accede a Frigate, il suo utente deve essere amministratore.</string>
+    <string name="detection_off">Rilevamento spento</string>
+    <string name="recording_off">Registrazione spenta</string>
+    <string name="action_mark">Segna</string>
+    <string name="mark_done">Momento segnato: %1$d secondi, da ritrovare negli avvisi</string>
+    <string name="mark_no_recording">Registrazione spenta: riattivala in Comandi per segnare un momento</string>
+    <string name="mark_failed">Frigate non ha potuto segnare questo momento. Il suo utente deve essere amministratore.</string>
 
     <string name="option_speed">Velocità %1$s</string>
     <string name="option_keep">Conserva</string>
@@ -212,6 +227,11 @@
     <string name="status_contents">Telecamere, disco, carico</string>
     <string name="status_failed">Frigate non ha fornito il suo stato.</string>
     <string name="status_ok">Tutte le telecamere funzionano</string>
+    <string name="restart">Riavvia Frigate</string>
+    <string name="restart_title">Riavviare Frigate?</string>
+    <string name="restart_help">La diretta, il rilevamento e la registrazione si fermano per circa un minuto, per tutti. Se Docker non è impostato per riavviare Frigate da solo, resterà fermo.</string>
+    <string name="restarting">Frigate si sta riavviando. Può richiedere qualche minuto…</string>
+    <string name="restart_failed">Frigate non ha accettato il riavvio. Se l\'app accede a Frigate, il suo utente deve essere amministratore.</string>
     <plurals name="status_offline">
         <item quantity="one">%1$d telecamera non in linea: %2$s</item>
         <item quantity="many">%1$d telecamere non in linea: %2$s</item>

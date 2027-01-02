@@ -45,8 +45,15 @@ n'apparaissent qu'en cas de besoin :
 
 ![La caméra Jardin en direct, avec ses boutons et ses événements récents](docs/captures/fr/camera.jpg)
 
-Gauche et droite passent d'une caméra à l'autre. OK ouvre les boutons : revoir, zoom, ronde et son. Bas mène
+Gauche et droite passent d'une caméra à l'autre. OK ouvre les boutons : revoir, marquer, zoom, ronde, son et commandes. Bas mène
 aux événements récents de cette caméra, et OK lit leur enregistrement.
+
+*Marquer* garde ce qui se passe maintenant : Frigate crée une alerte qui commence quelques secondes plus tôt et dure
+60 secondes. Vous la retrouvez parmi les alertes sous le nom « Moment marqué », et Frigate la conserve aussi longtemps que
+les autres. Pour la garder pour de bon, ouvrez-la, maintenez OK et choisissez *Garder*.
+
+*Commandes* coupe ou remet en marche la détection ou l'enregistrement de cette caméra. Cela change Frigate lui-même, pour
+tout le monde. Tant que quelque chose est coupé, la vignette de la caméra le signale dans la mosaïque.
 
 ### Une alerte arrive
 
@@ -109,7 +116,8 @@ droite la masquent sur cette télévision ou l'affichent à nouveau. L'ordre vau
 ![L'état du système, avec une caméra hors ligne, le disque des enregistrements et la charge de Frigate](docs/captures/fr/etat-systeme.jpg)
 
 *État du système*, dans le menu ou dans les réglages, montre les caméras hors ligne, la place qui reste pour les enregistrements et la charge du serveur
-Frigate. OK sur une caméra l'ouvre.
+Frigate. OK sur une caméra l'ouvre. *Redémarrer Frigate*, en haut à droite, demande d'abord une confirmation : le direct et
+l'enregistrement s'arrêtent pendant environ une minute.
 
 ### Protéger l'application par un code PIN
 
@@ -131,6 +139,7 @@ montrer une image. Saisissez-le avec les flèches et OK, ou avec les touches de 
 - Montre les événements récents d'une caméra quand on l'ouvre, et lit leur enregistrement.
 - Annonce une nouvelle alerte par un bandeau, quand l'application est ouverte, ou ouvre la caméra en plein écran un moment.
 - Montre l'état du système : caméras hors ligne, place sur le disque et charge de Frigate.
+- Coupe ou remet en marche la détection ou l'enregistrement d'une caméra, marque ce qui se passe maintenant, et redémarre Frigate.
 - Permet de ranger les caméras dans l'ordre voulu, ou de les masquer sur cette télévision.
 - Remonte le temps sur une caméra, dans les enregistrements de Frigate, avec une frise qui défile, les alertes, le mouvement et un aperçu en avançant.
 - Lit les enregistrements au ralenti ou jusqu'à 8 fois plus vite.
@@ -188,7 +197,7 @@ l'application utilise alors le port 8971. Voir [Frigate avec un mot de passe](#f
 | Caméra ouverte par une alerte | Flèches ou OK, retour | Rester sur la caméra, revenir à l'écran précédent |
 | Plein écran | Gauche, droite | Caméra précédente, suivante |
 | Plein écran | Bas | Aller dans les événements de la caméra |
-| Plein écran | OK, haut | Options : revoir, zoom, ronde, son, qualité |
+| Plein écran | OK, haut | Options : revoir, marquer, zoom, ronde, son, qualité, commandes |
 | Plein écran | Retour | Revenir à la mosaïque |
 | Événements | Gauche, droite | Événement plus récent, plus ancien |
 | Événements | OK | Lire l'enregistrement |
@@ -244,6 +253,7 @@ par-dessus les autres applications.
 1. Ouvrez Réglages > Serveur Frigate, ou le premier écran de l'application.
 2. Saisissez l'adresse, puis le nom et le mot de passe d'un utilisateur de Frigate. Un compte *viewer* suffit pour
    regarder les caméras, et convient mieux à une télévision que tout le monde utilise.
+   *Marquer*, *Commandes* et *Redémarrer Frigate* demandent un compte *admin*.
 3. La première fois, l'application montre l'empreinte du certificat de Frigate et vous demande de l'accepter. Frigate
    crée lui-même ce certificat : aucune télévision ne le connaît d'avance. L'application n'accepte ensuite que
    celui-là, et votre mot de passe n'est envoyé qu'après votre accord.
@@ -285,6 +295,10 @@ redémarrez Frigate après les avoir changés.
 | « Images, direct indisponible » | L'application réessaie seule. Si cela dure, ouvrez la caméra dans Frigate : si le direct n'y marche pas non plus, corrigez le flux dans go2rtc. S'il y marche, choisissez une autre qualité, ou réglez la caméra en H.264 sans mode « Smart » ni « + ». |
 | Le direct saccade ou met longtemps à démarrer | Choisissez une qualité plus légère dans les options, ou reliez la télévision par câble. Dans la caméra, réglez l'intervalle entre images clés (*I-frame*) sur le nombre d'images par seconde. |
 | Pas de son | Le son est coupé au départ : activez-le dans les options. S'il manque encore, la caméra n'envoie peut-être pas de son en AAC : ajoutez `#video=copy#audio=aac` à une source `ffmpeg:` dans go2rtc. |
+| « Détection coupée » ou « Enregistrement coupé » sur une vignette | Quelqu'un l'a coupé, ici ou dans Frigate, ou la configuration ne l'active pas. Ouvrez la caméra, puis *Commandes*. |
+| « Frigate n'a pas confirmé le changement », ou « n'a pas accepté de redémarrer » | Si l'application se connecte avec un utilisateur de Frigate, prenez un compte *admin*. |
+| Une commande est revenue comme avant après un redémarrage | Avant la version 0.18, Frigate reprend sa configuration à chaque démarrage. |
+| Frigate ne revient pas après « Redémarrer Frigate » | C'est à Docker de le relancer : ajoutez `restart: unless-stopped` dans `docker-compose.yml`, puis lancez `docker compose up -d` sur le serveur. |
 | En multi-vue, certaines caméras montrent des images fixes | La télévision ne peut pas lire autant de vidéos à la fois. Affichez moins de caméras dans Réglages > Caméras en direct ensemble, et déclarez un flux léger dans `live.streams`. |
 
 ### Événements, alertes et enregistrements
@@ -297,6 +311,7 @@ redémarrez Frigate après les avoir changés.
 | Pas d'aperçu ou pas de barres de mouvement dans « Revoir » | Frigate n'en a pas pour cette heure : l'enregistrement était coupé, ou les données ont été effacées. « Revoir » marche quand même. |
 | « Événements indisponibles » | Vérifiez que Frigate est en version 0.14 ou plus récente, et qu'il répond. |
 | « Aucune alerte ce jour-là » dans le résumé de la journée, ou des passages manquent | Le résumé compte les *alertes* de Frigate, pas les simples *détections*. Choisissez dans Frigate ce qui donne une alerte, avec `review.alerts.labels`. Les alertes sont effacées avec leurs enregistrements. |
+| Un moment marqué n'a pas de vidéo, ou n'apparaît pas dans les alertes | L'enregistrement et les alertes doivent être activés pour cette caméra dans Frigate (`record`, `review.alerts`). Attendez la fin des 60 secondes. |
 | Code PIN oublié | Dans les paramètres de la télévision, effacez les données de Frigate TV. L'adresse et les réglages seront à refaire. |
 | La caméra ne s'ouvre pas lors d'une alerte | Activez-le dans Réglages > Alertes en direct > Ouvrir la caméra en plein écran. Elle s'ouvre depuis la mosaïque, la multi-vue ou une autre caméra, mais pas pendant la ronde, un enregistrement ou dans les réglages, ni dans les 5 secondes après un appui sur la télécommande. |
 | Aucun bandeau d'alerte | Le bandeau ne s'affiche que si Frigate TV est ouvert, et pas pendant la ronde des caméras. Vérifiez dans Réglages > Alertes en direct les caméras, les objets et les heures de silence. Vérifiez aussi que Frigate a créé une *alerte* et non une simple *détection*. |

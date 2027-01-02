@@ -16,14 +16,18 @@ import androidx.test.platform.app.InstrumentationRegistry
 import dev.philmos.frigatetotv.core.Camera
 import dev.philmos.frigatetotv.core.Event
 import dev.philmos.frigatetotv.core.Language
+import dev.philmos.frigatetotv.core.LiveStream
 import dev.philmos.frigatetotv.core.FrigateClient
 import dev.philmos.frigatetotv.core.UpdateClient
 import kotlinx.coroutines.runBlocking
+import okhttp3.WebSocket
+import okhttp3.WebSocketListener
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.RecordedRequest
 import okio.Buffer
+import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before
@@ -35,6 +39,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowAlertDialog
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.time.Duration
@@ -65,6 +70,12 @@ class RemoteControlTest {
     @Volatile private var previews: Int? = null
     /** Retard de Frigate, pour changer d'avis avant sa réponse. */
     @Volatile private var slowMs = 0L
+    /** Ce que l'on a coupé, par exemple « cam1/detect ». */
+    private val switchedOff = ConcurrentLinkedQueue<String>()
+    /** Frigate ignore les commandes, comme pour un utilisateur qui n'est pas administrateur. */
+    @Volatile private var refuses = false
+    /** Les moments marqués et les redémarrages demandés. */
+    private val asked = ConcurrentLinkedQueue<String>()
     private val seen = ConcurrentLinkedQueue<String>()
     private val kept = ConcurrentLinkedQueue<String>()
     private val now = System.currentTimeMillis() / 1000.0
@@ -92,7 +103,26 @@ class RemoteControlTest {
                     path == "/version.json" ->
                         MockResponse().setBody("""{"versionCode":99,"versionName":"9.9","notes":"First change.","history":[$HISTORY]}""")
                     path == "/api/config" -> MockResponse().setBody(
-                        (1..12).joinToString(",", "{\"cameras\":{", "}}") { "\"cam$it\":{\"ui\":{\"order\":$it},\"objects\":{\"track\":[\"person\",\"car\"]}}" })
+                        (1..12).joinToString(",", "{\"cameras\":{", "}}") { "\"cam$it\":{\"ui\":{\"order\":$it},\"objects\":{\"track\":[\"person\",\"car\"]}," +
+                            "\"detect\":{\"enabled\":${"cam$it/detect" !in switchedOff}}," +
+                            "\"record\":{\"enabled\":${it != 2 && "cam$it/recordings" !in switchedOff},\"enabled_in_config\":${it != 2}}}" })
+                    path == "/ws" -> MockResponse().withWebSocketUpgrade(object : WebSocketListener() {
+                        override fun onMessage(webSocket: WebSocket, text: String) {
+                            if (refuses) return
+                            val message = JSONObject(text)
+                            val target = message.getString("topic").removeSuffix("/set")
+                            if (message.getString("payload") == "OFF") switchedOff += target else switchedOff -= target
+                            webSocket.send(message.put("topic", "$target/state").toString())
+                        }
+
+                        override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
+                            webSocket.close(code, null)
+                        }
+                    })
+                    path.endsWith("/marked_moment/create") || path == "/api/restart" -> {
+                        asked += "${request.method} $path"
+                        if (refuses) MockResponse().setResponseCode(403) else MockResponse().setBody("{}")
+                    }
                     path == "/api/stats" -> stats?.let { MockResponse().setBody(it) } ?: MockResponse().setResponseCode(500)
                     path == "/api/events" -> {
                         val first = if (url.queryParameter("before") == null) 0 else 50
@@ -447,7 +477,7 @@ class RemoteControlTest {
         val screen = controller.get()
         fun reads() = paths.count { "limit=10" in it && "cameras=" in it }
         fun toggleTour() = screen.press(
-            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_CENTER
+            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_CENTER
         )
         waitFor("première lecture") { reads() > 0 }
         settle()
@@ -800,7 +830,7 @@ class RemoteControlTest {
         screen.capture("options")
         screen.press(KeyEvent.KEYCODE_DPAD_CENTER)
         assertEquals(ReplayActivity::class.java.name, shadowOf(screen).nextStartedActivity.component!!.className)
-        screen.press(KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_CENTER)
+        screen.press(*IntArray(4) { KeyEvent.KEYCODE_DPAD_RIGHT }, KeyEvent.KEYCODE_DPAD_CENTER)
         assertEquals(R.id.action_sound, focus())
         assertTrue(app.sound)
         assertEquals("Caméra 1", screen.text(R.id.name))
@@ -811,6 +841,170 @@ class RemoteControlTest {
         screen.press(KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_RIGHT)
         assertEquals("Caméra 2", screen.text(R.id.name))
         controller.close()
+    }
+
+    /** Ouvre les commandes avec la télécommande, et rend les deux lignes et le message. */
+    private fun Activity.openControls(): Triple<View, View, TextView> {
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        findViewById<View>(R.id.action_controls).requestFocus()
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        val message = ShadowAlertDialog.getLatestDialog().findViewById<TextView>(R.id.message)
+        val rows = message.parent as android.view.ViewGroup
+        return Triple(rows.getChildAt(0), rows.getChildAt(1), message)
+    }
+
+    private val View.state get() = findViewById<TextView>(R.id.value).text.toString()
+
+    @Test fun detectionAndRecordingAreSwitched() {
+        val controller = openCamera("cam1")
+        val screen = controller.get()
+        val (detection, recording, _) = screen.openControls()
+        val dialog = ShadowAlertDialog.getLatestDialog()
+        assertTrue(dialog.isShowing)
+        assertTrue("la télécommande est sur la première ligne", detection.isFocused)
+        assertEquals(listOf("En marche", "En marche"), listOf(detection.state, recording.state))
+        detection.performClick()
+        assertEquals("Demande à Frigate…", detection.state)
+        recording.performClick()
+        waitFor("la réponse") { detection.state == "À l'arrêt" }
+        assertEquals("une commande à la fois", listOf("cam1/detect"), switchedOff.toList())
+        assertTrue("Détection coupée" in screen.text(R.id.status))
+        recording.performClick()
+        waitFor("la réponse") { recording.state == "À l'arrêt" }
+        assertTrue("Détection coupée · Enregistrement coupé" in screen.text(R.id.status))
+        dialog.window!!.decorView.let { view ->
+            System.getenv("CAPTURES")?.let { dir ->
+                val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+                view.draw(Canvas(bitmap))
+                File(dir, "commandes.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            }
+        }
+        detection.performClick()
+        waitFor("la réponse") { detection.state == "En marche" }
+        assertEquals(listOf("cam1/recordings"), switchedOff.toList())
+        dialog.dismiss()
+        assertTrue("on retrouve les boutons", screen.findViewById<View>(R.id.action_controls).isFocused)
+        screen.capture("commandes-fermees")
+        controller.close()
+
+        val grid = openGrid()
+        waitFor("la mosaïque") { grid.get().list(R.id.grid).childCount > 2 }
+        val tiles = grid.get().list(R.id.grid)
+        assertEquals("Enregistrement coupé", tiles.getChildAt(0).findViewById<TextView>(R.id.switched_off).text)
+        assertEquals("jamais enregistrée, donc rien de coupé", View.GONE, tiles.getChildAt(1).findViewById<View>(R.id.switched_off).visibility)
+        assertEquals(View.GONE, tiles.getChildAt(2).findViewById<View>(R.id.switched_off).visibility)
+        grid.get().capture("mosaique-coupee")
+        grid.close()
+    }
+
+    @Test fun aMomentIsMarked() {
+        val controller = openCamera("cam1")
+        val screen = controller.get()
+        fun mark() {
+            screen.press(KeyEvent.KEYCODE_DPAD_CENTER)
+            screen.findViewById<View>(R.id.action_mark).requestFocus()
+            screen.press(KeyEvent.KEYCODE_DPAD_CENTER)
+        }
+        mark()
+        waitFor("la réponse") { screen.text(R.id.status) == "Moment marqué : 60 secondes, à retrouver dans les alertes" }
+        assertEquals(listOf("POST /api/events/cam1/marked_moment/create"), asked.toList())
+        screen.capture("marquer")
+        refuses = true
+        screen.press(KeyEvent.KEYCODE_DPAD_CENTER)
+        waitFor("le refus") { screen.text(R.id.status).startsWith("Frigate n'a pas pu marquer") }
+        asked.clear()
+        screen.press(KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_RIGHT)
+        assertTrue("la réponse reste à sa caméra", "Frigate" !in screen.text(R.id.status))
+        mark()
+        waitFor("sans enregistrement") { screen.text(R.id.status).startsWith("Enregistrement à l'arrêt") }
+        assertEquals(0, asked.size)
+        controller.close()
+    }
+
+    @Test fun frigateIsRestartedAfterAConfirmation() {
+        fun stats(uptime: Int) = """{"cameras":{${(1..12).joinToString(",") { "\"cam$it\":{\"camera_fps\":5}" }}},"service":{"uptime":$uptime}}"""
+        stats = stats(277_200)
+        val controller = Robolectric.buildActivity(StatusActivity::class.java).setup().visible().also { it.windowFocusChanged(true) }
+        val screen = controller.get()
+        val cameras = screen.findViewById<android.view.ViewGroup>(R.id.cameras)
+        val restart = screen.findViewById<View>(R.id.restart)
+        waitFor("12 caméras") { cameras.childCount == 12 }
+        assertTrue("la première caméra, et non le bouton", cameras.getChildAt(0).isFocused)
+        screen.press(KeyEvent.KEYCODE_DPAD_UP)
+        assertTrue(restart.isFocused)
+        screen.capture("etat-bouton")
+        fun confirm(button: Int) {
+            restart.performClick()
+            val dialog = ShadowAlertDialog.getLatestDialog() as android.app.AlertDialog
+            assertTrue("annuler d'abord", dialog.getButton(android.app.AlertDialog.BUTTON_NEGATIVE).isFocused)
+            dialog.getButton(button).performClick()
+            settle()
+        }
+        confirm(android.app.AlertDialog.BUTTON_NEGATIVE)
+        assertEquals(0, asked.size)
+
+        refuses = true
+        confirm(android.app.AlertDialog.BUTTON_POSITIVE)
+        waitFor("le refus") { screen.text(R.id.summary).startsWith("Frigate n'a pas accepté") }
+        refuses = false
+        asked.clear()
+        confirm(android.app.AlertDialog.BUTTON_POSITIVE)
+        waitFor("la demande") { screen.text(R.id.summary).startsWith("Frigate redémarre") }
+        assertEquals(listOf("POST /api/restart"), asked.toList())
+        // Il répond encore un instant, puis s'arrête.
+        fun watched() = paths.count { it == "/api/stats" }
+        fun afterRead() = watched().let { before -> waitFor("une lecture", stepMs = 200) { watched() > before + 1 } }
+        afterRead()
+        assertTrue(screen.text(R.id.summary).startsWith("Frigate redémarre"))
+        stats = null
+        afterRead()
+        assertTrue("ce n'est pas une panne", screen.text(R.id.summary).startsWith("Frigate redémarre"))
+        stats = stats(1)
+        waitFor("le retour", stepMs = 200) { screen.text(R.id.summary) == "Toutes les caméras fonctionnent" }
+        controller.close()
+    }
+
+    @Test fun aRefusedSwitchKeepsItsState() {
+        refuses = true
+        val controller = openCamera("cam2")
+        val (detection, recording, message) = controller.get().openControls()
+        waitFor("l'état lu dans Frigate") { recording.state == "À l'arrêt" }
+        recording.performClick()
+        assertTrue(message.text.startsWith("L'enregistrement de cette caméra n'est pas activé"))
+        assertEquals(0, paths.count { it == "/ws" })
+        detection.performClick()
+        // Frigate ne répond pas : il faut laisser passer tout le délai.
+        repeat(6) { if (!message.text.startsWith("Frigate n'a pas")) { Thread.sleep(1800); settle() } }
+        assertTrue(message.text.startsWith("Frigate n'a pas confirmé"))
+        assertEquals("En marche", detection.state)
+        controller.pause().stop()
+        assertFalse("les commandes se ferment avec l'écran", ShadowAlertDialog.getLatestDialog().isShowing)
+        controller.close()
+    }
+
+    @Test fun everyButtonOfACameraFitsInEveryLanguage() {
+        app.allCameras = listOf(Camera("cam1", "Caméra 1", 0, listOf("Principal", "Secondaire").map { LiveStream(it, it) }), Camera("cam2", "Caméra 2", 0, emptyList()))
+        val cut = Language.entries.mapNotNull { language ->
+            app.language = language
+            val controller = openCamera("cam1")
+            val screen = controller.get()
+            settle()
+            screen.press(KeyEvent.KEYCODE_DPAD_CENTER)
+            // La ronde allonge encore son bouton.
+            screen.findViewById<View>(R.id.action_tour).performClick()
+            screen.press(KeyEvent.KEYCODE_DPAD_CENTER)
+            val last = screen.findViewById<TextView>(R.id.action_controls)
+            val row = last.parent as android.view.ViewGroup
+            val room = (row.parent as View).let { it.width - it.paddingLeft - it.paddingRight }
+            screen.capture("options-${language.code}")
+            screen.press(*IntArray(6) { KeyEvent.KEYCODE_DPAD_RIGHT })
+            val problem = "$language ${last.right} $room".takeIf {
+                !last.isFocused || last.right > room || (0 until row.childCount).any { (row.getChildAt(it) as TextView).lineCount != 1 }
+            }
+            controller.close()
+            problem
+        }
+        assertEquals(emptyList<String>(), cut)
     }
 
     @Test fun replayGoesBackAndCrossesGaps() {
@@ -835,7 +1029,7 @@ class RemoteControlTest {
         val controller = openCamera("cam1")
         val screen = controller.get()
         val image = screen.findViewById<View>(R.id.image)
-        screen.press(KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_CENTER)
+        screen.press(KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_CENTER)
         assertEquals(View.GONE, screen.findViewById<View>(R.id.info).visibility)
         assertEquals(2f, image.scaleX)
         screen.press(KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_UP)
@@ -934,7 +1128,7 @@ class RemoteControlTest {
         fun wait(seconds: Long) = repeat(seconds.toInt()) { shadowOf(android.os.Looper.getMainLooper()).idleFor(Duration.ofSeconds(1)) }
         wait(12)
         assertEquals("sans ronde, rien ne bouge", "Caméra 2", screen.text(R.id.name))
-        screen.press(KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_CENTER)
+        screen.press(KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_CENTER)
         assertTrue("Ronde" in screen.text(R.id.status))
         wait(11)
         assertEquals("Caméra 3", screen.text(R.id.name))

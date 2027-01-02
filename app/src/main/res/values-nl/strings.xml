@@ -124,6 +124,21 @@
     <string name="action_tour">Ronde</string>
     <string name="action_tour_stop">Ronde stoppen</string>
     <string name="action_quality">Kwaliteit: %1$s</string>
+    <string name="action_controls">Bediening</string>
+    <string name="control_detection">Detectie</string>
+    <string name="control_recording">Opname</string>
+    <string name="control_on">Aan</string>
+    <string name="control_off">Uit</string>
+    <string name="control_asking">Frigate wordt gevraagd…</string>
+    <string name="control_help">Dit verandert Frigate zelf, niet alleen deze tv. Zonder detectie geeft de camera geen gebeurtenissen en meldingen meer.</string>
+    <string name="control_no_recording">De opname van deze camera staat niet aan in de configuratie van Frigate en kan hier niet worden ingeschakeld.</string>
+    <string name="control_failed">Frigate heeft de wijziging niet bevestigd. Als de app bij Frigate inlogt, moet de gebruiker beheerder zijn.</string>
+    <string name="detection_off">Detectie uit</string>
+    <string name="recording_off">Opname uit</string>
+    <string name="action_mark">Markeren</string>
+    <string name="mark_done">Moment gemarkeerd: %1$d seconden, terug te vinden bij de meldingen</string>
+    <string name="mark_no_recording">Opname staat uit: zet die aan onder Bediening om een moment te markeren</string>
+    <string name="mark_failed">Frigate kon dit moment niet markeren. De gebruiker moet beheerder zijn.</string>
 
     <string name="option_speed">Snelheid %1$s</string>
     <string name="option_keep">Bewaren</string>
@@ -205,6 +220,11 @@
     <string name="status_contents">Camera\'s, schijf, belasting</string>
     <string name="status_failed">Frigate heeft zijn status niet gegeven.</string>
     <string name="status_ok">Alle camera\'s werken</string>
+    <string name="restart">Frigate herstarten</string>
+    <string name="restart_title">Frigate herstarten?</string>
+    <string name="restart_help">Livebeeld, detectie en opname stoppen ongeveer een minuut, voor iedereen. Als Docker Frigate niet vanzelf weer start, blijft het uit.</string>
+    <string name="restarting">Frigate start opnieuw op. Dit kan enkele minuten duren…</string>
+    <string name="restart_failed">Frigate heeft de herstart niet geaccepteerd. Als de app bij Frigate inlogt, moet de gebruiker beheerder zijn.</string>
     <plurals name="status_offline">
         <item quantity="one">%1$d camera offline: %2$s</item>
         <item quantity="other">%1$d camera\'s offline: %2$s</item>

@@ -126,8 +126,23 @@
     <string name="action_replay">Repetición</string>
     <string name="action_zoom">Zoom</string>
     <string name="action_tour">Ronda</string>
-    <string name="action_tour_stop">Detener la ronda</string>
+    <string name="action_tour_stop">Parar la ronda</string>
     <string name="action_quality">Calidad: %1$s</string>
+    <string name="action_controls">Controles</string>
+    <string name="control_detection">Detección</string>
+    <string name="control_recording">Grabación</string>
+    <string name="control_on">Activada</string>
+    <string name="control_off">Desactivada</string>
+    <string name="control_asking">Preguntando a Frigate…</string>
+    <string name="control_help">Esto cambia Frigate, no solo este televisor. Sin detección, la cámara ya no da eventos ni alertas.</string>
+    <string name="control_no_recording">La grabación de esta cámara no está activada en la configuración de Frigate: no se puede activar desde aquí.</string>
+    <string name="control_failed">Frigate no ha confirmado el cambio. Si la aplicación inicia sesión en Frigate, su usuario debe ser administrador.</string>
+    <string name="detection_off">Detección desactivada</string>
+    <string name="recording_off">Grabación desactivada</string>
+    <string name="action_mark">Marcar</string>
+    <string name="mark_done">Momento marcado: %1$d segundos, disponible en las alertas</string>
+    <string name="mark_no_recording">Grabación desactivada: actívala en Controles para marcar un momento</string>
+    <string name="mark_failed">Frigate no ha podido marcar este momento. Su usuario debe ser administrador.</string>
 
     <string name="option_speed">Velocidad %1$s</string>
     <string name="option_keep">Guardar</string>
@@ -212,6 +227,11 @@
     <string name="status_contents">Cámaras, disco, carga</string>
     <string name="status_failed">Frigate no ha dado su estado.</string>
     <string name="status_ok">Todas las cámaras funcionan</string>
+    <string name="restart">Reiniciar Frigate</string>
+    <string name="restart_title">¿Reiniciar Frigate?</string>
+    <string name="restart_help">El directo, la detección y la grabación se detienen durante un minuto aproximadamente, para todos. Si Docker no está configurado para volver a iniciar Frigate por sí solo, seguirá detenido.</string>
+    <string name="restarting">Frigate se está reiniciando. Puede tardar unos minutos…</string>
+    <string name="restart_failed">Frigate no ha aceptado el reinicio. Si la aplicación inicia sesión en Frigate, su usuario debe ser administrador.</string>
     <plurals name="status_offline">
         <item quantity="one">%1$d cámara sin conexión: %2$s</item>
         <item quantity="many">%1$d cámaras sin conexión: %2$s</item>
