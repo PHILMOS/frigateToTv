@@ -53,6 +53,7 @@ class CameraAdapter(
         private val image: ImageView = view.findViewById(R.id.image)
         private val name: TextView = view.findViewById(R.id.name)
         private val offline: View = view.findViewById(R.id.offline)
+        private val switchedOff: TextView = view.findViewById(R.id.switched_off)
         private lateinit var camera: Camera
         private var refresh: Job? = null
 
@@ -63,7 +64,10 @@ class CameraAdapter(
         fun bind(camera: Camera) {
             this.camera = camera
             name.text = camera.name
-            itemView.contentDescription = camera.name
+            val off = activity.switchedOff(camera)
+            switchedOff.text = off
+            switchedOff.visibility = if (off == null) View.GONE else View.VISIBLE
+            itemView.contentDescription = listOfNotNull(camera.name, off).joinToString(". ")
             show(activity.app.images.last(camera))
         }
 

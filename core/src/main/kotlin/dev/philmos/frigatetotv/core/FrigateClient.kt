@@ -268,12 +268,34 @@ class FrigateClient(val baseUrl: HttpUrl, val http: OkHttpClient) {
             response.body!!.bytes()
         }
 
+    /** Coupe ou remet en marche une fonction de la caméra. Ne revient qu'une fois le changement confirmé par Frigate. */
+    fun switch(camera: Camera, switch: CameraSwitch, on: Boolean, timeoutMs: Long = SWITCH_TIMEOUT_MS) =
+        switch.send(http, baseUrl.newBuilder().addPathSegment("ws").build(), camera.id, on, timeoutMs)
+
+    /**
+     * Crée une alerte à la main : Frigate garde l'enregistrement aussi longtemps que celui des autres alertes. Sa durée
+     * est fixée d'avance, pour qu'une télévision éteinte en route ne la laisse pas ouverte sans fin.
+     */
+    fun mark(camera: Camera) = post(
+        baseUrl.newBuilder().addPathSegments("api/events").addPathSegment(camera.id).addPathSegment(MARK_LABEL).addPathSegment("create").build(),
+        // Le temps d'ouvrir les options, la scène a commencé. Avant la 0.18, Frigate s'en tient à sa propre avance.
+        JSONObject().put("duration", MARK_S).put("pre_capture", MARK_BEFORE_S),
+    )
+
+    /** Ne revient qu'une fois la demande acceptée : Frigate s'arrête alors, puis Docker le relance. */
+    fun restart() = post(baseUrl.newBuilder().addPathSegments("api/restart").build(), JSONObject())
+
     fun openLive(source: String, codecs: String): MseStream =
         MseStream(http, baseUrl.newBuilder().addPathSegments("live/mse/api/ws").addQueryParameter("src", source).build(), codecs)
 
     companion object {
         const val EVENTS_PAGE = 50
+        /** Durée d'un moment marqué, en secondes. */
+        const val MARK_S = 60
+        private const val MARK_BEFORE_S = 15
+        private const val MARK_LABEL = "marked_moment"
         private const val CLIP_MARGIN = 5
+        private const val SWITCH_TIMEOUT_MS = 8_000L
         private const val NAME_MAX = 100
         /** Sans « after », Frigate se limite aux dernières 24 heures ; 0 équivaut à son absence. */
         private const val ALWAYS = 1.0

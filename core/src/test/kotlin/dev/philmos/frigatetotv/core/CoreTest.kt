@@ -143,6 +143,71 @@ class CoreTest {
         assertEquals("mse: stream not found", e.message)
     }
 
+    /** Frigate répond [answer] à chaque commande, ou rien. */
+    private fun commands(answer: String?): LinkedBlockingQueue<String> {
+        val received = LinkedBlockingQueue<String>()
+        server.enqueue(MockResponse().withWebSocketUpgrade(object : WebSocketListener() {
+            override fun onMessage(webSocket: WebSocket, text: String) {
+                received.add(text)
+                webSocket.send("pas du JSON")
+                webSocket.send("""{"topic":"stats","payload":"{}"}""")
+                webSocket.send("""{"topic":"autre/recordings/state","payload":"OFF"}""")
+                if (answer != null) webSocket.send(answer)
+            }
+
+            override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
+                webSocket.close(code, null)
+            }
+        }))
+        return received
+    }
+
+    @Test fun aSwitchWaitsForFrigate() {
+        val camera = Camera("cam", "Cam", 0, emptyList())
+        val received = commands("""{"topic":"cam/recordings/state","payload":"OFF"}""")
+        client().switch(camera, CameraSwitch.RECORDING, on = false)
+        assertEquals("/ws", server.takeRequest().path)
+        val sent = org.json.JSONObject(received.take())
+        assertEquals("cam/recordings/set", sent.getString("topic"))
+        assertEquals("OFF", sent.getString("payload"))
+    }
+
+    @Test fun aRefusedSwitchFails() {
+        val camera = Camera("cam", "Cam", 0, emptyList())
+        // Sans un mot, comme pour un utilisateur qui n'est pas administrateur.
+        commands(null)
+        assertThrows(IOException::class.java) { client().switch(camera, CameraSwitch.DETECTION, on = false, timeoutMs = 300) }
+        commands("""{"topic":"cam/detect/state","payload":"ON"}""")
+        assertThrows(IOException::class.java) { client().switch(camera, CameraSwitch.DETECTION, on = false, timeoutMs = 300) }
+        server.enqueue(MockResponse().setResponseCode(403))
+        assertThrows(IOException::class.java) { client().switch(camera, CameraSwitch.DETECTION, on = false) }
+    }
+
+    @Test fun marksAMomentAndRestarts() {
+        server.enqueue(MockResponse().setBody("{}"))
+        client().mark(Camera("a b", "A", 0, emptyList()))
+        server.takeRequest().let {
+            assertEquals("POST /api/events/a%20b/marked_moment/create", "${it.method} ${it.path}")
+            assertEquals(60, org.json.JSONObject(it.body.readUtf8()).getInt("duration"))
+        }
+        assertEquals("Moment marqué", EventParser.objectName("marked_moment"))
+        server.enqueue(MockResponse().setBody("{}"))
+        client().restart()
+        server.takeRequest().let { assertEquals("POST /api/restart", "${it.method} ${it.path}") }
+        server.enqueue(MockResponse().setResponseCode(403))
+        assertThrows(IOException::class.java) { client().restart() }
+    }
+
+    @Test fun readsWhatIsSwitchedOff() {
+        val (a, b, c) = CameraParser.parse("""{"cameras":{
+            "a":{"detect":{"enabled":false},"record":{"enabled":false,"enabled_in_config":true}},
+            "b":{"detect":{"enabled":true},"record":{"enabled":false,"enabled_in_config":false}},
+            "c":{}}}""").sortedBy { it.id }
+        assertEquals(listOf(false, false, true), listOf(a.detecting, a.recording, a.canRecord))
+        assertEquals(listOf(true, false, false), listOf(b.detecting, b.recording, b.canRecord))
+        assertEquals(listOf(true, true, true), listOf(c.detecting, c.recording, c.canRecord))
+    }
+
     private fun event(id: String, start: Double, end: Double? = start + 8) =
         Event(id, "cam", "Chat", start, end, true, "$id.jpg")
 

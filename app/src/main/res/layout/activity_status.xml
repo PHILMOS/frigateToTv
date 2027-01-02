@@ -6,12 +6,25 @@
     android:paddingHorizontal="56dp"
     android:paddingTop="32dp">
 
-    <TextView
-        android:layout_width="wrap_content"
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="@string/settings_status"
-        android:textColor="@color/text"
-        android:textSize="30sp" />
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/settings_status"
+            android:textColor="@color/text"
+            android:textSize="30sp" />
+
+        <TextView
+            android:id="@+id/restart"
+            style="@style/HeaderButton"
+            android:text="@string/restart" />
+    </LinearLayout>
 
     <TextView
         android:id="@+id/summary"

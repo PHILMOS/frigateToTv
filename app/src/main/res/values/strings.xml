@@ -126,6 +126,21 @@
     <string name="action_tour">Tour</string>
     <string name="action_tour_stop">Stop the tour</string>
     <string name="action_quality">Quality: %1$s</string>
+    <string name="action_controls">Controls</string>
+    <string name="control_detection">Detection</string>
+    <string name="control_recording">Recording</string>
+    <string name="control_on">On</string>
+    <string name="control_off">Off</string>
+    <string name="control_asking">Asking Frigate…</string>
+    <string name="control_help">This changes Frigate itself, not only this TV. Without detection, the camera gives no more events or alerts.</string>
+    <string name="control_no_recording">Recording is not enabled for this camera in the Frigate configuration: it can\'t be turned on from here.</string>
+    <string name="control_failed">Frigate did not confirm the change. If the app signs in to Frigate, its user must be an administrator.</string>
+    <string name="detection_off">Detection off</string>
+    <string name="recording_off">Recording off</string>
+    <string name="action_mark">Mark</string>
+    <string name="mark_done">Moment marked: %1$d seconds, to find again in the alerts</string>
+    <string name="mark_no_recording">Recording is off: turn it on in Controls to mark a moment</string>
+    <string name="mark_failed">Frigate could not mark this moment. Its user must be an administrator.</string>
 
     <string name="option_speed">Speed %1$s</string>
     <string name="option_keep">Keep</string>
@@ -207,6 +222,11 @@
     <string name="status_contents">Cameras, disk, load</string>
     <string name="status_failed">Frigate did not give its status.</string>
     <string name="status_ok">All cameras are working</string>
+    <string name="restart">Restart Frigate</string>
+    <string name="restart_title">Restart Frigate?</string>
+    <string name="restart_help">Live video, detection and recording stop for about a minute, for everyone. If Docker is not set to start Frigate again by itself, it will stay stopped.</string>
+    <string name="restarting">Frigate is restarting. This can take a few minutes…</string>
+    <string name="restart_failed">Frigate did not accept the restart. If the app signs in to Frigate, its user must be an administrator.</string>
     <plurals name="status_offline">
         <item quantity="one">%1$d camera offline: %2$s</item>
         <item quantity="other">%1$d cameras offline: %2$s</item>

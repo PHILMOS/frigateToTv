@@ -66,41 +66,62 @@
                 android:textSize="16sp" />
         </LinearLayout>
 
-        <LinearLayout
-            android:id="@+id/actions"
+        <!-- Défile si les noms des qualités ou une langue prennent plus de place que l'écran. -->
+        <HorizontalScrollView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:orientation="horizontal"
+            android:clipToPadding="false"
+            android:focusable="false"
             android:paddingHorizontal="40dp"
-            android:visibility="gone">
+            android:scrollbars="none">
 
-            <TextView
-                android:id="@+id/action_replay"
-                style="@style/HeaderButton"
-                android:layout_marginEnd="12dp"
-                android:text="@string/action_replay" />
+            <LinearLayout
+                android:id="@+id/actions"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:paddingTop="12dp"
+                android:visibility="gone">
 
-            <TextView
-                android:id="@+id/action_zoom"
-                style="@style/HeaderButton"
-                android:layout_marginEnd="12dp"
-                android:text="@string/action_zoom" />
+                <TextView
+                    android:id="@+id/action_replay"
+                    style="@style/HeaderButton"
+                    android:layout_marginEnd="8dp"
+                    android:text="@string/action_replay" />
 
-            <TextView
-                android:id="@+id/action_tour"
-                style="@style/HeaderButton"
-                android:layout_marginEnd="12dp" />
+                <TextView
+                    android:id="@+id/action_mark"
+                    style="@style/HeaderButton"
+                    android:layout_marginEnd="8dp"
+                    android:text="@string/action_mark" />
 
-            <TextView
-                android:id="@+id/action_sound"
-                style="@style/HeaderButton"
-                android:layout_marginEnd="12dp" />
+                <TextView
+                    android:id="@+id/action_zoom"
+                    style="@style/HeaderButton"
+                    android:layout_marginEnd="8dp"
+                    android:text="@string/action_zoom" />
 
-            <TextView
-                android:id="@+id/action_quality"
-                style="@style/HeaderButton" />
-        </LinearLayout>
+                <TextView
+                    android:id="@+id/action_tour"
+                    style="@style/HeaderButton"
+                    android:layout_marginEnd="8dp" />
+
+                <TextView
+                    android:id="@+id/action_sound"
+                    style="@style/HeaderButton"
+                    android:layout_marginEnd="8dp" />
+
+                <TextView
+                    android:id="@+id/action_quality"
+                    style="@style/HeaderButton"
+                    android:layout_marginEnd="8dp" />
+
+                <TextView
+                    android:id="@+id/action_controls"
+                    style="@style/HeaderButton"
+                    android:text="@string/action_controls" />
+            </LinearLayout>
+        </HorizontalScrollView>
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/events"

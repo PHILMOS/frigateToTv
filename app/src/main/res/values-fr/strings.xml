@@ -128,6 +128,21 @@
     <string name="action_tour">Ronde</string>
     <string name="action_tour_stop">Arrêter la ronde</string>
     <string name="action_quality">Qualité : %1$s</string>
+    <string name="action_controls">Commandes</string>
+    <string name="control_detection">Détection</string>
+    <string name="control_recording">Enregistrement</string>
+    <string name="control_on">En marche</string>
+    <string name="control_off">À l\'arrêt</string>
+    <string name="control_asking">Demande à Frigate…</string>
+    <string name="control_help">Ces choix valent pour tout Frigate, pas seulement pour cette télévision. Sans détection, la caméra ne donne plus d\'événements ni d\'alertes.</string>
+    <string name="control_no_recording">L\'enregistrement de cette caméra n\'est pas activé dans la configuration de Frigate : on ne peut pas le mettre en marche d\'ici.</string>
+    <string name="control_failed">Frigate n\'a pas confirmé le changement. Si l\'application se connecte avec un utilisateur de Frigate, il doit être administrateur.</string>
+    <string name="detection_off">Détection coupée</string>
+    <string name="recording_off">Enregistrement coupé</string>
+    <string name="action_mark">Marquer</string>
+    <string name="mark_done">Moment marqué : %1$d secondes, à retrouver dans les alertes</string>
+    <string name="mark_no_recording">Enregistrement à l\'arrêt : remettez-le en marche dans Commandes pour marquer un moment</string>
+    <string name="mark_failed">Frigate n\'a pas pu marquer ce moment. Son utilisateur doit être administrateur.</string>
 
     <string name="option_speed">Vitesse %1$s</string>
     <string name="option_keep">Garder</string>
@@ -212,6 +227,11 @@
     <string name="status_contents">Caméras, disque, charge</string>
     <string name="status_failed">Frigate n\'a pas donné son état.</string>
     <string name="status_ok">Toutes les caméras fonctionnent</string>
+    <string name="restart">Redémarrer Frigate</string>
+    <string name="restart_title">Redémarrer Frigate ?</string>
+    <string name="restart_help">Le direct, la détection et l\'enregistrement s\'arrêtent pendant environ une minute, pour tout le monde. Si Docker n\'est pas réglé pour relancer Frigate de lui-même, il restera arrêté.</string>
+    <string name="restarting">Frigate redémarre. Cela peut prendre quelques minutes…</string>
+    <string name="restart_failed">Frigate n\'a pas accepté de redémarrer. Si l\'application se connecte avec un utilisateur de Frigate, il doit être administrateur.</string>
     <plurals name="status_offline">
         <item quantity="one">%1$d caméra hors ligne : %2$s</item>
         <item quantity="many">%1$d caméras hors ligne : %2$s</item>

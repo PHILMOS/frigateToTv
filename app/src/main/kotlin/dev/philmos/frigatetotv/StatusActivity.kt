@@ -1,7 +1,9 @@
 package dev.philmos.frigatetotv
 
+import android.app.AlertDialog
 import android.content.Intent
 import android.os.Bundle
+import android.os.SystemClock
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ProgressBar
@@ -15,6 +17,7 @@ import dev.philmos.frigatetotv.core.FrigateClient
 import dev.philmos.frigatetotv.core.FrigateException
 import dev.philmos.frigatetotv.core.Language
 import dev.philmos.frigatetotv.core.SystemStatus
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.io.IOException
@@ -27,6 +30,9 @@ class StatusActivity : AlertActivity() {
     private lateinit var cameraList: ViewGroup
     private lateinit var figures: ViewGroup
     private var cameras: List<Camera> = emptyList()
+    private var refresh: Job? = null
+    /** Quand Frigate a accepté de redémarrer, tant qu'il n'est pas revenu. */
+    private var restartedAt: Long? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -34,7 +40,13 @@ class StatusActivity : AlertActivity() {
         summary = findViewById(R.id.summary)
         cameraList = findViewById(R.id.cameras)
         figures = findViewById(R.id.figures)
-        lifecycleScope.launch {
+        findViewById<View>(R.id.restart).setOnClickListener { confirmRestart() }
+        watch()
+    }
+
+    private fun watch() {
+        refresh?.cancel()
+        refresh = lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) { app.client()?.let { keepFresh(it) } }
         }
     }
@@ -44,14 +56,63 @@ class StatusActivity : AlertActivity() {
             try {
                 // Relue aussi : une caméra éteinte dans Frigate ne reçoit rien, sans être en panne.
                 app.allCameras = reading { client.cameras() }
-                show(reading { client.status() })
+                val status = reading { client.status() }
+                if (comingBack(status)) sayRestarting() else show(status)
             } catch (e: FrigateException) {
-                say(describe(e, client.baseUrl), isError = true)
+                if (restarting()) sayRestarting() else say(describe(e, client.baseUrl), isError = true)
             } catch (_: IOException) {
-                say(getString(R.string.status_failed), isError = true)
+                if (restarting()) sayRestarting() else say(getString(R.string.status_failed), isError = true)
             }
-            delay(REFRESH_MS)
+            delay(if (restartedAt == null) REFRESH_MS else RESTART_REFRESH_MS)
         }
+    }
+
+    private fun confirmRestart() {
+        val client = app.client() ?: return
+        AlertDialog.Builder(this)
+            .setTitle(R.string.restart_title)
+            .setMessage(R.string.restart_help)
+            .setPositiveButton(R.string.restart) { _, _ -> restart(client) }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+            // Un appui de trop ne doit pas arrêter les caméras.
+            .getButton(AlertDialog.BUTTON_NEGATIVE).requestFocus()
+    }
+
+    private fun restart(client: FrigateClient) {
+        refresh?.cancel()
+        say(getString(R.string.keep_asking), isError = false)
+        lifecycleScope.launch {
+            try {
+                reading { client.restart() }
+                restartedAt = SystemClock.elapsedRealtime()
+                sayRestarting()
+                delay(RESTART_REFRESH_MS)
+            } catch (_: IOException) {
+                say(getString(R.string.restart_failed), isError = true)
+                delay(REFRESH_MS)
+            }
+            watch()
+        }
+    }
+
+    private fun sayRestarting() = say(getString(R.string.restarting), isError = false)
+
+    /** Frigate est absent un moment, ce qui n'est pas encore une panne. */
+    private fun restarting(): Boolean {
+        val since = restartedAt ?: return false
+        if (SystemClock.elapsedRealtime() - since < RESTART_MAX_MS) return true
+        restartedAt = null
+        return false
+    }
+
+    /** Vrai si cette réponse vient encore de Frigate avant son arrêt. */
+    private fun comingBack(status: SystemStatus): Boolean {
+        val since = restartedAt ?: return false
+        val uptime = status.uptime
+        if (restarting() && uptime != null && uptime * 1000 > SystemClock.elapsedRealtime() - since) return true
+        restartedAt = null
+        return false
     }
 
     private fun say(text: String, isError: Boolean) {
@@ -145,5 +206,7 @@ class StatusActivity : AlertActivity() {
     private companion object {
         /** Frigate refait ses mesures toutes les 15 secondes. */
         const val REFRESH_MS = 15_000L
+        const val RESTART_REFRESH_MS = 3_000L
+        const val RESTART_MAX_MS = 180_000L
     }
 }
